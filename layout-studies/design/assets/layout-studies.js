@@ -162,7 +162,15 @@ function mountProject(project, eager = false) {
     cover.href = `${layoutHref('split')}#${project.slug}`;
     cover.setAttribute('aria-label', `View ${project.title}`);
   }
-  cover.append(coverArt(project, eager));
+  const art = coverArt(project, eager);
+  cover.append(art);
+  if (layout === 'scroll') {
+    art.setAttribute('aria-hidden', 'true');
+    const title = document.createElement('h2');
+    title.className = 'cover-title';
+    title.textContent = project.title;
+    cover.append(title);
+  }
   card.append(cover);
   if (layout !== 'grid') addPreviews(card, cover, project);
   return card;
@@ -211,7 +219,7 @@ if (layout === 'scroll') {
       if (!motion || !besideCover.matches) return 0;
       const { top, height: coverHeight } = rail.parentElement.getBoundingClientRect();
       const room = Math.max(0, (coverHeight - rail.offsetHeight) / 2);
-      const drift = (height / 2 - top - coverHeight / 2) * .2;
+      const drift = (height / 2 - top - coverHeight / 2) * .55;
       return Math.max(-room, Math.min(room, drift));
     });
 

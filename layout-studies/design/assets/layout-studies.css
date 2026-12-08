@@ -138,6 +138,18 @@ article { scroll-margin-top: 8px; min-width: 0; }
   align-items: start;
 }
 [data-variant="scroll"] .cover { grid-column: 2; }
+.cover-title {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  color: #fff;
+  font-size: clamp(18px, 2.4vw, 36px);
+  text-align: center;
+  text-shadow: 0 1px 5px rgb(0 0 0 / 80%);
+  pointer-events: none;
+}
 .thumbs {
   display: flex;
   align-self: center;
