@@ -33,21 +33,6 @@ button { font: inherit; }
 body:has(.apple-shown) .apple img { visibility: hidden; }
 body.apple-hover { cursor: pointer; }
 
-.layouts {
-  display: flex;
-  position: fixed;
-  z-index: 5;
-  bottom: max(8px, env(safe-area-inset-bottom));
-  right: max(8px, env(safe-area-inset-right));
-  padding: 2px;
-  border: 1px solid var(--ink);
-  background: var(--paper);
-  font-size: 12px;
-}
-
-.layouts a { display: grid; width: 28px; height: 26px; place-items: center; text-decoration: none; }
-.layouts a:is([aria-current], :hover) { background: var(--ink); color: white; }
-.layouts :focus-visible { outline-offset: -2px; }
 article { scroll-margin-top: 8px; min-width: 0; }
 .cover {
   display: block;
@@ -155,7 +140,7 @@ article { scroll-margin-top: 8px; min-width: 0; }
   align-self: center;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
+  gap: 16px;
   height: max-content;
   margin-inline: auto;
   padding: 8px;

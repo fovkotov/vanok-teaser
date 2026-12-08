@@ -9,8 +9,6 @@ const standalone = variants.includes(page);
 const layout = standalone ? page : variants.find(variant => variant === requested) ?? 'grid';
 const layoutHref = variant => standalone ? `${variant}.html` : `?layout=${variant}`;
 root.dataset.variant = layout;
-for (const link of document.querySelectorAll('.layouts [data-layout]')) link.href = layoutHref(link.dataset.layout);
-document.querySelector(`.layouts [data-layout="${layout}"]`).setAttribute('aria-current', 'page');
 
 const projects = document.querySelector('.projects');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -126,6 +124,11 @@ function addPreviews(card, cover, project) {
       hovered = button;
       showPreview();
     });
+    button.addEventListener('pointerleave', () => {
+      if (hovered !== button) return;
+      hovered = undefined;
+      showPreview();
+    });
     button.addEventListener('focus', () => {
       if (!button.matches(':focus-visible')) return;
       focused = button;
@@ -136,10 +139,6 @@ function addPreviews(card, cover, project) {
       showPreview();
     });
   }
-  controls.addEventListener('pointerleave', () => {
-    hovered = undefined;
-    showPreview();
-  });
   controls.addEventListener('focusout', () => {
     focused = undefined;
     showPreview();
@@ -164,7 +163,7 @@ function mountProject(project, eager = false) {
   }
   const art = coverArt(project, eager);
   cover.append(art);
-  if (layout === 'scroll') {
+  if (layout !== 'grid') {
     art.setAttribute('aria-hidden', 'true');
     const title = document.createElement('h2');
     title.className = 'cover-title';
@@ -261,7 +260,7 @@ if (layout === 'scroll') {
   }
 
   function getScrollRollDistance() {
-    return reducedMotion.matches ? 0 : Math.max(0, window.scrollY);
+    return reducedMotion.matches ? 0 : -Math.max(0, window.scrollY);
   }
 
   import('./header-apple.js').then(({ mountHeaderApple }) => {
