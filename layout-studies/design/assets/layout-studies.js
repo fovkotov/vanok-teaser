@@ -167,7 +167,7 @@ function mountProject(project, eager = false) {
     art.setAttribute('aria-hidden', 'true');
     const title = document.createElement('h2');
     title.className = 'cover-title';
-    title.textContent = project.title;
+    title.textContent = project.caption;
     cover.append(title);
   }
   card.append(cover);
@@ -236,12 +236,13 @@ if (layout === 'scroll') {
 } else {
   const apple = document.querySelector('.apple');
   const split = layout === 'split';
+  let appleProgress = 0;
 
   function updateAppleDescent() {
     const pageTravel = root.scrollHeight - innerHeight;
-    const progress = Math.min(1, Math.max(0, window.scrollY) / Math.max(1, pageTravel));
-    const travel = Math.max(0, innerHeight - apple.offsetTop - apple.offsetHeight - 12);
-    apple.style.setProperty('--apple-descent', `${progress * travel}px`);
+    appleProgress = Math.min(1, Math.max(0, window.scrollY) / Math.max(1, pageTravel));
+    const travel = Math.max(0, innerHeight - apple.offsetHeight - 4);
+    apple.style.setProperty('--apple-descent', `${appleProgress * travel}px`);
   }
 
   if (split) {
@@ -252,9 +253,10 @@ if (layout === 'scroll') {
 
   function getPlacement() {
     const bounds = apple.getBoundingClientRect();
+    const edge = bounds.height / 6;
     return {
       x: bounds.left + bounds.width * .46,
-      y: bounds.top + bounds.height * .49,
+      y: split ? edge + appleProgress * (innerHeight - 2 * edge) : bounds.top + bounds.height * .49,
       size: bounds.width / innerWidth * 9.4,
     };
   }
@@ -263,7 +265,7 @@ if (layout === 'scroll') {
     return reducedMotion.matches ? 0 : -Math.max(0, window.scrollY);
   }
 
-  import('./header-apple.js').then(({ mountHeaderApple }) => {
+  import('./header-apple.js?v=viewport-clip').then(({ mountHeaderApple }) => {
     mountHeaderApple(() => 0, {
       animateIntro: false,
       getPlacement,

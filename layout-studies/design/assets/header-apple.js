@@ -565,7 +565,7 @@ export function mountHeaderApple(getIntroScrollProgress, {
     if (!shadowBox.isEmpty() && Number.isFinite(shadowBox.min.y)) {
       tilt.position.y = -shadowBox.min.y + GROUND;
       tilt.updateMatrixWorld(true);
-      shadowBox.setFromObject(tilt);
+      shadowBox.setFromObject(tilt, keepInViewport);
       if (keepInViewport) {
         const margin = 4 * viewH / h;
         viewportOffset.set(
