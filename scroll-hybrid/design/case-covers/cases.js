@@ -67,7 +67,7 @@ export const CASE_COVERS = [
           <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/preview-assets/wild-east/merch-catalog.webp?v=hd" data-src="design/case-covers/current/wild-east/merch-catalog.webp?v=hd" style="position:absolute;inset:0;max-width:none;object-fit:cover;pointer-events:none;width:100%;height:100%;display:block">
         </div>
         <div data-node-id="936:1764" data-cover-thumbnail data-work-kind="Cover" style="position:relative;flex:none;width:64.899px;height:64.899px">
-          <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/current/wild-east/2609d.webp" data-src="design/case-covers/current/wild-east/2609d.webp" style="position:absolute;inset:0;max-width:none;object-fit:cover;pointer-events:none;width:100%;height:100%;display:block">
+          <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/current/wild-east/2609d.webp" data-index-src="catalog/assets/figma-1054-20811.webp" data-src="design/case-covers/current/wild-east/2609d.webp" style="position:absolute;inset:0;max-width:none;object-fit:cover;pointer-events:none;width:100%;height:100%;display:block">
         </div>
         <div data-node-id="936:1765" data-cover-thumbnail data-work-kind="Objects" style="position:relative;flex:none;width:64.899px;height:64.899px">
           <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/preview-assets/wild-east/objects-grid.webp" data-src="design/case-covers/current/wild-east/objects-grid.webp" style="position:absolute;inset:0;max-width:none;object-fit:cover;pointer-events:none;width:100%;height:100%;display:block">

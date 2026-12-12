@@ -1,5 +1,5 @@
-import { types, plan, desktopColumns } from './model.mjs?v=grid-18';
-import { makeSeed } from './seed.mjs?v=grid-12';
+import { types, plan, desktopColumns, duplicateWorks, withoutDuplicates } from './model.mjs?v=trash';
+import { makeSeed } from './seed.mjs?v=board-previews';
 
 const indexImages = new Map([
   ['design/case-covers/current/glukoza/3a6c7.svg', 'catalog/assets/glukoza-mark-black.svg'],
@@ -7,14 +7,7 @@ const indexImages = new Map([
   ['catalog/assets/figma-1054-25003.webp', 'catalog/assets/figma-1054-25003.svg'],
   ['catalog/assets/figma-1054-21049.webp', 'catalog/assets/figma-1054-21049.svg'],
 ]);
-const duplicateWorks = new Map([
-  ['figma-1054-21115', 'case-948-916'],
-  ['figma-1054-25011', 'case-948-916'],
-  ['figma-1054-21143', 'case-967-1751'],
-  ['figma-1054-24908', 'figma-1054-21021'],
-  ['figma-1054-24999', 'figma-1054-21113'],
-  ['figma-1054-25002', 'figma-1054-21114'],
-]);
+
 
 export function mountIndex(dialog, closeWork) {
   const root = document.createElement('section');
@@ -35,11 +28,53 @@ export function mountIndex(dialog, closeWork) {
   const positions = new Map();
   const mobile = matchMedia('(max-width: 700px)');
   const endpoint = document.querySelector('meta[name="catalog-api"]')?.content;
+  const snapshot = document.querySelector('meta[name="catalog-snapshot"]')?.content;
   let catalog, request, current;
   let orderedWorks;
   let relatedStrip;
+  let catalogChanged = false;
+  let refreshing = false;
+  const updates = endpoint && typeof BroadcastChannel === 'function' ? new BroadcastChannel('vanok-index') : null;
+  function fetchCatalog() {
+    const url = endpoint ? new URL('/api/catalog', new URL(endpoint, location.href)) : new URL(snapshot, document.baseURI);
+    return fetch(url, {cache:'no-store'}).then(response => {
+      if (!response.ok) throw new Error('Catalog unavailable');
+      return response.json();
+    });
+  }
+  async function refreshCatalog() {
+    if (!catalogChanged || refreshing || !current || !catalog || document.hidden) return;
+    catalogChanged = false;
+    refreshing = true;
+    try {
+      const data = await fetchCatalog();
+      catalog = {...data, works: withoutDuplicates(data.works)};
+      relatedStrip = null;
+      if (orderedWorks) {
+        const byId = new Map(catalog.works.map(work => [work.id, work]));
+        orderedWorks = orderedWorks.flatMap(work => {
+          const updated = byId.get(work.id);
+          byId.delete(work.id);
+          return updated ? [updated] : [];
+        }).concat([...byId.values()]);
+      }
+      if (current && !current.id) positions.set(current.filter, root.scrollTop);
+      render();
+    } catch (error) {
+      console.warn('Could not refresh Index', error);
+    } finally {
+      refreshing = false;
+      if (catalogChanged) refreshCatalog();
+    }
+  }
+  updates?.addEventListener('message', event => {
+    if (event.data !== 'catalog-updated') return;
+    catalogChanged = true;
+    refreshCatalog();
+  });
+  if (updates) document.addEventListener('visibilitychange', refreshCatalog);
   const aspectRatios = new Map();
-  const viewerControls = 'a, button, video, textarea, .index-related';
+  const viewerControls = 'a, button, textarea, .index-related';
   dialog.addEventListener('click', event => {
     if (!current?.id || event.defaultPrevented || event.target.closest(viewerControls) ||
         document.getSelection()?.type === 'Range') return;
@@ -95,14 +130,13 @@ export function mountIndex(dialog, closeWork) {
     return img;
   }
 
-  function video(file, parent, controls) {
+  function video(file, parent, autoplay) {
     const node = element('video', '', parent);
     node.muted = node.defaultMuted = node.playsInline = node.loop = true;
-    node.controls = controls;
-    node.preload = controls ? 'auto' : 'none';
+    node.preload = autoplay ? 'auto' : 'none';
     if (file.preview) node.poster = file.preview;
     node.src = file.src;
-    if (controls) node.autoplay = true;
+    node.autoplay = autoplay;
     return node;
   }
 
@@ -130,8 +164,8 @@ export function mountIndex(dialog, closeWork) {
       aside.className = 'index-viewer-info';
       const project = catalog.cases.find(item => item.id === work.caseId);
       if (project) aside.dataset.caseId = project.id;
-      element('h3', project?.title || work.title?.trim() || '—', aside);
-      element('p', project?.description || '—', aside);
+      aside.setAttribute('aria-label', project?.title || work.title?.trim() || 'Work details');
+      if (project?.indexDescription) element('p', project.indexDescription, aside);
       let activeFile = work.previewIndex || 0;
       function showMedia() {
         media.querySelector('video')?.pause();
@@ -159,12 +193,15 @@ export function mountIndex(dialog, closeWork) {
       }
       showMedia();
       if (work.media.length > 1) {
+        const showThumbnails = work.types.includes('Titles');
         const controls = element('div', '', aside);
-        controls.className = 'index-viewer-controls';
+        controls.className = showThumbnails ? 'index-related index-file-thumbnails' : 'index-viewer-controls';
         controls.setAttribute('role', 'group');
         controls.setAttribute('aria-label', 'Files');
         work.media.forEach((file, index) => {
-          const button = element('button', String(index + 1), controls);
+          const preview = showThumbnails && (file.preview || (file.kind === 'image' ? file.src : ''));
+          const button = element('button', preview ? '' : String(index + 1), controls);
+          if (preview) image(preview, button);
           button.setAttribute('aria-label', `File ${index + 1} of ${work.media.length}`);
           button.setAttribute('aria-pressed', String(index === activeFile));
           button.onclick = () => {
@@ -215,8 +252,12 @@ export function mountIndex(dialog, closeWork) {
           [orderedWorks[index], orderedWorks[other]] = [orderedWorks[other], orderedWorks[index]];
         }
       }
-      const items = orderedWorks.filter(item => filter === 'All' || item.types.includes(filter));
+      const items = orderedWorks.filter(item => {
+        if (filter === 'Video' && item.id === 'case-965-1652') return false;
+        return filter === 'All' || item.types.includes(filter);
+      });
       const compact = mobile.matches;
+      const featureEveryThird = filter === 'Logotypes' || filter === 'Letterings';
       const columns = compact ? 4 : desktopColumns;
       const grid = element('div', '', root);
       grid.className = 'index-grid';
@@ -224,9 +265,10 @@ export function mountIndex(dialog, closeWork) {
       const rows = [];
       let row = [];
       let spans = 0;
-      for (const entry of plan(items, catalog.settings, columns)) {
-        row.push(entry);
-        spans += entry.span;
+      for (const [index, entry] of plan(items, catalog.settings, columns).entries()) {
+        const emphasized = featureEveryThird && (index + 1) % 3 === 0;
+        row.push({...entry, emphasized});
+        spans += entry.span + (emphasized ? 1 : 0);
         if (compact ? row.length === 2 : spans >= columns) {
           rows.push(row);
           row = [];
@@ -234,15 +276,16 @@ export function mountIndex(dialog, closeWork) {
         }
       }
       if (row.length) {
-        if (rows.length && (compact || spans < columns / 2)) rows.at(-1).push(...row);
+        if (!compact && rows.length && spans < columns / 2) rows.at(-1).push(...row);
         else rows.push(row);
       }
 
       for (const entries of rows) {
         const line = element('div', '', grid);
         line.className = 'index-grid-row';
-        for (const {item} of entries) {
+        for (const {item, emphasized} of entries) {
           const a = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix, line);
+          a.toggleAttribute('data-emphasized', emphasized);
           a.setAttribute('aria-label', item.title || item.primary);
           const file = item.media[item.previewIndex || 0];
           const source = file?.kind === 'video' ? file.src : file?.preview || file?.src;
@@ -299,15 +342,12 @@ export function mountIndex(dialog, closeWork) {
       if (label === current.filter) filterLink.setAttribute('aria-current', 'page');
       else filterLink.removeAttribute('aria-current');
     }
-    if (catalog) { render(); return; }
+    if (catalog) { render(); refreshCatalog(); return; }
     root.textContent = 'Loading works…';
-    request ??= (endpoint ? fetch(new URL('/api/catalog', new URL(endpoint, location.href))).then(response => {
-      if (!response.ok) throw new Error('Catalog unavailable');
-      return response.json();
-    }) : Promise.resolve(makeSeed())).then(data => {
-      const available = new Set(data.works.map(work => work.id));
-      catalog = {...data, works: data.works.filter(work => !available.has(duplicateWorks.get(work.id)))};
+    request ??= (endpoint || snapshot ? fetchCatalog() : makeSeed()).then(data => {
+      catalog = {...data, works: withoutDuplicates(data.works)};
       render();
+      refreshCatalog();
     }).catch(() => {
       request = null;
       root.textContent = 'The catalog could not be loaded.';

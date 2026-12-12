@@ -9,6 +9,7 @@
     document.head.append(base);
   }
 </script>
+<meta name="catalog-snapshot" content="catalog/published.json">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vanök Regular — graphic designer and art director</title>
 <link rel="icon" href="design/stub/favicon.png" type="image/png">
@@ -2005,7 +2006,7 @@
     user-select: none;
   }
   .mobile-case[data-case="beach-rock-hotel"] .flat-export-cover img {
-    object-position: 76% center;
+    object-position: 70% center;
   }
   .flat-cases .flat-background-plane::before, .flat-cases .flat-background-plane::after,
   .flat-cases .flat-preview-plane::before, .flat-cases .flat-preview-plane::after {
@@ -2068,7 +2069,7 @@
   .flat-signoff { overflow: hidden; }
 </style>
 <link rel="stylesheet" href="scroll-hybrid.css?v=mobile-rail-reference">
-<link rel="stylesheet" href="catalog/index.css?v=mobile-filter-gap">
+<link rel="stylesheet" href="catalog/index.css?v=untitled-viewer">
 </head>
 <body data-route="board">
 <div class="portfolio-loader" id="portfolio-loader" hidden>
@@ -2176,12 +2177,12 @@
 </script>
 
 <script type="module">
-import { CASE_COVERS } from './design/case-covers/cases.js?v=sub-urban-five';
-import { MOBILE_CASES } from './design/case-covers/mobile-cases.js?v=supermetal-cover-sub-urban-five';
+import { CASE_COVERS } from './design/case-covers/cases.js?v=board-previews';
+import { MOBILE_CASES } from './design/case-covers/mobile-cases.js?v=board-previews';
 import { preparePreviewVideos } from './design/case-covers/video-preview.js?v=cold-start';
 import { loadPortfolioMedia } from './design/case-covers/preload.js?v=cold-start';
 
-import { mountIndex } from './catalog/index.mjs?v=main-url';
+import { mountIndex } from './catalog/index.mjs?v=published-index-1212';
 
 const app = document.getElementById('app');
 if (document.querySelector('base')) {
@@ -2713,13 +2714,14 @@ function mountFlatScroll(root, mobile) {
     const background = document.createElement('div');
     const originalArt = plane.querySelector('.case-cover-background, .mobile-case-background');
     const slug = card.dataset.case;
-    if (slug === 'beach-rock-hotel' || (!mobile && flatCoverExports.has(slug))) {
+    const isBeachRockHotel = slug === 'beach-rock-hotel';
+    if (isBeachRockHotel || (!mobile && flatCoverExports.has(slug))) {
       background.className = 'case-cover-background flat-background-plane flat-export-cover';
       const art = new Image();
       art.alt = '';
       art.decoding = 'async';
       art.draggable = false;
-      art.dataset.src = `design/case-covers/scroll/${slug}.webp`;
+      art.dataset.src = `design/case-covers/scroll/${slug}.webp${isBeachRockHotel ? '?v=user-export' : ''}`;
       background.append(art);
       originalArt.remove();
     } else {

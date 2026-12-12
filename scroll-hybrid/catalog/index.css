@@ -57,6 +57,7 @@
   aspect-ratio: var(--media-ratio, 1);
 }
 .index-grid a > :is(video, .index-image), .index-grid .index-image img { width: 100%; height: 100%; object-fit: contain; }
+.index-grid a[data-emphasized] { flex-grow: calc(var(--media-ratio, 1) * 1.45); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .index-grid a > * { transition: transform 160ms ease; }
   .index-grid a:hover { z-index: 1; }
@@ -104,12 +105,23 @@
   .index-viewer-controls button { min-width: 44px; min-height: 44px; }
 }
 .index-detail aside { font: 14px/1.5 Arial, sans-serif; }
-.index-viewer-info h3 { font: inherit; margin: 0; }
-.index-viewer-info p { margin: 0 0 14px; }
+.index-viewer-info p { margin: 0 0 14px; white-space: pre-line; }
 .index-detail textarea { width: 90%; height: min(60dvh, 7em); font-size: clamp(28px, 6vw, 80px); }
 .index-related { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid currentColor; padding-top: 12px; }
 .index-related a { width: 70px; }
 .index-related img { aspect-ratio: 1; object-fit: contain; }
+.index-file-thumbnails button { width: 70px; aspect-ratio: 1; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.index-file-thumbnails button[aria-pressed="true"] { box-shadow: 0 1px currentColor; }
+.index-file-thumbnails button:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .index-detail:not(:has(.index-file-thumbnails)) .index-related a[aria-current="true"] .index-image,
+  .index-file-thumbnails button[aria-pressed="true"] .index-image {
+    animation: index-active-thumbnail 1.2s steps(1, end) infinite;
+  }
+}
+@keyframes index-active-thumbnail {
+  50% { opacity: .48; }
+}
 .index-detail dl { display: grid; grid-template-columns: 1fr 2fr; }
 .index-detail dt, .index-detail dd { margin: 0; border-top: 1px solid currentColor; padding: 12px 0; white-space: pre-line; }
 @media (max-width: 700px) {
@@ -143,6 +155,6 @@
   .route-dialog[data-index-work] { cursor: url("../design/assets/route-close.svg") 6 6, crosshair; }
   .index-viewer-info { padding-right: 0; }
   .route-dialog[data-index-work] :is(button, a, .index-related) { cursor: pointer; }
-  .route-dialog[data-index-work] :is(video, textarea) { cursor: auto; }
+  .route-dialog[data-index-work] textarea { cursor: auto; }
   body:not([data-layout="mobile"]) .route-dialog[data-index-work] .route-dialog-close:not(:focus-visible) { opacity: 0; pointer-events: none; }
 }

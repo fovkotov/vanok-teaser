@@ -1,17 +1,14 @@
-import { CASE_COVERS } from '../design/case-covers/cases.js?v=index-video';
+import { CASE_COVERS } from '../design/case-covers/cases.js?v=board-previews';
+import { KAIK_CLIPS } from '../design/case-covers/kaik-clips.mjs';
 import { defaults } from './model.mjs?v=grid-12';
 
 const tags = {
   cover: 'Covers', poster: 'Posters', clothes: 'Clothes', logo: 'Logotypes',
   letterings: 'Letterings', lettering: 'Letterings', typeface: 'Typefaces',
-  font: 'Typefaces', titles: 'Titles', objects: 'Objects', vinyl: 'Objects',
+  font: 'Typefaces', titles: 'Titles', objects: 'Objects', vinyl: 'Covers',
 };
 export async function makeSeed() {
-  const cases = CASE_COVERS.map(({slug: id, title, caption}) => {
-    const node = document.createElement('template');
-    node.innerHTML = caption;
-    return {id, title, description: node.content.textContent};
-  });
+  const cases = CASE_COVERS.map(({slug: id, title}) => ({id, title, indexDescription:''}));
   const found = new Map();
   for (const project of CASE_COVERS) {
     const node = document.createElement('template');
@@ -26,7 +23,7 @@ export async function makeSeed() {
         label === 'merch' ? 'Clothes' : null);
       const video = asset.dataset.previewVideo?.split('?')[0];
       if (!type && !video) continue;
-      const src = video || source;
+      const src = video || asset.dataset.indexSrc || source;
       const work = found.get(src) ?? {
         id: 'case-' + (tile.dataset.nodeId ?? asset.dataset.nodeId).replace(':', '-'),
         title: project.title + ' · ' + kind,
@@ -34,14 +31,18 @@ export async function makeSeed() {
         status: 'published', media: [{src, preview: source,
           kind: video ? 'video' : 'image'}],
       };
-      work.types = [...new Set([...work.types, ...[type, video && 'Video'].filter(Boolean)])];
+      work.types = [...new Set([...work.types, ...[type, video && project.slug === 'kaik' && 'Video'].filter(Boolean)])];
       found.set(src, work);
     }
   }
   const extra = await Promise.all(['local.json', 'figma.json'].map(async name => {
-    const response = await fetch(new URL(name, import.meta.url));
+    const response = await fetch(new URL(name + '?v=wild-east', import.meta.url));
     if (!response.ok) return [];
     return response.json();
   }));
-  return {works: [...found.values(), ...extra.flat()], cases, settings: defaults};
+  const kaikVideos = KAIK_CLIPS.map(({nodeId,src,preview}) => ({
+    id: 'case-' + nodeId.replace(':', '-'), title:'', caseId:'kaik', primary:'Video', types:['Video'],
+    status:'published', media:[{src, preview, kind:'video'}],
+  }));
+  return {works: [...found.values(), ...kaikVideos, ...extra.flat()], cases, settings: defaults};
 }
