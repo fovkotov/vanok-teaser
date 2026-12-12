@@ -1488,6 +1488,7 @@
   body[data-route="board"], html:has(body[data-route="board"]), body[data-route="board"] .escalator { background: var(--board-bg); }
   body[data-route="board"] {
     --intro-rest-top: max(calc(120 * var(--k)), calc(50dvh - 55 * var(--k)));
+    --board-text-size: calc(14 * var(--k));
   }
   body[data-route="board"] .chrome { transform: translateY(var(--intro-header-top, var(--intro-rest-top))); height: calc(40 * var(--k)); }
   body[data-route="board"] .header-apple { transform: none; }
@@ -1591,6 +1592,18 @@
     width: min(100%, var(--preview-height), calc(100cqw * 622 / 1440));
     height: auto;
   }
+  @keyframes case-preview-appear {
+    from { scale: .99; }
+    to { scale: 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .case:not(.mobile-case) .case-hover-preview img.case-hover-art {
+      animation: case-preview-appear 140ms ease-out;
+    }
+    .case:not(.mobile-case) .case-hover-preview img.case-hover-vinyl {
+      animation: case-preview-appear 140ms ease-out, case-vinyl-spin 7s linear infinite;
+    }
+  }
   .mobile-case[data-case="ooes"] .mobile-preview-media img[src$="/789d5-white.svg"] { object-fit: contain; }
   .case-hover-group { position: absolute; left: 50%; top: 44.5%; width: 1440px; height: 800px; transform-origin: top left; transform: scale(5.45) translate(-483.43px, -727px); }
   .case-cover [data-preview-group] { pointer-events: auto; }
@@ -1656,7 +1669,11 @@
   .route-dialog-copy img { width: 100%; height: auto; }
   .route-dialog-copy p { margin: 0; text-align: center; font-size: calc(14 * var(--k)); }
   .chrome .mobile-intro-art { display: none; }
-  body[data-layout="mobile"] { --mobile-unit: 1px; }
+  body[data-layout="mobile"] {
+    --mobile-unit: 1px;
+    --intro-unit: min(var(--mobile-unit), calc(100dvh / 560));
+  }
+  body[data-route="board"][data-layout="mobile"] { --board-text-size: calc(12 * var(--intro-unit)); }
   body[data-layout="mobile"] .route-dialog-head {
     top: env(safe-area-inset-top, 0px);
     width: 100%;
@@ -1677,7 +1694,6 @@
   }
   body[data-layout="mobile"] .route-dialog-close img { width: calc(18 * var(--mobile-unit)); }
   body[data-route="board"][data-layout="mobile"] .chrome {
-    --intro-unit: min(var(--mobile-unit), calc(100dvh / 560));
     position: fixed;
     height: 100vh;
     height: 100dvh;
@@ -1703,14 +1719,14 @@
     top: calc(20 * var(--intro-unit));
     width: calc(242 * var(--intro-unit));
     max-width: none;
-    font: calc(12 * var(--intro-unit)) Arial, sans-serif;
+    font: var(--board-text-size) Arial, sans-serif;
     white-space: normal;
   }
   body[data-route="board"][data-layout="mobile"] .chrome :is(.ig-link, .index-link, .soon) {
     position: absolute;
     top: auto;
     bottom: max(calc(24 * var(--intro-unit)), env(safe-area-inset-bottom));
-    font: calc(12 * var(--intro-unit)) Arial, sans-serif;
+    font: var(--board-text-size) Arial, sans-serif;
     width: auto;
     height: auto;
     white-space: nowrap;
@@ -1897,7 +1913,7 @@
     margin: 0;
     max-width: none;
     color: white;
-    font: 16px Arial, sans-serif;
+    font: calc(var(--board-text-size) / var(--mobile-cover-scale, 1)) Arial, sans-serif;
     text-align: center;
   }
 
@@ -1981,6 +1997,9 @@
     object-fit: cover;
     user-select: none;
   }
+  .mobile-case[data-case="beach-rock-hotel"] .flat-export-cover img {
+    object-position: 76% center;
+  }
   .flat-cases .flat-background-plane::before, .flat-cases .flat-background-plane::after,
   .flat-cases .flat-preview-plane::before, .flat-cases .flat-preview-plane::after {
     content: none;
@@ -2003,7 +2022,7 @@
     --flat-thumb-unit: var(--mobile-unit);
     --flat-thumb-axis-width: 64;
   }
-  .flat-thumb-band > [data-work-kind] {
+  :is(.flat-thumb-band, .flat-thumb-slot) > [data-work-kind] {
     position: relative;
     top: auto;
     width: calc(var(--tile-width) * var(--flat-thumb-unit));
@@ -2029,19 +2048,20 @@
     position: sticky;
     top: 50dvh;
     width: max-content;
-    max-width: none;
+    max-width: calc(100% - 2 * clamp(16px, 4vw, 36px));
     margin: 0 auto;
     translate: 0 -50%;
     text-align: center;
-    white-space: nowrap;
-    font: calc(clamp(12px, 1vw, 18px) * var(--flat-caption-scale, 1)) / 1.3 Arial, sans-serif;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    font: var(--board-text-size) / 1.3 Arial, sans-serif;
     color: white;
   }
   .flat-cases .case-cover[data-preview-open] .flat-caption { visibility: hidden; }
   .flat-signoff { overflow: hidden; }
 </style>
-<link rel="stylesheet" href="scroll-hybrid.css">
-<link rel="stylesheet" href="catalog/index.css">
+<link rel="stylesheet" href="scroll-hybrid.css?v=mobile-rail-reference">
+<link rel="stylesheet" href="catalog/index.css?v=mobile-filter-gap">
 </head>
 <body data-route="board">
 <div class="portfolio-loader" id="portfolio-loader" hidden>
@@ -2133,9 +2153,11 @@
     <button type="button" id="gallery-tab-centered" role="tab" aria-selected="false"
             aria-controls="gallery-panel-centered" data-gallery-mode="centered" tabindex="-1">Centered</button>
   </div>
-  <p id="gallery-panel-full" role="tabpanel" aria-labelledby="gallery-tab-full">Full-width covers with thumbnails on the left.</p>
+  <p id="gallery-panel-full" role="tabpanel" aria-labelledby="gallery-tab-full">
+    <span class="gallery-settings-desktop">Full-width covers with thumbnails on the left.</span><span class="gallery-settings-mobile">Swipe the thumbnails over each cover.</span>
+  </p>
   <p id="gallery-panel-centered" role="tabpanel" aria-labelledby="gallery-tab-centered" hidden>
-    Centered covers with thumbnails <span class="gallery-settings-desktop">on the right.</span><span class="gallery-settings-mobile">below.</span>
+    <span class="gallery-settings-desktop">Centered covers with thumbnails on the right.</span><span class="gallery-settings-mobile">Swipe the thumbnails over each cover.</span>
   </p>
 </dialog>
 
@@ -2152,7 +2174,7 @@ import { MOBILE_CASES } from './design/case-covers/mobile-cases.js?v=supermetal-
 import { preparePreviewVideos } from './design/case-covers/video-preview.js?v=cold-start';
 import { loadPortfolioMedia } from './design/case-covers/preload.js?v=cold-start';
 
-import { mountIndex } from './catalog/index.mjs?v=grid-18';
+import { mountIndex } from './catalog/index.mjs?v=file-selector';
 
 const app = document.getElementById('app');
 document.documentElement.setAttribute('data-case-scroll', '');
@@ -2185,9 +2207,88 @@ function loadCoverImages(cover) {
   }
 }
 
+function mountMobileThumbnailRail(rail, thumbs, select) {
+  if (!thumbs.length) return () => {};
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const slots = thumbs.map(thumb => thumb.parentElement);
+  const pitch = () => slots[0].getBoundingClientRect().width;
+  rail.scrollLeft = Math.max(0, Math.floor(thumbs.length / 2) - .5) * pitch();
+  const initialOffset = rail.scrollLeft;
+  let started = false;
+  let destination = null;
+  let drag = null;
+  let dragged = false;
+  thumbs.forEach(thumb => thumb.setAttribute('aria-pressed', 'false'));
+
+  function onScroll() {
+    const step = pitch();
+    if (!step || (!started && Math.abs(rail.scrollLeft - initialOffset) < 1)) return;
+    started = true;
+    if (destination !== null) {
+      if (Math.abs(rail.scrollLeft - destination) < 1) destination = null;
+      return;
+    }
+    const index = Math.max(0, Math.min(thumbs.length - 1, Math.round(rail.scrollLeft / step)));
+    select(thumbs[index]);
+  }
+
+  function onClick(event) {
+    const index = thumbs.indexOf(event.target.closest('button'));
+    if (index < 0 || (dragged && event.detail !== 0)) return;
+    started = true;
+    select(thumbs[index]);
+    destination = Math.min(index * pitch(), rail.scrollWidth - rail.clientWidth);
+    if (Math.abs(rail.scrollLeft - destination) < 1) {
+      destination = null;
+      return;
+    }
+    rail.scrollTo({ left: destination, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  }
+
+  const cancelDestination = () => { destination = null; };
+  function onPointerDown(event) {
+    cancelDestination();
+    dragged = false;
+    if (event.pointerType === 'mouse' && event.button === 0) {
+      drag = { id: event.pointerId, x: event.clientX };
+    }
+  }
+  function onPointerMove(event) {
+    if (event.pointerId !== drag?.id || !(event.buttons & 1)) return;
+    const distance = event.clientX - drag.x;
+    if (!dragged && Math.abs(distance) < 5) return;
+    if (!dragged) rail.setPointerCapture(event.pointerId);
+    dragged = true;
+    rail.scrollLeft -= distance;
+    drag.x = event.clientX;
+  }
+  function onPointerEnd(event) {
+    if (event.pointerId === drag?.id) drag = null;
+  }
+  rail.addEventListener('scroll', onScroll, { passive: true });
+  rail.addEventListener('click', onClick);
+  rail.addEventListener('pointerdown', onPointerDown, { passive: true });
+  rail.addEventListener('pointermove', onPointerMove, { passive: true });
+  rail.addEventListener('pointerup', onPointerEnd);
+  rail.addEventListener('pointercancel', onPointerEnd);
+  rail.addEventListener('pointerleave', onPointerEnd);
+  rail.addEventListener('wheel', cancelDestination, { passive: true });
+  return () => {
+    rail.removeEventListener('scroll', onScroll);
+    rail.removeEventListener('click', onClick);
+    rail.removeEventListener('pointerdown', onPointerDown);
+    rail.removeEventListener('pointermove', onPointerMove);
+    rail.removeEventListener('pointerup', onPointerEnd);
+    rail.removeEventListener('pointercancel', onPointerEnd);
+    rail.removeEventListener('pointerleave', onPointerEnd);
+    rail.removeEventListener('wheel', cancelDestination);
+  };
+}
+
 function mountCaseCovers(root, tapOnly = false) {
   const cards = [...root.querySelectorAll('.flat-cases .case')];
   const hoverTargets = [];
+  const stopRails = [];
   const kaikVideo = tapOnly ? null : root.querySelector('[data-case="kaik"] .case-cover-background video[data-src]');
   const kaikCover = kaikVideo?.closest('.case-cover');
   let kaikVideoVisible = false;
@@ -2202,9 +2303,11 @@ function mountCaseCovers(root, tapOnly = false) {
     const previewPlane = tapOnly ? cover.querySelector('.flat-preview-plane') : cover;
     previewPlane.append(overlay);
     const media = tapOnly ? document.createElement('div') : overlay;
+    const label = tapOnly ? document.createElement('p') : null;
     if (tapOnly) {
       media.className = 'mobile-preview-media';
-      overlay.append(media);
+      label.className = 'mobile-preview-label';
+      overlay.append(media, label);
     }
     const thumbs = [...thumbBand.querySelectorAll('[data-preview], [data-preview-group]')];
     const tileFor = thumb => thumb?.closest('[data-work-kind]');
@@ -2236,6 +2339,7 @@ function mountCaseCovers(root, tapOnly = false) {
       active = thumb;
       const tile = tileFor(thumb);
       tile?.setAttribute('data-thumb-active', '');
+      if (label) label.textContent = tile?.dataset.workKind ?? '';
       const fitPreview = tapOnly && thumb.hasAttribute('data-preview-fit');
       overlay.toggleAttribute('data-preview-fit', fitPreview);
       if (tapOnly) {
@@ -2315,7 +2419,11 @@ function mountCaseCovers(root, tapOnly = false) {
       hoveredCover = entry;
       entry.show(thumb);
     };
-    for (const thumb of thumbs) thumb.addEventListener('click', () => select(thumb));
+    if (tapOnly) {
+      stopRails.push(mountMobileThumbnailRail(thumbBand, thumbs, select));
+    } else {
+      for (const thumb of thumbs) thumb.addEventListener('click', () => select(thumb));
+    }
     cover.addEventListener('click', event => {
       if (!event.target.closest('[data-preview], [data-preview-group]')) {
         if (tapOnly) clearHover();
@@ -2421,6 +2529,7 @@ function mountCaseCovers(root, tapOnly = false) {
   return () => {
     kaikVideoVisible = false;
     kaikVideo?.pause();
+    for (const stop of stopRails) stop();
     for (const entry of hoverTargets) entry.hide();
     observer.disconnect();
     removeEventListener('portfolio-revealed', watchImages);
@@ -2454,7 +2563,7 @@ routeDialog.innerHTML = `<header class="route-dialog-head">
   <p></p>
 </div>`;
 document.body.append(routeDialog);
-const showIndex = mountIndex(routeDialog);
+const showIndex = mountIndex(routeDialog, closeRouteDialog);
 const routeStampFrames = new Map();
 
 function showRouteStamps(name) {
@@ -2462,7 +2571,7 @@ function showRouteStamps(name) {
     const frame = document.createElement('iframe');
     frame.className = 'stamp-teaser';
     frame.title = `${ROUTE_DIALOGS[name][0]} stamps`;
-    frame.src = 'stub.html?embed=stamps&surface=dialog';
+    frame.src = 'stub.html?embed=stamps&surface=dialog&v=mobile-size';
     frame.tabIndex = -1;
     routeStampFrames.set(name, frame);
     routeDialog.prepend(frame);
@@ -2492,6 +2601,17 @@ addEventListener('message', event => {
 
 const gallerySettings = document.querySelector('.gallery-settings');
 const galleryTabs = [...gallerySettings.querySelectorAll('[role="tab"]')];
+let galleryLayoutOverride;
+
+function setGalleryLayout(mode) {
+  document.body.dataset.galleryLayout = mode;
+  for (const tab of galleryTabs) {
+    const selected = tab.dataset.galleryMode === mode;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+}
 
 function selectGalleryTab(tab) {
   if (tab.getAttribute('aria-selected') === 'true') return;
@@ -2505,13 +2625,8 @@ function selectGalleryTab(tab) {
   const before = anchor?.getBoundingClientRect();
   const fraction = before ? (viewCenter - before.top) / before.height : 0;
 
-  document.body.dataset.galleryLayout = tab.dataset.galleryMode;
-  for (const item of galleryTabs) {
-    const selected = item === tab;
-    item.setAttribute('aria-selected', String(selected));
-    item.tabIndex = selected ? 0 : -1;
-    document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
-  }
+  galleryLayoutOverride = tab.dataset.galleryMode;
+  setGalleryLayout(galleryLayoutOverride);
   if (anchor) {
     const after = anchor.getBoundingClientRect();
     scrollBy({ top: after.top + after.height * fraction - viewCenter, behavior: 'instant' });
@@ -2576,7 +2691,7 @@ function mountFlatScroll(root, mobile) {
         </section>`).join('')}
     </main>
     <section class="signoff flat-signoff" aria-label="Leave a stamp">
-      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll" title="Sign Here" loading="lazy"></iframe>
+      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=mobile-size" title="Sign Here" loading="lazy"></iframe>
     </section>`;
   const list = root.querySelector('.flat-cases');
   for (const card of list.querySelectorAll('.case')) {
@@ -2586,7 +2701,7 @@ function mountFlatScroll(root, mobile) {
     const background = document.createElement('div');
     const originalArt = plane.querySelector('.case-cover-background, .mobile-case-background');
     const slug = card.dataset.case;
-    if (!mobile && flatCoverExports.has(slug)) {
+    if (slug === 'beach-rock-hotel' || (!mobile && flatCoverExports.has(slug))) {
       background.className = 'case-cover-background flat-background-plane flat-export-cover';
       const art = new Image();
       art.alt = '';
@@ -2605,13 +2720,25 @@ function mountFlatScroll(root, mobile) {
     caption.removeAttribute('style');
     const thumbBand = document.createElement('div');
     thumbBand.className = 'flat-thumb-band';
+    const thumbTrack = mobile ? document.createElement('div') : thumbBand;
+    if (mobile) {
+      thumbTrack.className = 'flat-thumb-track';
+      thumbBand.append(thumbTrack);
+    }
     for (const tile of plane.querySelectorAll('[data-work-kind]')) {
       tile.style.setProperty('--tile-width', parseFloat(tile.style.width));
       tile.style.setProperty('--tile-height', parseFloat(tile.style.height));
       for (const property of ['width', 'height', 'position', 'top', 'left', 'translate', 'transform']) {
         tile.style.removeProperty(property);
       }
-      thumbBand.append(tile);
+      if (mobile) {
+        const slot = document.createElement('div');
+        slot.className = 'flat-thumb-slot';
+        slot.append(tile);
+        thumbTrack.append(slot);
+      } else {
+        thumbTrack.append(tile);
+      }
     }
     const track = document.createElement('div');
     track.className = 'flat-caption-track';
@@ -2621,11 +2748,14 @@ function mountFlatScroll(root, mobile) {
       const preview = document.createElement('div');
       preview.className = 'case-cover-plane flat-preview-plane';
       track.before(preview);
+      const marker = document.createElement('span');
+      marker.className = 'flat-thumb-marker';
+      marker.setAttribute('aria-hidden', 'true');
+      card.append(marker);
     }
     card.append(thumbBand);
   }
-  const captions = [...list.querySelectorAll('.flat-caption')];
-  const covers = captions.map(caption => caption.closest('.case-cover'));
+  const covers = [...list.querySelectorAll('.case-cover')];
   const signoff = root.querySelector('.flat-signoff');
   const signoffFrame = signoff.querySelector('iframe');
   const introArt = document.querySelector('.hybrid-intro-art');
@@ -2637,6 +2767,8 @@ function mountFlatScroll(root, mobile) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0;
   let touch = null;
+  let coverTouchesHeader;
+  let headerBounce;
 
   function updateScroll() {
     frame = 0;
@@ -2645,6 +2777,7 @@ function mountFlatScroll(root, mobile) {
     const headerBounds = header.getBoundingClientRect();
     const restTop = introArt.getBoundingClientRect().top;
     const headerTop = Math.max(0, Math.min(restTop, listTop - headerBounds.height));
+    const touching = listTop <= restTop + headerBounds.height;
     const shift = mobile ? 0 : headerTop - headerBounds.top;
     const coverBounds = covers.map(cover => cover.getBoundingClientRect());
     const appleCutouts = [...coverBounds, signoff.getBoundingClientRect()]
@@ -2661,7 +2794,7 @@ function mountFlatScroll(root, mobile) {
         bounds.bottom + shift > cover.top && bounds.top + shift < cover.bottom);
     });
     const offsets = rails.map((rail, index) => {
-      if (reducedMotion.matches || (mobile && document.body.dataset.galleryLayout === 'centered')) return 0;
+      if (reducedMotion.matches || mobile) return 0;
       const {top, height} = coverBounds[index];
       const room = Math.max(0, (height - rail.offsetHeight) / 2 - 12);
       const drift = (viewportHeight / 2 - top - height / 2) * .55;
@@ -2669,6 +2802,20 @@ function mountFlatScroll(root, mobile) {
     });
 
     header.style.setProperty('--intro-header-top', `${headerTop}px`);
+    if (!touching || headerTop === 0 || reducedMotion.matches) {
+      headerBounce?.cancel();
+      headerBounce = undefined;
+    } else if (!mobile && coverTouchesHeader === false) {
+      const lift = Math.min(16, headerTop);
+      headerBounce = header.animate([
+        { translate: '0 0', offset: 0, easing: 'ease-out' },
+        { translate: `0 ${-lift}px`, offset: .24, easing: 'ease-in' },
+        { translate: '0 0', offset: .62, easing: 'ease-out' },
+        { translate: `0 ${-lift * .2}px`, offset: .78, easing: 'ease-in-out' },
+        { translate: '0 0', offset: 1 },
+      ], { duration: 260 });
+    }
+    coverTouchesHeader = touching;
     // Punch out the visible covers so the apple can sit above the header and behind the art.
     if (appleCutouts.length) {
       const viewportPath = `M0 0H${innerWidth}V${viewportHeight}H0Z`;
@@ -2698,19 +2845,12 @@ function mountFlatScroll(root, mobile) {
     if (!frame) frame = requestAnimationFrame(updateScroll);
   }
   function onResize() {
+    coverTouchesHeader = undefined;
     const width = list.clientWidth;
     if (mobile) {
       const unit = width / MOBILE_DESIGN_W;
       root.style.setProperty('--mobile-cover-scale', unit);
       document.body.style.setProperty('--mobile-unit', `${unit}px`);
-    }
-    for (const caption of captions) caption.style.removeProperty('--flat-caption-scale');
-    const scales = captions.map(caption => {
-      const coverWidth = caption.closest('.case-cover').clientWidth;
-      return (coverWidth - 24) / caption.getBoundingClientRect().width;
-    });
-    for (const [index, caption] of captions.entries()) {
-      if (scales[index] < 1) caption.style.setProperty('--flat-caption-scale', scales[index]);
     }
     queueScroll();
   }
@@ -2741,6 +2881,7 @@ function mountFlatScroll(root, mobile) {
   addEventListener('message', onSignoffMessage);
   return () => {
     stopCovers();
+    headerBounce?.cancel();
     cancelAnimationFrame(frame);
     removeEventListener('scroll', queueScroll);
     removeEventListener('resize', onResize);
@@ -2777,6 +2918,7 @@ function paint(name) {
   if (!unmountBoard || document.body.dataset.layout !== layout) {
     unmountBoard?.();
     document.body.dataset.layout = layout;
+    setGalleryLayout(galleryLayoutOverride ?? (layout === 'mobile' ? 'centered' : 'full'));
     unmountBoard = mountFlatScroll(app, layout === 'mobile');
     preloadMountedPortfolio(layout === 'mobile');
   }

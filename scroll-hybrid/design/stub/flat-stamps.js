@@ -12,6 +12,9 @@
   const blockers = 'a, button, input, textarea, select, label, .sig-modal, .stamp-panel';
   const narrow = matchMedia('(max-width: 440px)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const transfer = new Image();
+  transfer.src = 'design/stub/ink-transfer.webp';
+  const transferReady = transfer.decode().then(() => true, () => false);
   let lastSeal;
   let stroke;
 
@@ -21,10 +24,11 @@
     if (!rect.width || !rect.height) return;
     const el = document.createElement('div');
     el.className = 'sign-imprint';
+    el.hidden = true;
     el.style.left = `${100 * (x - rect.left) / rect.width}%`;
     el.style.top = `${100 * (y - rect.top) / rect.height}%`;
-    el.style.width = item.kind === 'apple' ? '26%' : '27%';
-    el.style.width = `min(${el.style.width}, ${narrow.matches ? 31 : 26}vh)`;
+    const width = item.kind === 'apple' ? '26%' : '27%';
+    el.style.width = `calc(var(--imprint-scale, 1) * min(${width}, ${narrow.matches ? 31 : 26}vh))`;
     el.style.transform = `translate(-50%, -50%) rotate(${Math.random() * 16 - 8}deg)`;
     const ink = new Image();
     ink.className = 'ink';
@@ -40,7 +44,15 @@
     while (layer.childElementCount > 32) layer.firstElementChild.remove();
     lastSeal = item.id;
     store.rememberPlaced(item.kind, store.placeKey(item));
-    if (!reducedMotion.matches) el.animate([{ opacity: 0 }, { opacity: 1 }], 180);
+    const artworkReady = ink.decode().catch(() => {});
+    Promise.all([artworkReady, transferReady]).then(([, canTransfer]) => {
+      if (!el.isConnected) return;
+      if (canTransfer && !reducedMotion.matches) {
+        el.classList.add('is-transferring');
+        el.addEventListener('animationend', () => el.classList.remove('is-transferring'), { once: true });
+      }
+      el.hidden = false;
+    });
   }
 
   window.__vanokPlaceSeal = placeSeal;

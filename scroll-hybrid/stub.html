@@ -482,6 +482,30 @@
     transform-origin: center center;
     pointer-events: none;
   }
+  .sign-imprint[hidden] { display: none; }
+  html[data-sign-layout="mobile"] .sign-imprint {
+    --ink-transfer-duration: 360ms;
+    --imprint-scale: 2;
+  }
+  @media (max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse) {
+    .sign-imprint { --imprint-scale: 2; }
+  }
+  @media (pointer: coarse) {
+    .sign-imprint { --ink-transfer-duration: 360ms; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sign-imprint.is-transferring {
+      /* Thirteen alpha frames ordered from bare paper to a full impression. */
+      mask-image: url("design/stub/ink-transfer.webp");
+      mask-repeat: no-repeat;
+      mask-size: 100% 1300%;
+      animation: sign-ink-transfer var(--ink-transfer-duration, 480ms) steps(12, end) both;
+    }
+    @keyframes sign-ink-transfer {
+      from { mask-position: 0 0; }
+      to { mask-position: 0 100%; }
+    }
+  }
   .sign-imprint .ink {
     display: block;
     width: 100%;
@@ -1975,6 +1999,9 @@ html.signoff-stamps :is(body, .frame) { background: transparent; }
 </script>
 <script src="design/stub/signatures.js?v=20261122-transparent-catalog"></script>
 <script>
+if (document.documentElement.matches('.signoff-stamps[data-sign-layout="mobile"]')) {
+  for (const label of document.querySelectorAll('.frame .sign p')) label.textContent = 'Tap to stamp';
+}
 if (document.documentElement.classList.contains('signoff-stamps') && parent !== window) {
   const signatureModal = document.querySelector('.sig-modal');
   if (signatureModal) {
@@ -1984,6 +2011,6 @@ if (document.documentElement.classList.contains('signoff-stamps') && parent !== 
   }
 }
 </script>
-<script src="design/stub/flat-stamps.js"></script>
+<script src="design/stub/flat-stamps.js?v=mobile-size"></script>
 </body>
 </html>

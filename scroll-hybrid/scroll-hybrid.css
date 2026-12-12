@@ -60,7 +60,7 @@ body[data-route="board"] .chrome.hybrid-header > [data-over-cover] {
   }
 }
 
-[data-gallery-layout="centered"] .flat-cases {
+[data-gallery-layout="centered"]:not([data-layout="mobile"]) .flat-cases {
   --centered-cover-width: min(77.14vw, 132svh);
   --gallery-gutter: calc((100% - var(--centered-cover-width)) / 2);
   display: grid;
@@ -82,27 +82,60 @@ body[data-route="board"] .chrome.hybrid-header > [data-over-cover] {
   translate: -50% calc(-50% + var(--thumb-drift, 0px));
 }
 
-[data-gallery-layout="centered"][data-layout="mobile"] .flat-cases .case {
-  --thumb-row-height: calc(88 * var(--mobile-unit));
-  height: calc(var(--flat-card-height) + var(--thumb-row-height));
+[data-layout="mobile"] .flat-cases .mobile-case {
+  --thumb-row-height: calc(104 * var(--mobile-unit));
+  --thumb-slot: calc(82 * var(--mobile-unit));
+  --thumb-rail-top: calc(var(--mobile-thumb-top, 555px) / 1px * var(--mobile-unit));
 }
 
-[data-gallery-layout="centered"][data-layout="mobile"] .case-cover {
-  bottom: var(--thumb-row-height);
-}
-
-[data-gallery-layout="centered"][data-layout="mobile"] .flat-thumb-band {
-  top: auto;
+[data-layout="mobile"] .flat-thumb-band {
+  display: block;
+  top: var(--thumb-rail-top);
   bottom: 0;
   inset-inline: 0;
   width: 100%;
-  height: var(--thumb-row-height);
-  flex-direction: row;
-  justify-content: safe center;
   overflow: auto hidden;
-  padding-inline: 12px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
   pointer-events: auto;
   translate: none;
+}
+
+.flat-thumb-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: var(--thumb-row-height);
+  padding-inline: max(0px, calc((100cqw - var(--thumb-slot)) / 2));
+}
+
+.flat-thumb-slot {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--thumb-slot);
+}
+
+.flat-thumb-marker {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: calc(var(--thumb-rail-top) + var(--thumb-row-height) / 2);
+  bottom: 0;
+  width: 1px;
+  background: white;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.flat-thumb-marker::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: calc(6 * var(--mobile-unit));
+  height: calc(6 * var(--mobile-unit));
+  border-radius: 50%;
+  background: inherit;
+  translate: -50% -50%;
 }
 
 .gallery-settings {
