@@ -2074,12 +2074,14 @@
 <body data-route="board">
 <div class="portfolio-loader" id="portfolio-loader" hidden>
   <div class="portfolio-loader-scene" role="progressbar" aria-label="Loading portfolio" aria-valuenow="0">
-    <picture>
-      <source media="(prefers-reduced-motion: reduce) and (max-width: 700px), (prefers-reduced-motion: reduce) and (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)" srcset="design/assets/portfolio-loader/vanok-lion-solid-vertical.webp">
-      <source media="(prefers-reduced-motion: reduce)" srcset="design/assets/portfolio-loader/vanok-lion-solid.webp">
-      <source media="(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)" srcset="design/assets/portfolio-loader/vanok-lion-sliced-vertical.webp">
-      <img class="portfolio-loader-art" src="design/assets/portfolio-loader/vanok-lion-sliced.webp" alt="" fetchpriority="high">
-    </picture>
+    <template>
+      <picture>
+        <source media="(prefers-reduced-motion: reduce) and (max-width: 700px), (prefers-reduced-motion: reduce) and (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)" srcset="design/assets/portfolio-loader/vanok-lion-solid-vertical.webp">
+        <source media="(prefers-reduced-motion: reduce)" srcset="design/assets/portfolio-loader/vanok-lion-solid.webp">
+        <source media="(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)" srcset="design/assets/portfolio-loader/vanok-lion-sliced-vertical.webp">
+        <img class="portfolio-loader-art" src="design/assets/portfolio-loader/vanok-lion-sliced.webp" alt="" fetchpriority="high">
+      </picture>
+    </template>
   </div>
   <div class="portfolio-loader-error" hidden>
     <p role="alert">Some portfolio files could not load.</p>
@@ -2088,9 +2090,12 @@
 </div>
 <script>
 (() => {
+  if (/^#\/?index(?:[/?]|$)/.test(location.hash)) return;
   const loader = document.getElementById('portfolio-loader');
   const meter = loader.querySelector('[role="progressbar"]');
   const error = loader.querySelector('.portfolio-loader-error');
+  const art = meter.querySelector('template');
+  art.replaceWith(art.content);
   loader.hidden = false;
   const showError = () => { error.hidden = false; };
   const startupTimeout = setTimeout(showError, 30000);
@@ -2182,7 +2187,7 @@ import { MOBILE_CASES } from './design/case-covers/mobile-cases.js?v=board-previ
 import { preparePreviewVideos } from './design/case-covers/video-preview.js?v=cold-start';
 import { loadPortfolioMedia } from './design/case-covers/preload.js?v=cold-start';
 
-import { mountIndex } from './catalog/index.mjs?v=published-index-1212';
+import { mountIndex } from './catalog/index.mjs?v=index-startup';
 
 const app = document.getElementById('app');
 if (document.querySelector('base')) {
@@ -2595,7 +2600,7 @@ function showRouteStamps(name) {
 function closeRouteDialog() {
   if (routeDialog.hasAttribute('data-index-work')) {
     const query = location.hash.split('?')[1];
-    location.replace('#/index' + (query ? '?' + query : ''));
+    location.replace(new URL('#/index' + (query ? '?' + query : ''), location.href).href);
     return;
   }
   routeDialog.close();
@@ -2688,6 +2693,7 @@ function parseRoute() {
 const MOBILE_DESIGN_W = 375;
 let unmountBoard = null;
 let portfolioLoadId = 0;
+let headerAppleStarted = false;
 const flatCoverExports = new Set([
   'euphoria', 'wild-east', 'beach-rock-hotel', 'karnaval-records',
   'glukoza', 'supermetal', 'feduk', 'ooes',
@@ -2928,15 +2934,22 @@ async function preloadMountedPortfolio(mobile) {
 }
 
 function paint(name) {
+  const isIndex = name === 'index';
   const layout = mobileLayout.matches ? 'mobile' : 'board';
-  if (!unmountBoard || document.body.dataset.layout !== layout) {
+  const layoutChanged = document.body.dataset.layout !== layout;
+  document.body.dataset.layout = layout;
+  if ((!isIndex || !portfolioLoader.hidden || unmountBoard) && (!unmountBoard || layoutChanged)) {
     unmountBoard?.();
-    document.body.dataset.layout = layout;
     setGalleryLayout(galleryLayoutOverride ?? (layout === 'mobile' ? 'centered' : 'full'));
     unmountBoard = mountFlatScroll(app, layout === 'mobile');
     preloadMountedPortfolio(layout === 'mobile');
   }
-  const isIndex = name === 'index';
+  if (unmountBoard && portfolioLoader.hidden && !headerAppleStarted) {
+    headerAppleStarted = true;
+    import('./design/assets/header-apple.js?v=lighter-intro').then(({ mountHeaderApple }) => {
+      mountHeaderApple(() => 0);
+    }).catch(error => console.warn('The header apple could not start.', error));
+  }
   routeDialog.toggleAttribute('data-index', isIndex);
   showIndex(isIndex && portfolioLoader.hidden);
   const content = ROUTE_DIALOGS[name];
@@ -2955,12 +2968,7 @@ function paint(name) {
 
 const updateLayout = () => paint(parseRoute());
 mobileLayout.addEventListener('change', updateLayout);
-addEventListener('portfolio-revealed', () => {
-  paint(parseRoute());
-  import('./design/assets/header-apple.js?v=lighter-intro').then(({ mountHeaderApple }) => {
-    mountHeaderApple(() => 0);
-  }).catch(error => console.warn('The header apple could not start.', error));
-}, { once: true });
+addEventListener('portfolio-revealed', updateLayout, { once: true });
 addEventListener('hashchange', () => {
   paint(parseRoute());
 });

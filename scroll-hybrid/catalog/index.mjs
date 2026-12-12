@@ -335,14 +335,20 @@ export function mountIndex(dialog, closeWork) {
     const raw = path.split('/')[3];
     let id = raw;
     try { if (raw) id = decodeURIComponent(raw); } catch {}
-    current = {id: duplicateWorks.get(id) ?? id, filter: types.includes(type) ? type : 'All'};
-    dialog.toggleAttribute('data-index-work', Boolean(id));
-    filters.hidden = Boolean(id);
+    const next = {id: duplicateWorks.get(id) ?? id, filter: types.includes(type) ? type : 'All'};
+    const sameView = current?.id === next.id && current?.filter === next.filter;
+    current = next;
+    dialog.toggleAttribute('data-index-work', Boolean(next.id));
+    filters.hidden = Boolean(next.id);
     for (const [label, filterLink] of filterLinks) {
       if (label === current.filter) filterLink.setAttribute('aria-current', 'page');
       else filterLink.removeAttribute('aria-current');
     }
-    if (catalog) { render(); refreshCatalog(); return; }
+    if (catalog) {
+      if (!sameView) render();
+      refreshCatalog();
+      return;
+    }
     root.textContent = 'Loading works…';
     request ??= (endpoint || snapshot ? fetchCatalog() : makeSeed()).then(data => {
       catalog = {...data, works: withoutDuplicates(data.works)};
