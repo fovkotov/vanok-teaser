@@ -2,6 +2,13 @@
 <html lang="en" data-palette="portfolio" data-theme="0" class="page-ready">
 <head>
 <meta charset="utf-8">
+<script>
+  if (location.pathname === '/main' || location.pathname === '/main/') {
+    const base = document.createElement('base');
+    base.href = '/scroll-hybrid/';
+    document.head.append(base);
+  }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vanök Regular — graphic designer and art director</title>
 <link rel="icon" href="design/stub/favicon.png" type="image/png">
@@ -2174,9 +2181,14 @@ import { MOBILE_CASES } from './design/case-covers/mobile-cases.js?v=supermetal-
 import { preparePreviewVideos } from './design/case-covers/video-preview.js?v=cold-start';
 import { loadPortfolioMedia } from './design/case-covers/preload.js?v=cold-start';
 
-import { mountIndex } from './catalog/index.mjs?v=file-selector';
+import { mountIndex } from './catalog/index.mjs?v=main-url';
 
 const app = document.getElementById('app');
+if (document.querySelector('base')) {
+  for (const link of document.querySelectorAll('.hybrid-header a[href^="#"]')) {
+    link.href = new URL(link.getAttribute('href'), location.href).href;
+  }
+}
 document.documentElement.setAttribute('data-case-scroll', '');
 const portfolioLoader = document.getElementById('portfolio-loader');
 const mobileLayout = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)');

@@ -75,7 +75,7 @@ export function mountIndex(dialog, closeWork) {
 
   function link(label, href, parent) {
     const node = element('a', label, parent);
-    node.href = href;
+    node.href = href.startsWith('#') ? new URL(href, location.href).href : href;
     return node;
   }
 

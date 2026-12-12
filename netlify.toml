@@ -1,2 +1,7 @@
 [images]
   remote_images = ['https://vanok-signatures\.fovkotov\.workers\.dev/signatures/img/.*']
+
+[[redirects]]
+  from = "/main"
+  to = "/scroll-hybrid/index.html"
+  status = 200
