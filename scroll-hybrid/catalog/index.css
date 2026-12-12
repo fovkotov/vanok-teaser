@@ -1,0 +1,96 @@
+.route-dialog[data-index] {
+  --index-filter-top: max(12px, env(safe-area-inset-top));
+  --index-filter-lines: calc(17 * var(--k));
+  background: var(--board-bg);
+}
+.route-dialog[data-index] .route-dialog-copy { display: none; }
+.route-dialog[data-index][open] { display: block; }
+.route-dialog[data-index] .route-dialog-head {
+  inset: 0;
+  width: auto;
+  height: auto;
+  padding: 0;
+  transform: none;
+  z-index: 2;
+}
+.route-dialog[data-index] .route-dialog-head h2 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.route-dialog[data-index] .route-dialog-close {
+  position: absolute;
+  top: var(--index-filter-top);
+  right: 12px;
+  left: auto;
+  translate: none;
+}
+.index-filters:not([hidden]) {
+  position: absolute;
+  inset-inline: 12px;
+  top: var(--index-filter-top);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+  font: calc(14 * var(--k))/calc(17 * var(--k)) Arial, sans-serif;
+}
+.index-filters a:first-child { grid-column: span 3; }
+.index-filters a { display: block; width: fit-content; color: inherit; text-decoration: none; pointer-events: auto; }
+.index-filters a:hover, .index-filters [aria-current]:not([href="#/index"]) { text-decoration: underline; }
+.index-content { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; padding: 0 12px 48px; }
+.index-content::before {
+  content: "";
+  display: block;
+  height: calc(var(--index-filter-top) + var(--index-filter-lines) + 12px);
+  pointer-events: none;
+}
+.index-content a { color: inherit; }
+.index-grid { position: relative; }
+.index-grid a { position: absolute; display: block; min-width: 0; }
+.index-grid :is(img, video) { aspect-ratio: auto 1; }
+.index-grid :is(img, video), .index-detail img, .index-detail video { display: block; width: 100%; height: auto; }
+.index-detail {
+  position: absolute;
+  inset: max(42px, env(safe-area-inset-top)) 16px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 28vw, 430px);
+  gap: clamp(16px, 3vw, 44px);
+  overflow: hidden;
+}
+.index-viewer-media { display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; }
+.index-viewer-media > :is(img, video) { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.index-viewer-info {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.index-viewer-controls { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 16px; display: flex; gap: 8px; align-items: center; }
+.index-viewer-controls button { border: 0; background: transparent; padding: 4px; color: inherit; font: inherit; cursor: pointer; }
+.index-detail aside { font: 14px/1.5 Arial, sans-serif; }
+.index-detail :is(h3, h4) { font: inherit; margin: 0 0 12px; }
+.index-detail aside p { line-height: 1.5; }
+.index-detail textarea { width: 90%; height: min(60dvh, 7em); font-size: clamp(28px, 6vw, 80px); }
+.index-related { display: flex; flex-wrap: wrap; gap: 8px; }
+.index-related a { width: 70px; }
+.index-related img { aspect-ratio: 1; object-fit: contain; }
+.index-detail dl { display: grid; grid-template-columns: 1fr 2fr; }
+.index-detail dt, .index-detail dd { margin: 0; border-top: 1px solid currentColor; padding: 12px 0; white-space: pre-line; }
+@media (max-width: 700px) {
+  .route-dialog[data-index] {
+    --index-filter-line: clamp(14px, 4.65vw, 20px);
+    --index-filter-lines: calc(2 * var(--index-filter-line) + 6px);
+  }
+  .index-filters:not([hidden]) {
+    right: 36px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    font-size: clamp(10px, 3.2vw, 14px);
+    line-height: var(--index-filter-line);
+  }
+  .index-filters a:first-child { grid-column: auto; }
+  .index-detail { grid-template-columns: 1fr; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+}
+.route-dialog[data-index-work] .index-content { overflow: hidden; }
+.route-dialog[data-index-work] .index-content::before { display: none; }
+.route-dialog[data-index-work] .route-dialog-head { left: 0; width: 100%; transform: none; }
+.route-dialog[data-index-work] .route-dialog-close { right: 16px; }

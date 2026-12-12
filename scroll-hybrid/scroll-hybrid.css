@@ -1,0 +1,175 @@
+/* The wordmark stays behind the gallery as it scrolls into view. */
+body[data-route="board"] .chrome.hybrid-intro-art {
+  z-index: 0;
+  transform: translateY(var(--intro-rest-top));
+}
+
+.header-apple {
+  clip-path: var(--apple-cover-clip, none);
+}
+
+body[data-route="board"] .chrome.hybrid-header {
+  min-height: 36px;
+}
+
+.flat-cases .flat-thumb-band {
+  top: 50%;
+  bottom: auto;
+  translate: 0 calc(-50% + var(--thumb-drift, 0px));
+}
+
+body[data-route="board"][data-layout="mobile"] .chrome.hybrid-intro-art {
+  transform: none;
+}
+
+body[data-route="board"][data-layout="mobile"] .chrome.hybrid-header {
+  --nav-height: max(42px, calc(48 * var(--intro-unit)));
+  top: auto;
+  bottom: 0;
+  height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  overflow: visible;
+}
+
+body[data-route="board"][data-layout="mobile"] .hybrid-header :is(.crosshair, .bio) {
+  top: calc(var(--nav-height) + env(safe-area-inset-bottom) - 100dvh + 20 * var(--intro-unit));
+}
+
+body[data-route="board"][data-layout="mobile"] .hybrid-header .crosshair {
+  margin-top: calc(3.08 * var(--intro-unit));
+}
+
+body[data-route="board"] .chrome.hybrid-header > [data-over-cover] {
+  color: #fff;
+}
+
+.hybrid-header .crosshair[data-over-cover] > img {
+  filter: brightness(0) invert(1);
+}
+
+.flat-thumb-band [data-preview] {
+  pointer-events: auto !important;
+}
+
+.flat-thumb-band [data-work-kind] {
+  isolation: isolate;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flat-thumb-band [data-work-kind] > * {
+    transition: translate 160ms ease-out;
+  }
+}
+
+[data-gallery-layout="centered"] .flat-cases {
+  --centered-cover-width: min(77.14vw, 132svh);
+  --gallery-gutter: calc((100% - var(--centered-cover-width)) / 2);
+  display: grid;
+  gap: clamp(24px, 3.6vw, 64px);
+  padding-bottom: 48px;
+}
+
+[data-gallery-layout="centered"]:not([data-layout="mobile"]) .flat-cases .case {
+  height: calc(var(--centered-cover-width) * .75);
+}
+
+[data-gallery-layout="centered"]:not([data-layout="mobile"]) .case-cover {
+  inset-inline: var(--gallery-gutter);
+}
+
+[data-gallery-layout="centered"]:not([data-layout="mobile"]) .flat-thumb-band {
+  --flat-thumb-unit: min(calc(100cqw / 1440), calc(var(--centered-cover-width) * .75 / 700));
+  left: calc(100% - var(--gallery-gutter) / 2);
+  translate: -50% calc(-50% + var(--thumb-drift, 0px));
+}
+
+[data-gallery-layout="centered"][data-layout="mobile"] .flat-cases .case {
+  --thumb-row-height: calc(88 * var(--mobile-unit));
+  height: calc(var(--flat-card-height) + var(--thumb-row-height));
+}
+
+[data-gallery-layout="centered"][data-layout="mobile"] .case-cover {
+  bottom: var(--thumb-row-height);
+}
+
+[data-gallery-layout="centered"][data-layout="mobile"] .flat-thumb-band {
+  top: auto;
+  bottom: 0;
+  inset-inline: 0;
+  width: 100%;
+  height: var(--thumb-row-height);
+  flex-direction: row;
+  justify-content: safe center;
+  overflow: auto hidden;
+  padding-inline: 12px;
+  pointer-events: auto;
+  translate: none;
+}
+
+.gallery-settings {
+  width: min(360px, calc(100% - 32px));
+  padding: 16px;
+  border: 1px solid currentColor;
+  background: var(--board-bg);
+  color: var(--blue);
+  font: 14px/1.35 var(--grotesk);
+}
+
+.gallery-settings::backdrop {
+  background: rgb(0 0 0 / 16%);
+}
+
+.gallery-settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.gallery-settings h2 {
+  margin: 0;
+  font: inherit;
+}
+
+.gallery-settings button {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gallery-settings .gallery-settings-close {
+  padding: 0 4px;
+  border: 0;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.gallery-settings-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.gallery-settings-tabs button {
+  padding: 8px 10px;
+  border: 1px solid currentColor;
+}
+
+.gallery-settings-tabs [aria-selected="true"] {
+  color: var(--board-bg);
+  background: var(--blue);
+  border-color: var(--blue);
+}
+
+.gallery-settings [role="tabpanel"] {
+  margin: 12px 0 0;
+}
+
+.gallery-settings-mobile,
+[data-layout="mobile"] .gallery-settings-desktop {
+  display: none;
+}
+
+[data-layout="mobile"] .gallery-settings-mobile {
+  display: inline;
+}
