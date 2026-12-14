@@ -1,6 +1,7 @@
 import { types, plan, desktopColumns, duplicateWorks, withoutDuplicates } from './model.mjs?v=trash';
 import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs';
+import { mountDarts } from './index-darts.mjs';
 
 const indexImages = new Map([
   ['design/case-covers/current/glukoza/3a6c7.svg', 'catalog/assets/glukoza-mark-black.svg'],
@@ -18,16 +19,38 @@ export function mountIndex(page) {
   root.className = 'index-content';
   root.hidden = true;
   page.append(root);
-  const filters = element('nav', '', page.querySelector('.route-dialog-head'));
+  const chrome = page.querySelector('.index-list-nav');
+  const sidebar = element('aside');
+  root.before(sidebar);
+  sidebar.className = 'index-sidebar';
+  sidebar.hidden = true;
+  sidebar.innerHTML = `<svg class="index-darts" viewBox="0 0 128 128" role="img" aria-label="I think design is like darts">
+    <path id="index-darts-label-arc" d="M -4,86 Q 64,160 132,86" fill="none" />
+    <image class="index-darts-fallback" href="${new URL('./assets/darts.svg', import.meta.url)}" x="20" y="0" width="88" height="88" />
+    <g class="index-darts-board" transform="translate(64 43) scale(.74)" />
+    <text><textPath href="#index-darts-label-arc" startOffset="50%" text-anchor="middle">I think design is like darts</textPath></text>
+  </svg>
+  <div class="index-category-preview" aria-hidden="true"></div>
+  <label class="index-scale"><input type="range" min="7" max="28" value="21">Grid size</label>`;
+  const preview = sidebar.querySelector('.index-category-preview');
+  const scale = sidebar.querySelector('input');
+  sidebar.querySelector('textPath').setAttribute('href', new URL('#index-darts-label-arc', location.href).href);
+  const filters = element('nav', '', sidebar);
+  scale.parentElement.before(filters);
   filters.className = 'index-filters';
   filters.setAttribute('aria-label', 'Work types');
   filters.hidden = true;
   const filterLinks = new Map();
-  for (const type of ['All', 'Covers', 'Posters', 'Clothes', 'Letterings',
+  filterLinks.set('All', chrome.querySelector('.index-all'));
+  filterLinks.get('All').href = new URL('#/index', location.href).href;
+  for (const type of ['Covers', 'Posters', 'Clothes', 'Letterings',
     'Typefaces', 'Logotypes', 'Titles', 'Video', 'Objects']) {
-    const all = type === 'All';
-    const href = all ? '#/index' : '#/index?type=' + encodeURIComponent(type);
-    filterLinks.set(type, link(all ? 'Index' : type, href, filters));
+    const filterLink = link(type, '#/index?type=' + encodeURIComponent(type), filters);
+    filterLink.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'touch') showPreview(type);
+    });
+    filterLink.addEventListener('focus', () => showPreview(type));
+    filterLinks.set(type, filterLink);
   }
   const positions = new Map();
   const mobile = matchMedia('(max-width: 700px)');
@@ -36,6 +59,22 @@ export function mountIndex(page) {
   let catalog, request, current;
   let orderedWorks;
   let relatedStrip;
+  let previewType;
+  let previewWork;
+  let resizeFrame;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  mountDarts(sidebar.querySelector('.index-darts'), root).catch(error => {
+    console.warn('Could not animate the darts artwork.', error);
+  });
+  scale.addEventListener('input', () => {
+    if (!current || current.id || resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = null;
+      if (!current || current.id) return;
+      positions.set(current.filter, root.scrollTop);
+      render();
+    });
+  });
   let catalogChanged = false;
   let refreshing = false;
   const updates = endpoint && typeof BroadcastChannel === 'function' ? new BroadcastChannel('vanok-index') : null;
@@ -139,6 +178,29 @@ export function mountIndex(page) {
     node.src = file.src;
     node.autoplay = autoplay;
     return node;
+  }
+
+  function showPreview(type) {
+    if (sidebar.hidden) return;
+    previewType = type;
+    if (!catalog) return;
+    const choices = catalog.works
+      .filter(work => work.types.includes(type) && (type !== 'Video' || work.id !== 'case-965-1652'))
+      .map(work => ({work, file: work.media[work.previewIndex || 0]}))
+      .filter(({file}) => file && (file.kind === 'video' || file.kind === 'image' || file.preview));
+    const alternatives = choices.filter(({work}) => work.id !== previewWork);
+    const pool = alternatives.length ? alternatives : choices;
+    const choice = pool[Math.floor(Math.random() * pool.length)];
+    preview.querySelector('video')?.pause();
+    preview.replaceChildren();
+    previewWork = choice?.work.id;
+    if (!choice) return;
+    const {file} = choice;
+    if (file.kind === 'video' && (!reducedMotion.matches || !file.preview)) {
+      video(file, preview, !reducedMotion.matches);
+    } else {
+      image(file.preview || file.src, preview).loading = 'eager';
+    }
   }
 
   function render() {
@@ -259,7 +321,8 @@ export function mountIndex(page) {
       });
       const compact = mobile.matches;
       const featureEveryThird = filter === 'Logotypes' || filter === 'Letterings';
-      const columns = compact ? 4 : desktopColumns;
+      const columns = desktopColumns + Number(scale.defaultValue) - Number(scale.value);
+      const compactColumns = Math.max(1, Math.round(columns / 7));
       const grid = element('div', '', root);
       grid.className = 'index-grid';
       grid.style.setProperty('--index-gap', catalog.settings.gap + 'px');
@@ -270,7 +333,7 @@ export function mountIndex(page) {
         const emphasized = featureEveryThird && (index + 1) % 3 === 0;
         row.push({...entry, emphasized});
         spans += entry.span + (emphasized ? 1 : 0);
-        if (compact ? row.length === 2 : spans >= columns) {
+        if (compact ? row.length === compactColumns : spans >= columns) {
           rows.push(row);
           row = [];
           spans = 0;
@@ -314,11 +377,15 @@ export function mountIndex(page) {
   return function show(active) {
     if (current && !current.id) positions.set(current.filter, root.scrollTop);
     root.hidden = !active;
+    chrome.hidden = sidebar.hidden = true;
     filters.hidden = true;
     page.removeAttribute('data-index-work');
     if (!active) {
       videoObserver.disconnect();
       for (const clip of root.querySelectorAll('video')) clip.pause();
+      preview.querySelector('video')?.pause();
+      preview.replaceChildren();
+      previewType = previewWork = undefined;
       orderedWorks = null;
       positions.clear();
       current = null;
@@ -334,9 +401,17 @@ export function mountIndex(page) {
     current = next;
     page.toggleAttribute('data-index-work', Boolean(next.id));
     const filterQuery = next.filter === 'All' ? '' : '?type=' + encodeURIComponent(next.filter);
-    back.textContent = next.id ? 'Index' : 'Board';
+    back.textContent = next.id ? 'Index' : 'Vanök Regular';
+    back.setAttribute('aria-label', next.id ? 'Index' : 'Vanök Regular — Board');
     back.href = next.id ? new URL('#/index' + filterQuery, location.href).href : boardUrl;
-    filters.hidden = Boolean(next.id);
+    chrome.hidden = sidebar.hidden = filters.hidden = Boolean(next.id);
+    if (next.id) {
+      preview.querySelector('video')?.pause();
+      preview.replaceChildren();
+      previewType = previewWork = undefined;
+    } else if (next.filter !== 'All' && next.filter !== previewType) {
+      showPreview(next.filter);
+    }
     for (const [label, filterLink] of filterLinks) {
       if (label === current.filter) filterLink.setAttribute('aria-current', 'page');
       else filterLink.removeAttribute('aria-current');
@@ -352,6 +427,7 @@ export function mountIndex(page) {
     request ??= (endpoint || snapshot ? fetchCatalog() : makeSeed()).then(data => {
       catalog = {...data, works: withoutDuplicates(data.works)};
       render();
+      if (current && !current.id && previewType) showPreview(previewType);
       refreshCatalog();
     }).catch(() => {
       request = null;

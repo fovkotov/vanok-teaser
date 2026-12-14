@@ -2625,6 +2625,15 @@ indexPage.setAttribute('aria-labelledby', 'index-page-title');
 indexPage.innerHTML = `<header class="route-dialog-head">
   <h1 id="index-page-title" tabindex="-1">Index</h1>
   <a class="index-back" href="#/board">Board</a>
+  <nav class="index-list-nav" aria-label="Portfolio" hidden>
+    <span class="index-bio">Art Director and Graphic Designer based in Belgrade</span>
+    <a class="index-email" href="mailto:vanokregular@gmail.com">vanokregular@gmail.com</a>
+    <a class="index-all">Index</a>
+    <a class="index-about">About</a>
+    <button class="index-theme crosshair" type="button" aria-label="Cycle theme">
+      <img src="design/assets/intro-theme-crosshair.svg" alt="">
+    </button>
+  </nav>
 </header>
 <div class="index-startup" role="status" aria-label="Loading Index">
   <div class="index-image" data-state="loading" aria-hidden="true"></div>
@@ -2634,6 +2643,7 @@ app.after(indexPage);
 const indexHeading = indexPage.querySelector('h1');
 const indexBack = indexPage.querySelector('.index-back');
 indexBack.href = usesPortfolioPaths ? '/main' : new URL('#/board', location.href).href;
+indexPage.querySelector('.index-about').href = new URL('#/about', indexBack.href).href;
 let showIndex;
 let indexLoading;
 let indexStyles;
@@ -2651,10 +2661,10 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=mobile-safe-area';
+    indexStyles.href = 'catalog/index.css?v=index-rail';
     document.head.append(indexStyles);
   }
-  const indexModule = new URL('catalog/index.mjs?v=stable-grid', document.baseURI);
+  const indexModule = new URL('catalog/index.mjs?v=index-rail', document.baseURI);
   indexLoading = import(indexModule.href).then(({ mountIndex }) => {
     showIndex = mountIndex(indexPage);
     if (!indexPage.hidden) showIndex(true);
