@@ -117,6 +117,7 @@ export function mountHeaderApple(getIntroScrollProgress, {
   keepInViewport = false,
   hostParent = document.body,
   onFirstFrame,
+  getEntryState,
 } = {}) {
   const pose = {
     xPx: 1513,
@@ -160,6 +161,7 @@ export function mountHeaderApple(getIntroScrollProgress, {
   const host = document.createElement('div');
   host.className = 'apple-view header-apple';
   host.setAttribute('aria-hidden', 'true');
+  if (getEntryState) host.style.visibility = 'hidden';
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile() ? 2 : 1.5));
   renderer.setClearColor(0x000000, 0);
@@ -235,11 +237,13 @@ export function mountHeaderApple(getIntroScrollProgress, {
   let dragClock = performance.now();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const reduced = !animateIntro || reducedMotion.matches;
-  const APPLE_ENTER_MS = 2200;
+  const APPLE_ENTER_MS = getEntryState ? 2400 : 2200;
   const easeAppleEntry = cubicBezierEase(.22, .18, .32, 1);
   const APPLE_ROLL_MS = 6200;
   const APPLE_ROLL_STEPS = 480;
   let appleEnter = null;
+  let entryPath;
+  let waitingForEntry = Boolean(getEntryState);
   let appleRoll = null;
   let nextRollSide = 1;
 
@@ -264,19 +268,35 @@ export function mountHeaderApple(getIntroScrollProgress, {
   const easeMobileRoll = cubicBezierEase(.18, .24, .42, 1);
   function appleEnterEase() {
     if (reduced || !appleEnter) return appleEnter ? 1 : 0;
-    return easeAppleEntry(Math.min(1, Math.max(0, (performance.now() - appleEnter.start) / APPLE_ENTER_MS)));
+    const time = Math.min(1, Math.max(0, (performance.now() - appleEnter.start) / APPLE_ENTER_MS));
+    if (!entryPath) return easeAppleEntry(time);
+    if (time <= .74) return time / .74 * .86;
+    return 1 - .14 * ((1 - time) / .26) ** 2;
   }
   function appleOffscreen() {
     const restingY = restingPosition().y;
     return -restingY - appleScreenRadius() * 1.4;
   }
   function appleEntryPosition(progress = appleEnterEase()) {
+    if (entryPath) return entryPath.getPointAt(progress);
     const remaining = reduced ? 0 : 1 - progress;
     const arcWidth = Math.min(innerWidth * .32, innerHeight * .5);
     return {
       x: -arcWidth * remaining * (.38 + .62 * (1 - remaining)),
       y: appleOffscreen() * remaining,
     };
+  }
+  function beginEntry() {
+    const { x, y } = restingPosition();
+    const h = viewHeight();
+    const clearance = Math.max(appleScreenRadius(), appleRollMargin()) + 48;
+    entryPath = new THREE.CubicBezierCurve(
+      new THREE.Vector2(innerWidth * .34 - x, h + clearance - y),
+      new THREE.Vector2(innerWidth * .94 - x, h * .94 - y),
+      new THREE.Vector2(innerWidth * .7 - x, (h - y) * .38),
+      new THREE.Vector2(),
+    );
+    appleEnter.start = performance.now();
   }
   function appleEnterRot() {
     return { x: pose.rotX, y: pose.rotY, z: pose.rotZ };
@@ -726,7 +746,7 @@ export function mountHeaderApple(getIntroScrollProgress, {
     appleModel = new THREE.Group();
     appleModel.add(fitted);
     turn.add(appleModel);
-    appleEnter = reduced ? { start: performance.now() - APPLE_ENTER_MS } : { start: performance.now() };
+    appleEnter = { start: performance.now() - (reduced || waitingForEntry ? APPLE_ENTER_MS : 0) };
     host.classList.add('apple-shown');
     placeApple();
   });
@@ -742,6 +762,14 @@ export function mountHeaderApple(getIntroScrollProgress, {
     if (!alive || document.hidden) return;
     if (hostParent !== document.body && (document.body.dataset.route === 'index' ||
         (isMobile() && scrollY >= lastHeight))) return;
+    if (appleModel && firstFrameRendered && waitingForEntry) {
+      const state = getEntryState();
+      if (state !== 'wait') {
+        waitingForEntry = false;
+        if (state === 'play' && !reducedMotion.matches) beginEntry();
+        host.style.removeProperty('visibility');
+      }
+    }
     const flying = appleEnter && performance.now() - appleEnter.start < APPLE_ENTER_MS;
     const progress = getIntroScrollProgress();
     const introChanged = progress !== lastIntroProgress;

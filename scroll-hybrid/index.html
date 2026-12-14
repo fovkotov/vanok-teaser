@@ -2792,19 +2792,11 @@ let restoringBoardScroll = false;
 let portfolioLoadId = 0;
 let headerAppleLoading;
 let mobileApple;
-let appleEntry;
+let skipAppleEntry = false;
 const appleStage = document.createElement('div');
 appleStage.className = 'apple-view hybrid-apple-stage';
 appleStage.setAttribute('aria-hidden', 'true');
 document.body.append(appleStage);
-
-function enterHeaderApple() {
-  if (appleEntry || scrollY > 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  appleEntry = appleStage.animate([
-    { transform: 'translateY(min(42svh, 380px))' },
-    { transform: 'translateY(0)' },
-  ], { duration: 720, easing: 'cubic-bezier(.2,.7,.25,1)' });
-}
 
 async function prepareMobileApple() {
   if (document.querySelector('.header-apple.apple-shown canvas')) return;
@@ -2816,27 +2808,42 @@ async function prepareMobileApple() {
     appleStage.append(mobileApple);
     mobileApple.src = 'design/assets/mobile-apple.webp?v=retina';
   }
-  await mobileApple.decode();
+  let timeout;
+  try {
+    const [ready] = await Promise.all([
+      Promise.race([
+        startHeaderApple(),
+        new Promise(resolve => { timeout = setTimeout(() => resolve(false), 1800); }),
+      ]),
+      mobileApple.decode(),
+    ]);
+    skipAppleEntry = !ready;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
-function startHeaderApple(mobile) {
-  if (headerAppleLoading) return;
-  if (mobileApple) enterHeaderApple();
-  const appleModule = new URL('design/assets/header-apple.js?v=scroll-roll', document.baseURI);
-  headerAppleLoading = import(appleModule.href).then(({ mountHeaderApple }) => {
+function startHeaderApple() {
+  if (headerAppleLoading) return headerAppleLoading;
+  const appleModule = new URL('design/assets/header-apple.js?v=teaser-entry', document.baseURI);
+  headerAppleLoading = import(appleModule.href).then(({ mountHeaderApple }) => new Promise(resolve => {
     const scrollDistance = () => Math.max(0, Math.min(scrollY, appleStage.clientHeight * 1.6));
     mountHeaderApple(() => mobileLayout.matches ? 0 : scrollDistance() / Math.max(1, appleStage.clientHeight), {
-      animateIntro: false,
       hostParent: appleStage,
       getScrollRollDistance: scrollDistance,
+      getEntryState: () => !portfolioLoader.hidden ? 'wait' : skipAppleEntry || scrollY > 8 ? 'skip' : 'play',
       onFirstFrame: () => {
-        enterHeaderApple();
         mobileApple?.remove();
         mobileApple = null;
         dispatchEvent(new Event('header-apple-mounted'));
+        resolve(true);
       },
     });
-  }).catch(error => console.warn('The header apple could not start.', error));
+  })).catch(error => {
+    console.warn('The header apple could not start.', error);
+    return false;
+  });
+  return headerAppleLoading;
 }
 const flatCoverExports = new Set([
   'euphoria', 'wild-east', 'beach-rock-hotel', 'karnaval-records',
@@ -3035,7 +3042,6 @@ function mountFlatScroll(root, mobile) {
     if (!frame) frame = requestAnimationFrame(updateScroll);
   }
   function onBoardScroll() {
-    if (scrollY > 8 && appleEntry?.playState === 'running') appleEntry.cancel();
     if (!app.hidden && !restoringBoardScroll && parseRoute() !== 'index') boardScroll = scrollY;
     queueScroll();
   }
