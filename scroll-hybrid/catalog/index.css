@@ -137,11 +137,13 @@
 .index-detail dt, .index-detail dd { margin: 0; border-top: 1px solid currentColor; padding: 12px 0; white-space: pre-line; }
 @media (max-width: 700px) {
   .index-page {
+    --index-filter-top: calc(12px + env(safe-area-inset-top));
     --index-filter-line: clamp(14px, 4.65vw, 20px);
     --index-filter-lines: calc(2 * var(--index-filter-line));
   }
+  .index-content { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
   .index-page .index-back {
-    top: max(0px, env(safe-area-inset-top));
+    top: env(safe-area-inset-top);
     right: max(0px, env(safe-area-inset-right));
     min-width: 44px;
     height: 44px;

@@ -115,6 +115,7 @@ export function mountHeaderApple(getIntroScrollProgress, {
   getPlacement,
   getScrollRollDistance,
   keepInViewport = false,
+  hostParent = document.body,
   onFirstFrame,
 } = {}) {
   const pose = {
@@ -136,13 +137,15 @@ export function mountHeaderApple(getIntroScrollProgress, {
   const TURN_SCALE = 1.248;
   const GROUND = -0.7;
   const isMobile = () => document.body.dataset.layout === 'mobile';
-  const mobileUnit = () => Math.min(innerWidth / 375, innerHeight / 560);
+  const viewHeight = () => isMobile() && hostParent !== document.body
+    ? hostParent.clientHeight || innerHeight : innerHeight;
+  const mobileUnit = () => Math.min(innerWidth / 375, viewHeight() / 560);
   const headerHeight = () => 306 * (isMobile() ? mobileUnit() : innerWidth / 1440);
   function restingPosition() {
     if (getPlacement) return { unit: headerHeight() / 306, ...getPlacement() };
     if (isMobile()) {
       const unit = mobileUnit();
-      return { x: innerWidth * .5 + 40 * unit, y: innerHeight * .5 - 84 * unit, unit };
+      return { x: innerWidth * .5 + 40 * unit, y: viewHeight() * .5 - 84 * unit, unit };
     }
     const unit = innerWidth / 1440;
     return { x: innerWidth * (794 / 1440), y: innerHeight * .5 - 43 * unit, unit };
@@ -158,14 +161,14 @@ export function mountHeaderApple(getIntroScrollProgress, {
   host.className = 'apple-view header-apple';
   host.setAttribute('aria-hidden', 'true');
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile() ? 2 : 1.5));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.domElement.style.pointerEvents = 'none';
   host.appendChild(renderer.domElement);
-  document.body.appendChild(host);
+  hostParent.appendChild(host);
 
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.05, 40);
@@ -462,18 +465,17 @@ export function mountHeaderApple(getIntroScrollProgress, {
       },
     };
   }
-  function requestAppleRoll(touch = isMobile()) {
-    if (keepInViewport ? reducedMotion.matches : reduced) return;
+  function requestAppleRoll(touch = isMobile(), direction = nextRollSide) {
+    if (reducedMotion.matches) return;
     const current = appleRollSample();
     const from = current && {
       dx: current.dx,
       dy: current.dy,
       orientation: rollOrientation(current, new THREE.Quaternion()),
     };
-    const side = nextRollSide;
-    nextRollSide *= -1;
-    if (touch) startMobileRoll(side);
-    else startAppleRoll(side);
+    nextRollSide = -direction;
+    if (touch) startMobileRoll(direction);
+    else startAppleRoll(direction);
     appleRoll.from = from;
   }
   function clampDrag(angle) {
@@ -509,8 +511,8 @@ export function mountHeaderApple(getIntroScrollProgress, {
       }
       point = previous;
     }
-    const scrollDistance = getScrollRollDistance?.()
-      ?? getIntroScrollProgress() * (innerHeight * .5 + 7 * restingPosition().unit);
+    const scrollDistance = reducedMotion.matches ? 0 : getScrollRollDistance?.()
+      ?? getIntroScrollProgress() * (viewHeight() * .5 + 7 * restingPosition().unit);
     rollQuat.setFromAxisAngle(axisX, -scrollDistance / radius);
     gazeBase.premultiply(rollQuat);
     if (roll) gazeBase.premultiply(rollOrientation(roll, rollQuat));
@@ -530,7 +532,7 @@ export function mountHeaderApple(getIntroScrollProgress, {
     appleFrameDirty = true;
     applyAppleLayout();
     const w = Math.max(innerWidth, 2);
-    const h = Math.max(innerHeight, 2);
+    const h = Math.max(viewHeight(), 2);
     const headerH = headerHeight();
     const viewH = 2.4 * (h / headerH);
     const viewW = viewH * (w / h);
@@ -607,10 +609,10 @@ export function mountHeaderApple(getIntroScrollProgress, {
 
   function hitsApple(event) {
     if (!appleModel || !host.classList.contains('apple-shown')) return false;
-    const w = Math.max(innerWidth, 1);
-    const h = Math.max(innerHeight, 1);
-    pointerNdc.x = (event.clientX / w) * 2 - 1;
-    pointerNdc.y = -((event.clientY / h) * 2 - 1);
+    const { left, top, width, height } = host.getBoundingClientRect();
+    if (!width || !height) return false;
+    pointerNdc.x = ((event.clientX - left) / width) * 2 - 1;
+    pointerNdc.y = -(((event.clientY - top) / height) * 2 - 1);
     raycaster.setFromCamera(pointerNdc, camera);
     tilt.updateMatrixWorld(true);
     return raycaster.intersectObject(appleModel, true).length > 0;
@@ -652,9 +654,13 @@ export function mountHeaderApple(getIntroScrollProgress, {
     if (event.cancelable) event.preventDefault();
   }
   function onApplePointerMove(event) {
-    if (mobileTap?.id === event.pointerId &&
-        Math.hypot(event.clientX - mobileTap.x, event.clientY - mobileTap.y) > 8) {
-      mobileTap = null;
+    if (mobileTap?.id === event.pointerId) {
+      const dx = event.clientX - mobileTap.x;
+      const dy = event.clientY - mobileTap.y;
+      if (Math.hypot(dx, dy) > 8) {
+        mobileTap = null;
+        if (isMobile() && Math.abs(dx) > Math.abs(dy)) requestAppleRoll(true, Math.sign(dx));
+      }
     }
     if (!drag.active || event.pointerId !== drag.pointerId) return;
     if (event.pointerType === 'mouse' && (event.buttons & 1) === 0) {
@@ -689,7 +695,14 @@ export function mountHeaderApple(getIntroScrollProgress, {
       event.stopImmediatePropagation();
     }, { capture: true });
   }
+  let lastWidth = innerWidth;
+  let lastHeight = viewHeight();
   addEventListener('resize', () => {
+    const height = viewHeight();
+    if (lastWidth === innerWidth && lastHeight === height) return;
+    lastWidth = innerWidth;
+    lastHeight = height;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile() ? 2 : 1.5));
     if (isMobile()) {
       appleRoll = null;
       drag.active = false;
@@ -727,6 +740,8 @@ export function mountHeaderApple(getIntroScrollProgress, {
   let firstFrameRendered = false;
   renderer.setAnimationLoop(() => {
     if (!alive || document.hidden) return;
+    if (hostParent !== document.body && (document.body.dataset.route === 'index' ||
+        (isMobile() && scrollY >= lastHeight))) return;
     const flying = appleEnter && performance.now() - appleEnter.start < APPLE_ENTER_MS;
     const progress = getIntroScrollProgress();
     const introChanged = progress !== lastIntroProgress;

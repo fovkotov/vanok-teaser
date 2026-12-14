@@ -4,20 +4,30 @@ body[data-route="board"] .chrome.hybrid-intro-art {
   transform: translateY(var(--intro-rest-top));
 }
 
-.header-apple {
+.hybrid-apple-stage {
   clip-path: var(--apple-cover-clip, none);
 }
 
-.mobile-apple-fallback {
+.hybrid-apple-stage .header-apple {
+  position: absolute;
+  z-index: auto;
+}
+
+body[data-route="index"] .hybrid-apple-stage {
   display: none;
 }
 
-body[data-layout="mobile"][data-route="board"] .mobile-apple-fallback {
-  display: block;
+body[data-layout="mobile"] .hybrid-apple-stage {
+  position: absolute;
+  bottom: auto;
+  height: 100svh;
+  clip-path: none;
 }
 
+body:not([data-layout="mobile"]) .mobile-apple-image { display: none; }
+
 .mobile-apple-image {
-  --apple-unit: min(calc(100vw / 375), calc(100dvh / 560));
+  --apple-unit: min(calc(100vw / 375), calc(100svh / 560));
   position: absolute;
   left: calc(50% + 44.25 * var(--apple-unit));
   top: calc(50% - 83 * var(--apple-unit));
@@ -41,21 +51,39 @@ body[data-route="board"][data-layout="mobile"] .chrome.hybrid-intro-art {
 }
 
 body[data-route="board"][data-layout="mobile"] .chrome.hybrid-header {
-  inset: 0;
-  height: auto;
+  inset: 0 0 auto;
+  height: 100svh;
   overflow: visible;
 }
 
-[data-layout="mobile"] .flat-intro { height: 100svh; }
+[data-layout="mobile"] .flat-intro { height: 100svh; touch-action: pan-y; }
+[data-layout="mobile"] .flat-signoff { height: 100svh; }
+
+body[data-layout="mobile"]::before,
+body[data-layout="mobile"]::after {
+  content: "";
+  position: fixed;
+  z-index: 8;
+  inset-inline: 0;
+  background: #0a1ae9;
+  pointer-events: none;
+}
+
+body[data-layout="mobile"]::before { top: 0; height: env(safe-area-inset-top); }
+body[data-layout="mobile"]::after { bottom: 0; height: env(safe-area-inset-bottom); }
+
 [data-layout="mobile"] .flat-caption-track {
   inset: 0;
   display: grid;
   place-items: center;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 [data-layout="mobile"] .flat-cases .flat-caption {
   position: static;
   translate: none;
+  width: fit-content;
+  max-width: calc(100% - 48 * var(--mobile-unit));
 }
 
 body[data-route="board"] .chrome.hybrid-header > [data-over-cover] {
@@ -121,6 +149,7 @@ body[data-route="board"] .chrome.hybrid-header > [data-over-cover] {
   width: 100%;
   overflow: auto hidden;
   overscroll-behavior-x: contain;
+  contain: layout paint;
   scrollbar-width: none;
   pointer-events: auto;
   translate: none;
