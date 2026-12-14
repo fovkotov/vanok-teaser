@@ -1,5 +1,6 @@
 import { types, plan, desktopColumns, duplicateWorks, withoutDuplicates } from './model.mjs?v=trash';
 import { makeSeed } from './seed.mjs?v=board-previews';
+import { mediaRatios } from './media-ratios.mjs';
 
 const indexImages = new Map([
   ['design/case-covers/current/glukoza/3a6c7.svg', 'catalog/assets/glukoza-mark-black.svg'],
@@ -76,7 +77,6 @@ export function mountIndex(page) {
     refreshCatalog();
   });
   if (updates) document.addEventListener('visibilitychange', refreshCatalog);
-  const aspectRatios = new Map();
   document.addEventListener('keydown', event => {
     if (page.hidden || !current || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
         event.target.closest('video, textarea, input, [contenteditable="true"]')) return;
@@ -290,20 +290,13 @@ export function mountIndex(page) {
           a.setAttribute('aria-label', item.title || item.primary);
           const file = item.media[item.previewIndex || 0];
           const source = file?.kind === 'video' ? file.src : file?.preview || file?.src;
-          const useRatio = (width, height) => {
-            if (!width || !height) return;
-            const ratio = width / height;
-            aspectRatios.set(source, ratio);
-            a.style.setProperty('--media-ratio', ratio);
-          };
-          a.style.setProperty('--media-ratio', aspectRatios.get(source) || 1);
+          const path = source?.split(/[?#]/, 1)[0];
+          a.style.setProperty('--media-ratio', mediaRatios[indexImages.get(path) ?? path] ?? 1);
           if (file?.kind === 'video') {
             const clip = video(file, a, false);
-            clip.addEventListener('loadedmetadata', () => useRatio(clip.videoWidth, clip.videoHeight));
             videoObserver.observe(clip);
           } else if (source && (file?.preview || file?.kind === 'image')) {
-            const img = image(source, a, item.title);
-            img.addEventListener('load', () => useRatio(img.naturalWidth, img.naturalHeight));
+            image(source, a, item.title);
           } else element('span', item.title || '—', a);
         }
       }
