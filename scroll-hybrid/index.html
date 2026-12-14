@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <script>
-  if (location.pathname === '/main' || location.pathname === '/main/') {
+  const isProductionRoot = location.pathname === '/' &&
+    ['vanokregular.com', 'www.vanokregular.com'].includes(location.hostname);
+  if (isProductionRoot || location.pathname === '/main' || location.pathname === '/main/') {
     const base = document.createElement('base');
     base.href = '/scroll-hybrid/';
     document.head.append(base);
