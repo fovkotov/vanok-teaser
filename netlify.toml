@@ -10,3 +10,4 @@
   from = "/index"
   to = "/scroll-hybrid/index.html"
   status = 200
+  force = true
