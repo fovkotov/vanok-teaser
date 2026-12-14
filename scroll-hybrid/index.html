@@ -1829,10 +1829,14 @@
     );
   }
   html[data-palette="portfolio"] body .escalator .step-tread::before { display: none; }
+  .mobile-case {
+    --mobile-cover-height: 625px;
+    --mobile-thumb-top: calc(var(--mobile-cover-height) - 111px);
+  }
   .mobile-case .case-cover { background: #111; container-type: inline-size; }
   .mobile-case .case-cover-plane {
     width: 375px !important;
-    height: 666px !important;
+    height: var(--mobile-cover-height) !important;
     transform: scale(var(--mobile-cover-scale, 1));
     position: relative;
   }
@@ -1937,7 +1941,7 @@
     text-align: center;
   }
 
-  .mobile-case[data-case="euphoria"] { --mobile-thumb-top: 567px; }
+  .mobile-case[data-case="euphoria"] { --mobile-thumb-top: calc(var(--mobile-cover-height) - 99px); }
   @media (max-width: 700px) {
     .route-dialog { --route-column: min(327px, calc(100% - 48px)); }
     .route-dialog-copy p { font-size: 12px; }
@@ -1990,7 +1994,9 @@
     container-type: inline-size;
   }
   .flat-cases > * { --flat-card-height: calc(100cqw * 3 / 4); }
-  [data-layout="mobile"] .flat-cases > * { --flat-card-height: calc(666 * var(--mobile-unit)); }
+  [data-layout="mobile"] .flat-cases .mobile-case {
+    --flat-card-height: calc(var(--mobile-cover-height) * var(--mobile-cover-scale, 1));
+  }
   .flat-cases .case {
     position: relative;
     height: var(--flat-card-height);
@@ -2200,7 +2206,7 @@
 
 <script type="module">
 import { CASE_COVERS } from './design/case-covers/cases.js?v=board-previews';
-import { MOBILE_CASES } from './design/case-covers/mobile-cases.js?v=figma-1064-4051';
+import { MOBILE_CASES } from './design/case-covers/mobile-cases.js?v=mobile-3x5';
 import { preparePreviewVideos } from './design/case-covers/video-preview.js?v=cold-start';
 import { loadPortfolioMedia } from './design/case-covers/preload.js?v=mobile-intro';
 
