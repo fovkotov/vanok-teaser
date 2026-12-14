@@ -11,6 +11,7 @@ const indexImages = new Map([
 
 export function mountIndex(page) {
   const back = page.querySelector('.index-back');
+  const boardUrl = back.href;
   const startup = page.querySelector('.index-startup');
   const root = document.createElement('section');
   root.className = 'index-content';
@@ -81,7 +82,7 @@ export function mountIndex(page) {
         event.target.closest('video, textarea, input, [contenteditable="true"]')) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      location.hash = back.hash;
+      location.href = back.href;
     } else if (current.id && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       if (stepRelated(event.key === 'ArrowLeft' ? -1 : 1)) event.preventDefault();
     }
@@ -341,7 +342,7 @@ export function mountIndex(page) {
     page.toggleAttribute('data-index-work', Boolean(next.id));
     const filterQuery = next.filter === 'All' ? '' : '?type=' + encodeURIComponent(next.filter);
     back.textContent = next.id ? 'Index' : 'Board';
-    back.href = new URL(next.id ? '#/index' + filterQuery : '#/board', location.href).href;
+    back.href = next.id ? new URL('#/index' + filterQuery, location.href).href : boardUrl;
     filters.hidden = Boolean(next.id);
     for (const [label, filterLink] of filterLinks) {
       if (label === current.filter) filterLink.setAttribute('aria-current', 'page');

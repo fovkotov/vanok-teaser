@@ -5,3 +5,8 @@
   from = "/main"
   to = "/scroll-hybrid/index.html"
   status = 200
+
+[[redirects]]
+  from = "/index"
+  to = "/scroll-hybrid/index.html"
+  status = 200

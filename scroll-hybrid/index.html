@@ -5,7 +5,9 @@
 <script>
   const isProductionRoot = location.pathname === '/' &&
     ['vanokregular.com', 'www.vanokregular.com'].includes(location.hostname);
-  if (isProductionRoot || location.pathname === '/main' || location.pathname === '/main/') {
+  const isIndexPath = /^\/index\/?$/.test(location.pathname);
+  const isMainPath = /^\/main\/?$/.test(location.pathname);
+  if (isProductionRoot || isMainPath || isIndexPath) {
     const base = document.createElement('base');
     base.href = '/scroll-hybrid/';
     document.head.append(base);
@@ -2111,7 +2113,7 @@
     loader.hidden = false;
     startupTimeout = setTimeout(showError, 30000);
   };
-  if (/^#\/?index(?:[/?]|$)/.test(location.hash)) document.body.dataset.route = 'index';
+  if (isIndexPath || /^#\/?index(?:[/?]|$)/.test(location.hash)) document.body.dataset.route = 'index';
   else start();
   addEventListener('portfolio-load-start', start);
   error.querySelector('button').addEventListener('click', () => location.reload());
@@ -2209,6 +2211,9 @@ if (document.querySelector('base')) {
   for (const link of document.querySelectorAll('.hybrid-header a[href^="#"]')) {
     link.href = new URL(link.getAttribute('href'), location.href).href;
   }
+}
+if (isProductionRoot || isMainPath) {
+  document.querySelector('.hybrid-header .index-link').href = '/index';
 }
 document.documentElement.setAttribute('data-case-scroll', '');
 const portfolioLoader = document.getElementById('portfolio-loader');
@@ -2611,7 +2616,7 @@ indexPage.innerHTML = `<header class="route-dialog-head">
 app.after(indexPage);
 const indexHeading = indexPage.querySelector('h1');
 const indexBack = indexPage.querySelector('.index-back');
-indexBack.href = new URL('#/board', location.href).href;
+indexBack.href = isIndexPath ? '/main' : new URL('#/board', location.href).href;
 let showIndex;
 let indexLoading;
 let indexStyles;
@@ -2632,7 +2637,7 @@ function openIndexPage() {
     indexStyles.href = 'catalog/index.css?v=quiet-loading';
     document.head.append(indexStyles);
   }
-  const indexModule = new URL('catalog/index.mjs?v=quiet-loading', document.baseURI);
+  const indexModule = new URL('catalog/index.mjs?v=index-path', document.baseURI);
   indexLoading = import(indexModule.href).then(({ mountIndex }) => {
     showIndex = mountIndex(indexPage);
     if (!indexPage.hidden) showIndex(true);
@@ -2744,7 +2749,7 @@ addEventListener('keydown', event => {
 
 function parseRoute() {
   const raw = (location.hash || '').replace(/^#/, '').replace(/^\//, '');
-  if (/^index(?:[/?]|$)/.test(raw)) return 'index';
+  if (isIndexPath || /^index(?:[/?]|$)/.test(raw)) return 'index';
   if (raw === 'about') return 'about';
   if (raw === 'board') return 'board';
   return 'board';
