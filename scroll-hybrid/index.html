@@ -2028,7 +2028,7 @@
     --flat-thumb-unit: calc(100cqw / 1440);
     --flat-thumb-axis-width: 80;
     position: absolute;
-    inset: 12px auto 12px calc(clamp(8px, 2vw, 28px) + 16px);
+    inset: 12px calc(clamp(8px, 2vw, 28px) + 16px) 12px auto;
     width: calc(var(--flat-thumb-axis-width) * var(--flat-thumb-unit));
     z-index: 3;
     display: flex;
@@ -2055,7 +2055,7 @@
     scale: calc(.8 * 90 / var(--tile-width));
   }
   .flat-cases .case:not(.mobile-case) .flat-thumb-band [data-thumb-active] > * {
-    translate: 8px 0;
+    translate: -8px 0;
   }
   .flat-cases .case-cover [data-preview] { cursor: default; }
   .flat-caption-track {
@@ -2080,7 +2080,7 @@
   .flat-cases .case-cover[data-preview-open] .flat-caption { visibility: hidden; }
   .flat-signoff { overflow: hidden; }
 </style>
-<link rel="stylesheet" href="scroll-hybrid.css?v=theme-scroll">
+<link rel="stylesheet" href="scroll-hybrid.css?v=right-thumbs">
 </head>
 <body data-route="board">
 <div class="portfolio-loader" id="portfolio-loader" hidden>
@@ -2179,7 +2179,7 @@
             aria-controls="gallery-panel-centered" data-gallery-mode="centered" tabindex="-1">Centered</button>
   </div>
   <p id="gallery-panel-full" role="tabpanel" aria-labelledby="gallery-tab-full">
-    <span class="gallery-settings-desktop">Full-width covers with thumbnails on the left.</span><span class="gallery-settings-mobile">Swipe the thumbnails over each cover.</span>
+    <span class="gallery-settings-desktop">Full-width covers with thumbnails on the right.</span><span class="gallery-settings-mobile">Swipe the thumbnails over each cover.</span>
   </p>
   <p id="gallery-panel-centered" role="tabpanel" aria-labelledby="gallery-tab-centered" hidden>
     <span class="gallery-settings-desktop">Centered covers with thumbnails on the right.</span><span class="gallery-settings-mobile">Swipe the thumbnails over each cover.</span>

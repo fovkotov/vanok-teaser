@@ -182,6 +182,7 @@ body[data-route="board"] .chrome.hybrid-header > [data-over-cover] {
 [data-gallery-layout="centered"]:not([data-layout="mobile"]) .flat-thumb-band {
   --flat-thumb-unit: min(calc(100cqw / 1440), calc(var(--centered-cover-width) * .75 / 700));
   left: calc(100% - var(--gallery-gutter) / 2);
+  right: auto;
   translate: -50% calc(-50% + var(--thumb-drift, 0px));
 }
 
