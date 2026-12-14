@@ -1500,7 +1500,7 @@
 
   body[data-route="board"], html:has(body[data-route="board"]), body[data-route="board"] .escalator { background: var(--board-bg); }
   body[data-route="board"] {
-    --intro-rest-top: max(calc(120 * var(--k)), calc(50dvh - 55 * var(--k)));
+    --intro-rest-top: max(calc(120 * var(--k)), calc(50svh - 20 * var(--k)));
     --board-text-size: calc(14 * var(--k));
   }
   body[data-route="board"] .chrome { transform: translateY(var(--intro-header-top, var(--intro-rest-top))); height: calc(40 * var(--k)); }
@@ -1511,12 +1511,12 @@
   body[data-route="board"] .chrome .bio { left: 9.1%; }
   body[data-route="board"] .chrome .site-credits { display: none; }
   body[data-route="board"] .lettering-ride { top: var(--intro-rest-top); }
-  .intro-script { position:absolute; transform: scale(calc(100vw / 1440px)); transform-origin: top left; pointer-events:none; }
+  .intro-script { position: absolute; translate: -50% -50%; pointer-events: none; }
   :is(.intro-script, .mobile-intro-art, .route-dialog-close img, .route-dialog-copy img) {
     filter: url(#portfolio-ink);
   }
-  .intro-script-vanok { left: 41.94%; top: 0; }
-  .intro-script-regular { left: 62.54%; top: calc(41 * var(--k)); }
+  .intro-script-vanok { left: calc(50% + 83.32 * var(--k)); top: calc(134.25 * var(--k)); width: calc(392.64 * var(--k)); }
+  .intro-script-regular { left: calc(50% + 438.53 * var(--k)); top: calc(153.05 * var(--k)); width: calc(538.947 * var(--k)); }
   @media(max-width:700px) {
     body[data-route="board"] .chrome .bio { left: 12%; max-width: 54%; white-space: normal; font-size: 11px; }
     body[data-route="board"] .chrome .ig-link { left: 69%; font-size:10px; }
@@ -1620,7 +1620,7 @@
   .mobile-case[data-case="ooes"] .mobile-preview-media img[src$="/789d5-white.svg"] { object-fit: contain; }
   .case-hover-group { position: absolute; left: 50%; top: 44.5%; width: 1440px; height: 800px; transform-origin: top left; transform: scale(5.45) translate(-483.43px, -727px); }
   .case-cover [data-preview-group] { pointer-events: auto; }
-  .chrome a.index-link, .chrome a.soon { text-decoration: underline !important; }
+  .chrome.hybrid-header :is(a.index-link, a.soon, a.ig-link) { text-decoration: none; }
   .email-copy { position: relative; }
   .email-copy-action { position: absolute; inset: 0; text-align: left; visibility: hidden; }
   .email-copy:is(:hover, :focus-visible, [data-copied]) .email-copy-address { visibility: hidden; }
@@ -1721,28 +1721,8 @@
     overflow: hidden;
     transform: none;
   }
-  .chrome :is(.mobile-intro-regular, .mobile-intro-vanok) {
-    translate: 0 var(--mobile-intro-y, 0px);
-  }
-  body[data-layout="mobile"] :is(.intro-script, .chrome .crosshair svg) { display: none; }
+  body[data-layout="mobile"] .intro-script { display: none; }
   body[data-layout="mobile"] .mobile-intro-art { display: block; }
-  body[data-route="board"][data-layout="mobile"] .chrome .crosshair {
-    left: calc(23.08 * var(--intro-unit));
-    top: calc(env(safe-area-inset-top) + 23.08 * var(--intro-unit));
-    width: calc(25.84 * var(--intro-unit));
-    height: calc(25.84 * var(--intro-unit));
-    display: grid;
-    place-items: center;
-  }
-  .chrome .crosshair .mobile-intro-art { width: calc(20 * var(--mobile-unit)); height: auto; }
-  body[data-route="board"][data-layout="mobile"] .chrome .bio {
-    left: calc(62.5% - 125.38 * var(--intro-unit));
-    top: calc(env(safe-area-inset-top) + 20 * var(--intro-unit));
-    width: calc(242 * var(--intro-unit));
-    max-width: none;
-    font: var(--board-text-size) Arial, sans-serif;
-    white-space: normal;
-  }
   body[data-route="board"][data-layout="mobile"] .chrome :is(.ig-link, .index-link, .soon) {
     position: absolute;
     top: auto;
@@ -1756,16 +1736,10 @@
   body[data-layout="mobile"] .email-copy-action { text-align: center; }
   body[data-route="board"][data-layout="mobile"] .chrome .index-link { left: calc(24 * var(--intro-unit)); }
   body[data-route="board"][data-layout="mobile"] .chrome .soon { left: auto; right: calc(24 * var(--intro-unit)); }
-  .mobile-intro-regular {
-    width: calc(214.665 * var(--intro-unit));
-    left: calc(50% + 56.175 * var(--intro-unit));
-    top: calc(50% + 7.77 * var(--intro-unit));
-    transform: translate(-50%, -50%);
-  }
-  .mobile-intro-vanok {
-    width: calc(156.387 * var(--intro-unit));
-    left: calc(50% - 85.31 * var(--intro-unit));
-    top: calc(50% + .27 * var(--intro-unit));
+  .mobile-intro-lettering {
+    width: calc(337.789 * var(--intro-unit));
+    left: calc(50% - .39 * var(--intro-unit));
+    top: calc(50% + 2.54 * var(--intro-unit));
     transform: translate(-50%, -50%);
   }
   body[data-layout="mobile"] { -webkit-tap-highlight-color: transparent; }
@@ -1949,7 +1923,7 @@
     .route-dialog-copy { gap: 8px; }
   }
   .chrome .theme-mark, .lettering-ride .theme-mark { display: none; }
-  html:is([data-theme="1"], [data-theme="2"], [data-theme="3"]) :is(.chrome, .lettering-ride) :is(.intro-script, .mobile-intro-regular, .mobile-intro-vanok) { display: none; }
+  html:is([data-theme="1"], [data-theme="2"], [data-theme="3"]) :is(.chrome, .lettering-ride) :is(.intro-script, .mobile-intro-lettering) { display: none; }
   html[data-theme="1"] .theme-mark.gray, html[data-theme="2"] .theme-mark.pink, html[data-theme="3"] .theme-mark.sand {
     display: block; left: var(--letter-left); top: 0; width: var(--letter-w); filter: url(#portfolio-ink);
   }
@@ -2087,7 +2061,7 @@
   .flat-cases .case-cover[data-preview-open] .flat-caption { visibility: hidden; }
   .flat-signoff { overflow: hidden; }
 </style>
-<link rel="stylesheet" href="scroll-hybrid.css?v=steady-safari">
+<link rel="stylesheet" href="scroll-hybrid.css?v=intro-lettering">
 </head>
 <body data-route="board">
 <div class="portfolio-loader" id="portfolio-loader" hidden>
@@ -2156,23 +2130,18 @@
   <img class="theme-mark gray" src="design/stub/wordmark-green.svg" alt="Vanök Regular">
   <img class="theme-mark pink" src="design/stub/wordmark-8a7e59.svg" alt="Vanök Regular">
   <img class="theme-mark sand" src="design/stub/wordmark-star.svg" alt="Vanök Regular">
-  <img class="mobile-intro-art mobile-intro-regular" src="design/assets/mobile-regular.svg" alt="Regular">
-  <img class="mobile-intro-art mobile-intro-vanok" src="design/assets/mobile-vanok.svg" alt="Vanök">
-  <img class="intro-script intro-script-vanok" src="design/assets/intro-vanok.svg" alt="Vanök">
-  <img class="intro-script intro-script-regular" src="design/assets/intro-regular.svg" alt="Regular">
+  <img class="mobile-intro-art mobile-intro-lettering" src="design/assets/intro-lettering-mobile.svg" alt="Vanök Regular">
+  <img class="intro-script intro-script-vanok" src="design/assets/intro-lettering-vanok.svg" alt="Vanök">
+  <img class="intro-script intro-script-regular" src="design/assets/intro-lettering-regular.svg" alt="Regular">
 </div>
 <header class="chrome hybrid-header">
   <a class="index-link" href="#/index">Index</a>
+  <p class="intro-name">Vanök Regular</p>
   <button type="button" class="crosshair" aria-label="Cycle theme">
-    <img class="mobile-intro-art" src="design/assets/mobile-crosshair.svg" alt="">
-    <svg preserveAspectRatio="none" overflow="visible" viewBox="0 0 21.5352 21.5352" fill="none" aria-hidden="true">
-      <path d="M21.1507 10.7676C21.1507 16.502 16.502 21.1507 10.7676 21.1507C5.03321 21.1507 0.384558 16.502 0.384558 10.7676C0.384558 5.03321 5.03321 0.384558 10.7676 0.384558C16.502 0.384558 21.1507 5.03321 21.1507 10.7676Z" stroke-width="0.769115" stroke="currentColor"/>
-      <path d="M15.8609 10.4743C15.8609 13.2853 13.5821 15.564 10.7712 15.564C7.96018 15.564 5.68143 13.2853 5.68143 10.4743C5.68143 7.66331 7.96018 5.38456 10.7712 5.38456C13.5821 5.38456 15.8609 7.66331 15.8609 10.4743Z" stroke-width="0.769115" stroke="currentColor"/>
-      <path d="M10.8646 0.769115L10.8646 20.7661" stroke-width="0.769115" stroke="currentColor"/>
-      <path d="M0.769115 10.3846L20.7661 10.3846" stroke-width="0.769115" stroke="currentColor"/>
-    </svg>
+    <img src="design/assets/intro-theme-crosshair.svg" alt="">
+    <span class="mobile-intro-name">Vanök<br>Regular</span>
   </button>
-  <p class="bio">Vanök Regular — Art Director and Graphic Designer based in Belgrade</p>
+  <p class="bio">Art Director and Graphic Designer based in Belgrade</p>
   <a class="ig-link email-copy" href="mailto:vanokregular@gmail.com" aria-label="Copy email address"><span class="email-copy-address">vanokregular@gmail.com</span><span class="email-copy-action" aria-live="polite">Copy Email</span></a>
   <button type="button" class="catalog-entry">Custom signature</button>
   <a class="soon" href="#/about">About</a>
@@ -2825,11 +2794,20 @@ async function prepareMobileApple() {
 
 function startHeaderApple() {
   if (headerAppleLoading) return headerAppleLoading;
-  const appleModule = new URL('design/assets/header-apple.js?v=teaser-entry', document.baseURI);
+  const appleModule = new URL('design/assets/header-apple.js?v=intro-placement', document.baseURI);
   headerAppleLoading = import(appleModule.href).then(({ mountHeaderApple }) => new Promise(resolve => {
     const scrollDistance = () => Math.max(0, Math.min(scrollY, appleStage.clientHeight * 1.6));
     mountHeaderApple(() => mobileLayout.matches ? 0 : scrollDistance() / Math.max(1, appleStage.clientHeight), {
       hostParent: appleStage,
+      getPlacement: () => {
+        const height = appleStage.clientHeight || innerHeight;
+        if (mobileLayout.matches) {
+          const unit = Math.min(innerWidth / 375, height / 560);
+          return { x: innerWidth * .25 + 2.25 * unit, y: height * .5 - 145 * unit, unit, size: 2.12 };
+        }
+        const unit = innerWidth / 1440;
+        return { x: innerWidth * .54, y: height * .5 - 53 * unit, unit };
+      },
       getScrollRollDistance: scrollDistance,
       getEntryState: () => !portfolioLoader.hidden ? 'wait' : skipAppleEntry || scrollY > 8 ? 'skip' : 'play',
       onFirstFrame: () => {
@@ -2853,7 +2831,9 @@ const flatCoverExports = new Set([
 function mountFlatScroll(root, mobile) {
   const layout = mobile ? 'mobile' : 'desktop';
   root.innerHTML = `
-    <div class="flat-intro" aria-hidden="true"></div>
+    <div class="flat-intro">
+      ${mobile ? '<p class="mobile-intro-description">Art Director and Graphic Designer based in Belgrade</p>' : ''}
+    </div>
     <main class="flat-cases">
       ${mobile ? MOBILE_CASES : CASE_COVERS.map(cover => `
         <section class="case" data-case="${cover.slug}" aria-label="${cover.title}">
@@ -2935,7 +2915,7 @@ function mountFlatScroll(root, mobile) {
   const introArt = document.querySelector('.hybrid-intro-art');
   const header = document.querySelector('.hybrid-header');
   const headerItems = [...header.querySelectorAll(
-    ':scope > :is(.crosshair, .bio, .ig-link, .index-link, .soon)'
+    ':scope > :is(.intro-name, .crosshair, .bio, .ig-link, .index-link, .soon)'
   )];
   const rails = [...list.querySelectorAll('.flat-thumb-band')];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
