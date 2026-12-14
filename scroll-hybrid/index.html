@@ -2661,10 +2661,10 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=index-rail';
+    indexStyles.href = 'catalog/index.css?v=rail-refinement';
     document.head.append(indexStyles);
   }
-  const indexModule = new URL('catalog/index.mjs?v=index-rail', document.baseURI);
+  const indexModule = new URL('catalog/index.mjs?v=rail-refinement', document.baseURI);
   indexLoading = import(indexModule.href).then(({ mountIndex }) => {
     showIndex = mountIndex(indexPage);
     if (!indexPage.hidden) showIndex(true);

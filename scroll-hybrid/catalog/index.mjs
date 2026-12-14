@@ -1,7 +1,14 @@
 import { types, plan, desktopColumns, duplicateWorks, withoutDuplicates } from './model.mjs?v=trash';
 import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs';
-import { mountDarts } from './index-darts.mjs';
+import { mountDarts } from './index-darts.mjs?v=rail-refinement';
+import { mountDartThrow } from './index-dart-throw.mjs';
+import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
+
+const vinylDiscs = new Set([
+  'design/case-covers/preview-assets/euphoria/a521a.webp',
+  'design/case-covers/preview-assets/glukoza/77c21.webp',
+]);
 
 const indexImages = new Map([
   ['design/case-covers/current/glukoza/3a6c7.svg', 'catalog/assets/glukoza-mark-black.svg'],
@@ -24,32 +31,39 @@ export function mountIndex(page) {
   root.before(sidebar);
   sidebar.className = 'index-sidebar';
   sidebar.hidden = true;
-  sidebar.innerHTML = `<svg class="index-darts" viewBox="0 0 128 128" role="img" aria-label="I think design is like darts">
-    <path id="index-darts-label-arc" d="M -4,86 Q 64,160 132,86" fill="none" />
-    <image class="index-darts-fallback" href="${new URL('./assets/darts.svg', import.meta.url)}" x="20" y="0" width="88" height="88" />
-    <g class="index-darts-board" transform="translate(64 43) scale(.74)" />
-    <text><textPath href="#index-darts-label-arc" startOffset="50%" text-anchor="middle">I think design is like darts</textPath></text>
-  </svg>
+  sidebar.innerHTML = `<div class="index-dart-station">
+    <svg class="index-darts" viewBox="0 0 128 128" role="img" tabindex="0" aria-label="Dartboard. Drag or use arrow keys to rotate">
+      <image class="index-darts-fallback" href="${new URL('./assets/darts.svg', import.meta.url)}" x="15.6" y="15.6" width="96.8" height="96.8" />
+      <g class="index-darts-board" transform="translate(64 64) scale(.814)">
+        <circle class="index-darts-bull" r="9" fill="none" />
+      </g>
+    </svg>
+    <button class="index-dart-launch" type="button" aria-label="Drag to throw a dart">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 19 14 13 12 13 22 11 22 11 12 5 14Z" /></svg>
+    </button>
+  </div>
   <div class="index-category-preview" aria-hidden="true"></div>
   <label class="index-scale"><input type="range" min="7" max="28" value="21">Grid size</label>`;
   const preview = sidebar.querySelector('.index-category-preview');
   const scale = sidebar.querySelector('input');
-  sidebar.querySelector('textPath').setAttribute('href', new URL('#index-darts-label-arc', location.href).href);
   const filters = element('nav', '', sidebar);
   scale.parentElement.before(filters);
   filters.className = 'index-filters';
   filters.setAttribute('aria-label', 'Work types');
   filters.hidden = true;
   const filterLinks = new Map();
-  filterLinks.set('All', chrome.querySelector('.index-all'));
-  filterLinks.get('All').href = new URL('#/index', location.href).href;
-  for (const type of ['Covers', 'Posters', 'Clothes', 'Letterings',
+  chrome.querySelector('.index-all').href = new URL('#/index', location.href).href;
+  for (const type of ['All', 'Covers', 'Posters', 'Clothes', 'Letterings',
     'Typefaces', 'Logotypes', 'Titles', 'Video', 'Objects']) {
-    const filterLink = link(type, '#/index?type=' + encodeURIComponent(type), filters);
+    const filterLink = link(type, type === 'All' ? '#/index' : '#/index?type=' + encodeURIComponent(type), filters);
     filterLink.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'touch') showPreview(type);
     });
-    filterLink.addEventListener('focus', () => showPreview(type));
+    filterLink.addEventListener('pointerleave', hidePreview);
+    filterLink.addEventListener('focus', () => {
+      if (filterLink.matches(':focus-visible')) showPreview(type);
+    });
+    filterLink.addEventListener('blur', hidePreview);
     filterLinks.set(type, filterLink);
   }
   const positions = new Map();
@@ -63,6 +77,7 @@ export function mountIndex(page) {
   let previewWork;
   let resizeFrame;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const resetDartThrow = mountDartThrow(page, sidebar.querySelector('.index-dart-launch'));
   mountDarts(sidebar.querySelector('.index-darts'), root).catch(error => {
     console.warn('Could not animate the darts artwork.', error);
   });
@@ -72,7 +87,7 @@ export function mountIndex(page) {
       resizeFrame = null;
       if (!current || current.id) return;
       positions.set(current.filter, root.scrollTop);
-      render();
+      render(true);
     });
   });
   let catalogChanged = false;
@@ -116,6 +131,12 @@ export function mountIndex(page) {
     refreshCatalog();
   });
   if (updates) document.addEventListener('visibilitychange', refreshCatalog);
+  root.addEventListener('click', event => {
+    if (!current?.id || event.defaultPrevented ||
+        event.target.closest('.index-related, .index-viewer-controls, a, button, input, textarea, select, [contenteditable="true"]') ||
+        document.getSelection()?.type === 'Range') return;
+    back.click();
+  });
   document.addEventListener('keydown', event => {
     if (page.hidden || !current || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
         event.target.closest('video, textarea, input, [contenteditable="true"]')) return;
@@ -140,6 +161,18 @@ export function mountIndex(page) {
       else target.pause();
     }
   }, {root, threshold: 0.1});
+  let nextPosterPrint = 0;
+  let stopPosterPrint;
+  const posterObserver = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      posterObserver.unobserve(target);
+      if (reducedMotion.matches || Date.now() < nextPosterPrint || Math.random() >= 1 / 35) continue;
+      nextPosterPrint = Date.now() + (90 + Math.random() * 60) * 1000;
+      stopPosterPrint?.();
+      stopPosterPrint = revealPoster(target, target.src, {restoreOnEnd: true});
+    }
+  }, {root, threshold: .6});
 
   function element(tag, value, parent) {
     const node = document.createElement(tag);
@@ -166,7 +199,9 @@ export function mountIndex(page) {
       frame.dataset.state = 'error';
       element('span', 'Image unavailable', frame).className = 'index-image-error';
     }, {once: true});
-    img.src = indexImages.get(src.split(/[?#]/, 1)[0]) ?? src;
+    const asset = src.split(/[?#]/, 1)[0];
+    img.classList.toggle('index-vinyl', vinylDiscs.has(asset));
+    img.src = indexImages.get(asset) ?? src;
     return img;
   }
 
@@ -185,7 +220,7 @@ export function mountIndex(page) {
     previewType = type;
     if (!catalog) return;
     const choices = catalog.works
-      .filter(work => work.types.includes(type) && (type !== 'Video' || work.id !== 'case-965-1652'))
+      .filter(work => (type === 'All' || work.types.includes(type)) && (type !== 'Video' || work.id !== 'case-965-1652'))
       .map(work => ({work, file: work.media[work.previewIndex || 0]}))
       .filter(({file}) => file && (file.kind === 'video' || file.kind === 'image' || file.preview));
     const alternatives = choices.filter(({work}) => work.id !== previewWork);
@@ -203,16 +238,28 @@ export function mountIndex(page) {
     }
   }
 
-  function render() {
+  function hidePreview() {
+    previewType = undefined;
+    preview.querySelector('video')?.pause();
+    preview.replaceChildren();
+  }
+
+  function render(reuseTiles = false) {
     if (!current || !catalog) return;
     const {id, filter} = current;
-    videoObserver.disconnect();
-    for (const clip of root.querySelectorAll('video')) clip.pause();
+    const existingGrid = reuseTiles && root.querySelector('.index-grid');
+    if (!existingGrid) {
+      videoObserver.disconnect();
+      posterObserver.disconnect();
+      stopPosterPrint?.();
+      stopPosterPrint = undefined;
+      for (const clip of root.querySelectorAll('video')) clip.pause();
+    }
     const suffix = filter === 'All' ? '' : '?type=' + encodeURIComponent(filter);
     const previousAside = root.querySelector('.index-viewer-info');
     const previousCase = previousAside?.dataset.caseId;
     const asideScroll = previousAside?.scrollTop ?? 0;
-    root.replaceChildren();
+    if (!existingGrid) root.replaceChildren();
     if (id) {
       const work = catalog.works.find(item => item.id === id);
       if (!work) {
@@ -323,9 +370,8 @@ export function mountIndex(page) {
       const featureEveryThird = filter === 'Logotypes' || filter === 'Letterings';
       const columns = desktopColumns + Number(scale.defaultValue) - Number(scale.value);
       const compactColumns = Math.max(1, Math.round(columns / 7));
-      const grid = element('div', '', root);
+      const grid = existingGrid || element('div', '', root);
       grid.className = 'index-grid';
-      grid.style.setProperty('--index-gap', catalog.settings.gap + 'px');
       const rows = [];
       let row = [];
       let spans = 0;
@@ -344,6 +390,29 @@ export function mountIndex(page) {
         else rows.push(row);
       }
 
+      if (existingGrid) {
+        const rowSizes = rows.map(entries => entries.length).join(',');
+        if (grid.dataset.rowSizes === rowSizes) return;
+        const tiles = grid.querySelectorAll('.index-grid-row > a');
+        const oldRows = [...grid.children];
+        let tileIndex = 0;
+        rows.forEach((entries, rowIndex) => {
+          const line = oldRows[rowIndex] || element('div', '', grid);
+          line.className = 'index-grid-row';
+          for (let column = 0; column < entries.length; column++) {
+            const tile = tiles[tileIndex++];
+            const reference = line.children[column] || null;
+            if (tile === reference) continue;
+            if (line.moveBefore) line.moveBefore(tile, reference);
+            else line.insertBefore(tile, reference);
+          }
+        });
+        for (const line of oldRows.slice(rows.length)) line.remove();
+        grid.dataset.rowSizes = rowSizes;
+        root.scrollTop = positions.get(filter) || 0;
+        return;
+      }
+      grid.dataset.rowSizes = rows.map(entries => entries.length).join(',');
       for (const entries of rows) {
         const line = element('div', '', grid);
         line.className = 'index-grid-row';
@@ -359,7 +428,8 @@ export function mountIndex(page) {
             const clip = video(file, a, false);
             videoObserver.observe(clip);
           } else if (source && (file?.preview || file?.kind === 'image')) {
-            image(source, a, item.title);
+            const poster = image(source, a, item.title);
+            if (item.types.includes('Posters')) posterObserver.observe(poster);
           } else element('span', item.title || '—', a);
         }
       }
@@ -371,7 +441,7 @@ export function mountIndex(page) {
   mobile.addEventListener('change', () => {
     if (current && !current.id) {
       positions.set(current.filter, root.scrollTop);
-      render();
+      render(true);
     }
   });
   return function show(active) {
@@ -381,11 +451,13 @@ export function mountIndex(page) {
     filters.hidden = true;
     page.removeAttribute('data-index-work');
     if (!active) {
+      resetDartThrow();
       videoObserver.disconnect();
+      posterObserver.disconnect();
+      stopPosterPrint?.();
+      stopPosterPrint = undefined;
       for (const clip of root.querySelectorAll('video')) clip.pause();
-      preview.querySelector('video')?.pause();
-      preview.replaceChildren();
-      previewType = previewWork = undefined;
+      hidePreview();
       orderedWorks = null;
       positions.clear();
       current = null;
@@ -406,11 +478,8 @@ export function mountIndex(page) {
     back.href = next.id ? new URL('#/index' + filterQuery, location.href).href : boardUrl;
     chrome.hidden = sidebar.hidden = filters.hidden = Boolean(next.id);
     if (next.id) {
-      preview.querySelector('video')?.pause();
-      preview.replaceChildren();
-      previewType = previewWork = undefined;
-    } else if (next.filter !== 'All' && next.filter !== previewType) {
-      showPreview(next.filter);
+      hidePreview();
+      resetDartThrow();
     }
     for (const [label, filterLink] of filterLinks) {
       if (label === current.filter) filterLink.setAttribute('aria-current', 'page');

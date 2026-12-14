@@ -22,7 +22,7 @@ function axisRotation(x, y, angle) {
   return [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
 }
 
-function project(point, longitude) {
+function project(point, longitude, tiltOffset) {
   const lat = -point.y * patch * Math.PI / 2;
   const lon = point.x * patch * Math.PI;
   let x = Math.cos(lat) * Math.sin(lon);
@@ -30,7 +30,7 @@ function project(point, longitude) {
   let z = Math.cos(lat) * Math.cos(lon);
   [y, z] = axisRotation(y, z, latitude);
   [z, x] = axisRotation(z, x, longitude);
-  [y, z] = axisRotation(y, z, tilt);
+  [y, z] = axisRotation(y, z, tilt + tiltOffset);
   [z, x] = axisRotation(z, x, yaw);
   [x, y] = axisRotation(x, y, roll);
   const radius = Math.hypot(x, y);
@@ -45,6 +45,7 @@ export async function mountDarts(host, scroller) {
   const source = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
   const geometry = document.createElementNS(svgNamespace, 'path');
   const board = host.querySelector('.index-darts-board');
+  const bull = board.querySelector('.index-darts-bull');
   const paths = [...source.querySelectorAll('path')].map(original => {
     const contours = original.getAttribute('d').match(/M[^M]+/g).map(contour => {
       geometry.setAttribute('d', contour);
@@ -74,23 +75,57 @@ export async function mountDarts(host, scroller) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let frame;
   let lastLongitude;
+  let lastTilt;
+  let longitudeOffset = 0;
+  let tiltOffset = 0;
+  let drag;
   function paint() {
     frame = undefined;
-    const turn = reducedMotion.matches ? 0 : (scroller.scrollTop / Math.max(scroller.clientHeight, 1)) % 1;
-    const longitude = initialLongitude + turn * 2 * Math.PI;
-    if (longitude === lastLongitude) return;
+    const turn = reducedMotion.matches ? 0 : (scroller.scrollTop / (2 * Math.max(scroller.clientHeight, 1))) % 1;
+    const longitude = initialLongitude + turn * 2 * Math.PI + longitudeOffset;
+    if (longitude === lastLongitude && tiltOffset === lastTilt) return;
     lastLongitude = longitude;
+    lastTilt = tiltOffset;
     for (const {path, contours} of paths) {
       const shape = contours.map(contour => 'M' + contour.map(point =>
-        project(point, longitude).map(value => value.toFixed(2)).join(',')).join('L') + 'Z').join(' ');
+        project(point, longitude, tiltOffset).map(value => value.toFixed(2)).join(',')).join('L') + 'Z').join(' ');
       path.setAttribute('d', shape);
     }
+    const [x, y] = project({x: 0, y: 0}, longitude, tiltOffset);
+    bull.setAttribute('cx', x);
+    bull.setAttribute('cy', y);
   }
   function queuePaint() {
     frame ??= requestAnimationFrame(paint);
   }
   scroller.addEventListener('scroll', queuePaint, {passive: true});
   reducedMotion.addEventListener('change', queuePaint);
+  host.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || drag) return;
+    const width = Math.max(host.getBoundingClientRect().width, 1);
+    drag = {id: event.pointerId, x: event.clientX, y: event.clientY, radiansPerPixel: Math.PI / width};
+    host.setPointerCapture(event.pointerId);
+  });
+  host.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    longitudeOffset += (event.clientX - drag.x) * drag.radiansPerPixel;
+    tiltOffset += (event.clientY - drag.y) * drag.radiansPerPixel;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    queuePaint();
+  });
+  host.addEventListener('lostpointercapture', event => {
+    if (drag?.id === event.pointerId) drag = undefined;
+  });
+  host.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === 'ArrowLeft') longitudeOffset -= .15;
+    if (event.key === 'ArrowRight') longitudeOffset += .15;
+    if (event.key === 'ArrowUp') tiltOffset -= .15;
+    if (event.key === 'ArrowDown') tiltOffset += .15;
+    queuePaint();
+  });
   paint();
   host.querySelector('.index-darts-fallback').remove();
 }

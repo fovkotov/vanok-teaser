@@ -119,7 +119,7 @@ function paintQuarters(context, sheet, width, height, progress, {mirror, flip}) 
   context.restore();
 }
 
-export function revealPoster(art, source) {
+export function revealPoster(art, source, {restoreOnEnd = false} = {}) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
@@ -181,6 +181,10 @@ export function revealPoster(art, source) {
       }
       context.clearRect(0, 0, canvas.width, canvas.height);
       if (progress === 1) {
+        if (restoreOnEnd) {
+          finish();
+          return;
+        }
         delete canvas.dataset.posterReveal;
         canvas.style.removeProperty('transform');
         context.drawImage(sheet.front, 0, 0);

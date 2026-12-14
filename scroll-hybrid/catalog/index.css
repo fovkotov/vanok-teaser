@@ -2,7 +2,7 @@
   --index-filter-top: max(12px, env(safe-area-inset-top));
   --index-text: clamp(12px, calc(14 * var(--k)), 23px);
   --index-gutter: 12px;
-  --index-sidebar-width: clamp(164px, calc(226 * var(--k)), 25vw);
+  --index-sidebar-width: max(164px, calc((100% - var(--index-gutter)) / 6 - var(--index-gutter)));
   --index-header-height: calc(var(--index-filter-top) + 1.4 * var(--index-text) + 8px);
   background: var(--board-bg);
 }
@@ -13,6 +13,7 @@
   padding: 0;
   transform: none;
   z-index: 2;
+  background: transparent;
 }
 .index-page .route-dialog-head h1 {
   position: absolute;
@@ -34,6 +35,7 @@
   display: grid;
   place-items: center;
   color: inherit;
+  text-decoration: none;
   pointer-events: auto;
   font: var(--index-text)/1.2 Arial, sans-serif;
 }
@@ -49,8 +51,7 @@
 }
 .index-list-nav a, .index-theme { color: inherit; pointer-events: auto; }
 .index-list-nav a { text-decoration: none; width: max-content; }
-.index-list-nav a:hover, .index-list-nav [aria-current="page"] { text-decoration: underline; }
-.index-bio { grid-column: 2 / span 6; }
+.index-bio { grid-column: 3 / span 6; }
 .index-email { grid-column: 9 / span 2; }
 .index-all, .index-about, .index-theme { grid-area: 1 / 11; }
 .index-about { margin-inline-start: max(34px, calc(70 * var(--k))); }
@@ -78,30 +79,80 @@
 }
 .index-filters:not([hidden]) { display: grid; grid-area: filters; align-content: start; gap: .28em; }
 .index-filters a { display: block; width: fit-content; color: inherit; text-decoration: none; pointer-events: auto; }
-.index-filters a:hover, .index-filters [aria-current="page"] { text-decoration: underline; }
+.index-filters [aria-current="page"] { text-decoration: underline; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .index-page :is(.index-list-nav a, .index-back, .index-filters a):hover {
+    animation: intro-link-blink 1s step-end infinite;
+  }
+}
 .index-category-preview {
   grid-area: preview;
   width: 100%;
   height: min(22dvh, calc(176 * var(--k)));
   display: grid;
-  place-items: center;
+  place-items: start center;
   min-width: 0;
   min-height: 0;
 }
 .index-category-preview :is(.index-image, img, video) { min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; }
-.index-category-preview .index-image { display: grid; place-items: center; }
+.index-category-preview .index-image { display: grid; place-items: start center; }
 .index-category-preview :is(img, video) { display: block; object-fit: contain; }
 .index-category-preview img { width: auto; height: auto; }
 .index-category-preview .index-image { height: 100%; }
-.index-darts {
+.index-dart-station {
   grid-area: darts;
   align-self: center;
   justify-self: center;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 0;
   width: min(100%, calc(128 * var(--index-text) / 14));
+  max-height: 100%;
+}
+.index-darts {
+  display: block;
+  width: 100%;
   max-height: 100%;
   overflow: visible;
   fill: currentColor;
-  font: 14px Arial, sans-serif;
+  touch-action: none;
+  cursor: grab;
+}
+.index-darts:active, .index-dart-launch:active { cursor: grabbing; }
+.index-dart-launch {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  margin: -4px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  touch-action: none;
+  cursor: grab;
+}
+.index-dart-launch svg { width: 22px; fill: currentColor; }
+.index-dart-flight {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.index-dart-guide { fill: none; stroke: currentColor; stroke-width: 2; stroke-dasharray: 1 7; stroke-linecap: round; }
+.index-dart-projectile, .index-dart-pin { fill: currentColor; stroke: var(--board-bg); stroke-width: .8; paint-order: stroke; }
+.index-dart-pin[data-bullseye] { stroke-width: 2; }
+.index-dart-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .index-scale {
   grid-area: scale;
@@ -135,11 +186,12 @@
 .index-scale input::-moz-range-thumb { width: 1.2em; height: 1.2em; border: 0; border-radius: 50%; background: currentColor; }
 .index-content { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 0 12px 48px; }
 .index-page:not([data-index-work]) .index-content {
-  inset: var(--index-header-height) calc(var(--index-sidebar-width) + var(--index-gutter)) 0 0;
+  inset: 0 calc(var(--index-sidebar-width) + var(--index-gutter)) 0 0;
+  padding-top: var(--index-header-height);
 }
 .index-content a { color: inherit; }
-.index-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--index-gap, 12px); }
-.index-grid-row { display: flex; min-width: 0; gap: var(--index-gap, 12px); }
+.index-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.index-grid-row { display: flex; min-width: 0; gap: 8px; }
 .index-grid a {
   position: relative;
   display: grid;
@@ -159,6 +211,10 @@
   .index-grid a:hover > * { transform: translateY(-4px); }
 }
 .index-grid :is(img, video), .index-detail img, .index-detail video { display: block; width: 100%; height: auto; }
+.index-grid canvas[data-paper] { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  .index-vinyl { animation: case-vinyl-spin 1.8s linear infinite; }
+}
 .index-image { display: block; position: relative; overflow: hidden; }
 .index-image[data-state="loading"] {
   background: repeating-linear-gradient(90deg, var(--blue) 0 2px, var(--board-bg) 2px 6px);
@@ -175,7 +231,7 @@
   --viewer-top: max(12px, env(safe-area-inset-top));
   --viewer-info-width: clamp(240px, 28vw, 430px);
   position: absolute;
-  inset: var(--viewer-top) 16px 16px;
+  inset: var(--viewer-top) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--viewer-info-width);
   gap: 12px;
@@ -187,7 +243,6 @@
 .index-viewer-info {
   min-width: 0;
   min-height: 0;
-  padding-right: 28px;
   overflow: auto;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
@@ -215,7 +270,7 @@
   }
 }
 @keyframes index-active-thumbnail {
-  50% { opacity: .48; }
+  50% { opacity: 0; }
 }
 .index-detail dl { display: grid; grid-template-columns: 1fr 2fr; }
 .index-detail dt, .index-detail dd { margin: 0; border-top: 1px solid currentColor; padding: 12px 0; white-space: pre-line; }
@@ -248,7 +303,8 @@
     grid-template-areas: "filters preview darts" "filters preview scale";
     gap: 6px var(--index-gutter);
   }
-  .index-category-preview { align-self: center; }
+  .index-category-preview { align-self: start; }
+  .index-dart-station { align-self: stretch; grid-template-rows: minmax(0, 1fr) auto; align-items: center; }
   .index-filters:not([hidden]) { grid-template-columns: repeat(2, max-content); column-gap: 12px; align-self: center; }
   .index-scale { width: 100%; height: auto; min-height: 0; flex-direction: column; align-items: center; }
   .index-scale input {
@@ -261,13 +317,15 @@
   }
   .index-page:not([data-index-work]) .index-content {
     inset: calc(var(--index-header-height) + var(--index-mobile-sidebar) + var(--index-gutter)) 0 0;
+    padding-top: 0;
   }
   .index-detail { grid-template-columns: 1fr; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
 }
 .index-page[data-index-work] .index-content { overflow: hidden; }
 .index-page[data-index-work] .route-dialog-head { left: 0; width: 100%; transform: none; }
-@media (min-width: 701px) and (hover: hover) and (pointer: fine) {
-  .index-viewer-info { padding-right: 0; }
+.index-page[data-index-work] .index-back { position: absolute; width: 1px; min-width: 0; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (hover: hover) and (pointer: fine) {
+  .index-page[data-index-work] .index-content { cursor: url("../design/assets/route-close.svg") 6 6, pointer; }
   .index-page[data-index-work] :is(button, a, .index-related) { cursor: pointer; }
   .index-page[data-index-work] textarea { cursor: auto; }
 }
