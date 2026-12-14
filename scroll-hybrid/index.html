@@ -2632,7 +2632,8 @@ function openIndexPage() {
     indexStyles.href = 'catalog/index.css?v=quiet-loading';
     document.head.append(indexStyles);
   }
-  indexLoading = import('./catalog/index.mjs?v=quiet-loading').then(({ mountIndex }) => {
+  const indexModule = new URL('catalog/index.mjs?v=quiet-loading', document.baseURI);
+  indexLoading = import(indexModule.href).then(({ mountIndex }) => {
     showIndex = mountIndex(indexPage);
     if (!indexPage.hidden) showIndex(true);
   }).catch(error => {
@@ -2777,7 +2778,9 @@ async function prepareMobileApple() {
 }
 
 function startHeaderApple(mobile) {
-  headerAppleLoading ??= import('./design/assets/header-apple.js?v=first-frame').then(({ mountHeaderApple }) => {
+  if (headerAppleLoading) return;
+  const appleModule = new URL('design/assets/header-apple.js?v=first-frame', document.baseURI);
+  headerAppleLoading = import(appleModule.href).then(({ mountHeaderApple }) => {
     mountHeaderApple(() => 0, {
       animateIntro: !mobile,
       onFirstFrame: () => {
