@@ -1605,10 +1605,10 @@
     to { scale: 1; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .case:not(.mobile-case) .case-hover-preview img.case-hover-art {
+    .case-cover .case-hover-preview img.case-hover-art {
       animation: case-preview-appear 140ms ease-out;
     }
-    .case:not(.mobile-case) .case-hover-preview img.case-hover-vinyl {
+    .case-cover .case-hover-preview img.case-hover-vinyl {
       animation: case-preview-appear 140ms ease-out, case-vinyl-spin 7s linear infinite;
     }
   }
@@ -1638,6 +1638,14 @@
     --route-column: calc(464 * var(--k));
   }
   .route-dialog[open] { display: grid; place-items: center; }
+  .index-page {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100dvh;
+    color: var(--blue);
+    background: var(--board-bg);
+  }
+  body[data-route="index"] :is(.chrome, .header-apple) { display: none; }
   .route-dialog .stamp-teaser { position: absolute; inset: 0; }
   .route-dialog .stamp-teaser[hidden] { display: none; }
   .route-dialog-head {
@@ -1679,7 +1687,7 @@
   .chrome .mobile-intro-art { display: none; }
   body[data-layout="mobile"] {
     --mobile-unit: 1px;
-    --intro-unit: min(var(--mobile-unit), calc(100dvh / 560));
+    --intro-unit: min(var(--mobile-unit), calc(100svh / 560));
   }
   body[data-route="board"][data-layout="mobile"] { --board-text-size: calc(12 * var(--intro-unit)); }
   body[data-layout="mobile"] .route-dialog-head {
@@ -1956,7 +1964,7 @@
     background: #e9e9e9;
     touch-action: none;
   }
-  .portfolio-loader[hidden] { display: none; }
+  .portfolio-loader[hidden], [data-route="index"] .portfolio-loader { display: none; }
   .portfolio-loader-scene { position: absolute; inset: 0; }
   .portfolio-loader-scene picture { display: block; width: 100%; height: 100%; }
   .portfolio-loader-art { object-fit: cover; display: block; width: 100%; height: 100%; }
@@ -2068,8 +2076,7 @@
   .flat-cases .case-cover[data-preview-open] .flat-caption { visibility: hidden; }
   .flat-signoff { overflow: hidden; }
 </style>
-<link rel="stylesheet" href="scroll-hybrid.css?v=mobile-rail-reference">
-<link rel="stylesheet" href="catalog/index.css?v=untitled-viewer">
+<link rel="stylesheet" href="scroll-hybrid.css?v=mobile-gallery">
 </head>
 <body data-route="board">
 <div class="portfolio-loader" id="portfolio-loader" hidden>
@@ -2090,24 +2097,30 @@
 </div>
 <script>
 (() => {
-  if (/^#\/?index(?:[/?]|$)/.test(location.hash)) return;
   const loader = document.getElementById('portfolio-loader');
   const meter = loader.querySelector('[role="progressbar"]');
   const error = loader.querySelector('.portfolio-loader-error');
-  const art = meter.querySelector('template');
-  art.replaceWith(art.content);
-  loader.hidden = false;
+  let startupTimeout;
   const showError = () => { error.hidden = false; };
-  const startupTimeout = setTimeout(showError, 30000);
+  const start = () => {
+    const art = meter.querySelector('template');
+    if (!art) return;
+    art.replaceWith(art.content);
+    loader.hidden = false;
+    startupTimeout = setTimeout(showError, 30000);
+  };
+  if (/^#\/?index(?:[/?]|$)/.test(location.hash)) document.body.dataset.route = 'index';
+  else start();
+  addEventListener('portfolio-load-start', start);
   error.querySelector('button').addEventListener('click', () => location.reload());
   addEventListener('portfolio-progress', event => {
-    clearTimeout(startupTimeout);
     const value = event.detail;
     if (value === 0) error.hidden = true;
     meter.setAttribute('aria-valuenow', value);
   });
   addEventListener('portfolio-load-error', showError);
   addEventListener('portfolio-ready', () => {
+    clearTimeout(startupTimeout);
     // Paint the completed state before revealing the site.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (loader.hidden || meter.getAttribute('aria-valuenow') !== '100') return;
@@ -2183,13 +2196,13 @@
 
 <script type="module">
 import { CASE_COVERS } from './design/case-covers/cases.js?v=board-previews';
-import { MOBILE_CASES } from './design/case-covers/mobile-cases.js?v=board-previews';
+import { MOBILE_CASES } from './design/case-covers/mobile-cases.js?v=mobile-gallery';
 import { preparePreviewVideos } from './design/case-covers/video-preview.js?v=cold-start';
-import { loadPortfolioMedia } from './design/case-covers/preload.js?v=cold-start';
+import { loadPortfolioMedia } from './design/case-covers/preload.js?v=mobile-intro';
 
-import { mountIndex } from './catalog/index.mjs?v=index-startup';
 
 const app = document.getElementById('app');
+history.scrollRestoration = 'manual';
 if (document.querySelector('base')) {
   for (const link of document.querySelectorAll('.hybrid-header a[href^="#"]')) {
     link.href = new URL(link.getAttribute('href'), location.href).href;
@@ -2535,11 +2548,11 @@ function mountCaseCovers(root, tapOnly = false) {
       }
       observer.unobserve(entry.target);
     }
-  }, { rootMargin: '150% 0px' });
+  }, { rootMargin: tapOnly ? '80% 0px' : '150% 0px' });
   const watchImages = () => {
     cards.forEach((card, index) => {
-      if (index < 2) loadCoverImages(card);
-      if (index >= 2 || !tapOnly) observer.observe(card);
+      if (!tapOnly && index < 2) loadCoverImages(card);
+      observer.observe(card);
     });
   };
   if (portfolioLoader.hidden) watchImages();
@@ -2563,7 +2576,6 @@ function mountCaseCovers(root, tapOnly = false) {
 
 
 const ROUTE_DIALOGS = {
-  index: ['Index', ''],
   about: ['About', 'A little about me will be here.'],
 };
 
@@ -2581,15 +2593,65 @@ routeDialog.innerHTML = `<header class="route-dialog-head">
   <p></p>
 </div>`;
 document.body.append(routeDialog);
-const showIndex = mountIndex(routeDialog, closeRouteDialog);
 const routeStampFrames = new Map();
+const indexPage = document.createElement('main');
+indexPage.className = 'index-page';
+indexPage.hidden = true;
+indexPage.setAttribute('aria-labelledby', 'index-page-title');
+indexPage.innerHTML = `<header class="route-dialog-head">
+  <h1 id="index-page-title" tabindex="-1">Index</h1>
+  <a class="index-back" href="#/board">Board</a>
+</header>
+<div class="index-startup" role="status" aria-label="Loading Index">
+  <div class="index-image" data-state="loading" aria-hidden="true"></div>
+</div>
+<p class="index-startup-error" role="alert" hidden></p>`;
+app.after(indexPage);
+const indexHeading = indexPage.querySelector('h1');
+const indexBack = indexPage.querySelector('.index-back');
+indexBack.href = new URL('#/board', location.href).href;
+let showIndex;
+let indexLoading;
+let indexStyles;
+
+function openIndexPage() {
+  if (showIndex) {
+    showIndex(true);
+    return;
+  }
+  if (indexLoading) return;
+  const startup = indexPage.querySelector('.index-startup');
+  const errorMessage = indexPage.querySelector('.index-startup-error');
+  startup.hidden = false;
+  errorMessage.hidden = true;
+  if (!indexStyles) {
+    indexStyles = document.createElement('link');
+    indexStyles.rel = 'stylesheet';
+    indexStyles.href = 'catalog/index.css?v=quiet-loading';
+    document.head.append(indexStyles);
+  }
+  indexLoading = import('./catalog/index.mjs?v=quiet-loading').then(({ mountIndex }) => {
+    showIndex = mountIndex(indexPage);
+    if (!indexPage.hidden) showIndex(true);
+  }).catch(error => {
+    indexLoading = null;
+    startup.hidden = true;
+    errorMessage.hidden = false;
+    errorMessage.textContent = 'Could not load Index. ';
+    const retry = document.createElement('button');
+    retry.textContent = 'Retry';
+    retry.addEventListener('click', openIndexPage);
+    errorMessage.append(retry);
+    console.warn('Index could not start.', error);
+  });
+}
 
 function showRouteStamps(name) {
   if (!routeStampFrames.has(name)) {
     const frame = document.createElement('iframe');
     frame.className = 'stamp-teaser';
     frame.title = `${ROUTE_DIALOGS[name][0]} stamps`;
-    frame.src = 'stub.html?embed=stamps&surface=dialog&v=mobile-size';
+    frame.src = 'stub.html?embed=stamps&surface=dialog&v=library-scale';
     frame.tabIndex = -1;
     routeStampFrames.set(name, frame);
     routeDialog.prepend(frame);
@@ -2598,11 +2660,6 @@ function showRouteStamps(name) {
 }
 
 function closeRouteDialog() {
-  if (routeDialog.hasAttribute('data-index-work')) {
-    const query = location.hash.split('?')[1];
-    location.replace(new URL('#/index' + (query ? '?' + query : ''), location.href).href);
-    return;
-  }
   routeDialog.close();
   if (parseRoute() !== 'board') location.hash = '/board';
 }
@@ -2677,7 +2734,7 @@ addEventListener('keydown', event => {
   if ((event.code !== 'KeyG' && event.key.toLowerCase() !== 'g') || event.repeat ||
       event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.defaultPrevented ||
       event.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])') ||
-      routeDialog.open || !portfolioLoader.hidden) return;
+      routeDialog.open || !indexPage.hidden || !portfolioLoader.hidden) return;
   event.preventDefault();
   toggleGallerySettings();
 });
@@ -2692,8 +2749,43 @@ function parseRoute() {
 
 const MOBILE_DESIGN_W = 375;
 let unmountBoard = null;
+let mountedBoardLayout;
+let boardScroll = 0;
+let restoringBoardScroll = false;
 let portfolioLoadId = 0;
-let headerAppleStarted = false;
+let headerAppleLoading;
+let mobileApple;
+
+async function prepareMobileApple() {
+  if (document.querySelector('.header-apple.apple-shown canvas')) return;
+  if (!mobileApple) {
+    const image = new Image();
+    image.alt = '';
+    image.fetchPriority = 'high';
+    image.className = 'mobile-apple-image';
+    mobileApple = document.createElement('div');
+    mobileApple.className = 'apple-view header-apple mobile-apple-fallback';
+    mobileApple.setAttribute('aria-hidden', 'true');
+    mobileApple.append(image);
+    document.body.append(mobileApple);
+    image.src = 'design/assets/mobile-apple.webp';
+    dispatchEvent(new Event('header-apple-mounted'));
+  }
+  await mobileApple.firstElementChild.decode();
+}
+
+function startHeaderApple(mobile) {
+  headerAppleLoading ??= import('./design/assets/header-apple.js?v=first-frame').then(({ mountHeaderApple }) => {
+    mountHeaderApple(() => 0, {
+      animateIntro: !mobile,
+      onFirstFrame: () => {
+        mobileApple?.remove();
+        mobileApple = null;
+        dispatchEvent(new Event('header-apple-mounted'));
+      },
+    });
+  }).catch(error => console.warn('The header apple could not start.', error));
+}
 const flatCoverExports = new Set([
   'euphoria', 'wild-east', 'beach-rock-hotel', 'karnaval-records',
   'glukoza', 'supermetal', 'feduk', 'ooes',
@@ -2710,7 +2802,7 @@ function mountFlatScroll(root, mobile) {
         </section>`).join('')}
     </main>
     <section class="signoff flat-signoff" aria-label="Leave a stamp">
-      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=mobile-size" title="Sign Here" loading="lazy"></iframe>
+      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=library-scale" title="Sign Here" loading="lazy"></iframe>
     </section>`;
   const list = root.querySelector('.flat-cases');
   for (const card of list.querySelectorAll('.case')) {
@@ -2789,16 +2881,48 @@ function mountFlatScroll(root, mobile) {
   let touch = null;
   let coverTouchesHeader;
   let headerBounce;
+  let mobileWidth;
+  let mobileAppleClip;
+
+  function updateMobileScroll() {
+    const height = innerHeight;
+    const { top, bottom } = list.getBoundingClientRect();
+    const coversScreen = top <= 0 && bottom >= height;
+    const visible = bottom > 0 && top < height;
+    const overlaps = headerItems.map(item => {
+      if (!visible || coversScreen) return coversScreen;
+      const bounds = item.getBoundingClientRect();
+      return bounds.bottom > top && bounds.top < bottom;
+    });
+    // Past the intro the apple is fully covered, so its mask stops moving.
+    const visibleAppleHeight = Math.max(0, Math.min(height, Math.round(top)));
+    const clip = visibleAppleHeight === height ? '' : visibleAppleHeight === 0
+      ? 'inset(0 0 100% 0)' : `inset(0 0 ${height - visibleAppleHeight}px 0)`;
+    if (clip !== mobileAppleClip) {
+      mobileAppleClip = clip;
+      document.body.style.setProperty('--apple-cover-clip', clip);
+    }
+    for (const [index, item] of headerItems.entries()) {
+      if (item.hasAttribute('data-over-cover') !== overlaps[index]) {
+        item.toggleAttribute('data-over-cover', overlaps[index]);
+      }
+    }
+  }
 
   function updateScroll() {
     frame = 0;
+    if (app.hidden) return;
+    if (mobile) {
+      updateMobileScroll();
+      return;
+    }
     const viewportHeight = innerHeight;
     const listTop = list.getBoundingClientRect().top;
     const headerBounds = header.getBoundingClientRect();
     const restTop = introArt.getBoundingClientRect().top;
     const headerTop = Math.max(0, Math.min(restTop, listTop - headerBounds.height));
     const touching = listTop <= restTop + headerBounds.height;
-    const shift = mobile ? 0 : headerTop - headerBounds.top;
+    const shift = headerTop - headerBounds.top;
     const coverBounds = covers.map(cover => cover.getBoundingClientRect());
     const appleCutouts = [...coverBounds, signoff.getBoundingClientRect()]
       .filter(bounds => bounds.bottom > 0 && bounds.top < viewportHeight)
@@ -2814,7 +2938,7 @@ function mountFlatScroll(root, mobile) {
         bounds.bottom + shift > cover.top && bounds.top + shift < cover.bottom);
     });
     const offsets = rails.map((rail, index) => {
-      if (reducedMotion.matches || mobile) return 0;
+      if (reducedMotion.matches) return 0;
       const {top, height} = coverBounds[index];
       const room = Math.max(0, (height - rail.offsetHeight) / 2 - 12);
       const drift = (viewportHeight / 2 - top - height / 2) * .55;
@@ -2825,7 +2949,7 @@ function mountFlatScroll(root, mobile) {
     if (!touching || headerTop === 0 || reducedMotion.matches) {
       headerBounce?.cancel();
       headerBounce = undefined;
-    } else if (!mobile && coverTouchesHeader === false) {
+    } else if (coverTouchesHeader === false) {
       const lift = Math.min(16, headerTop);
       headerBounce = header.animate([
         { translate: '0 0', offset: 0, easing: 'ease-out' },
@@ -2849,28 +2973,34 @@ function mountFlatScroll(root, mobile) {
     for (const [index, rail] of rails.entries()) {
       rail.style.setProperty('--thumb-drift', `${offsets[index]}px`);
     }
-    if (!mobile) {
-      for (const [index, {top, bottom}] of coverBounds.entries()) {
-        const visibleTop = Math.max(0, top);
-        const visibleHeight = Math.min(viewportHeight, bottom) - visibleTop;
-        if (visibleHeight <= 0) continue;
-        const {style} = covers[index];
-        style.setProperty('--preview-visible-height', `${visibleHeight}px`);
-        style.setProperty('--preview-center-y', `${visibleTop - top + visibleHeight / 2}px`);
-      }
+    for (const [index, {top, bottom}] of coverBounds.entries()) {
+      const visibleTop = Math.max(0, top);
+      const visibleHeight = Math.min(viewportHeight, bottom) - visibleTop;
+      if (visibleHeight <= 0) continue;
+      const {style} = covers[index];
+      style.setProperty('--preview-visible-height', `${visibleHeight}px`);
+      style.setProperty('--preview-center-y', `${visibleTop - top + visibleHeight / 2}px`);
     }
   }
 
   function queueScroll() {
     if (!frame) frame = requestAnimationFrame(updateScroll);
   }
+  function onBoardScroll() {
+    if (!app.hidden && !restoringBoardScroll && parseRoute() !== 'index') boardScroll = scrollY;
+    queueScroll();
+  }
   function onResize() {
+    if (app.hidden) return;
     coverTouchesHeader = undefined;
-    const width = list.clientWidth;
     if (mobile) {
-      const unit = width / MOBILE_DESIGN_W;
-      root.style.setProperty('--mobile-cover-scale', unit);
-      document.body.style.setProperty('--mobile-unit', `${unit}px`);
+      const width = list.clientWidth;
+      if (width !== mobileWidth) {
+        mobileWidth = width;
+        const unit = width / MOBILE_DESIGN_W;
+        root.style.setProperty('--mobile-cover-scale', unit);
+        document.body.style.setProperty('--mobile-unit', `${unit}px`);
+      }
     }
     queueScroll();
   }
@@ -2894,21 +3024,24 @@ function mountFlatScroll(root, mobile) {
   }
   onResize();
   const stopCovers = mountCaseCovers(root, mobile);
-  addEventListener('scroll', queueScroll, { passive: true });
+  addEventListener('scroll', onBoardScroll, { passive: true });
   addEventListener('resize', onResize);
   addEventListener('gallery-layout-change', onResize);
+  addEventListener('header-apple-mounted', queueScroll);
   reducedMotion.addEventListener('change', queueScroll);
   addEventListener('message', onSignoffMessage);
   return () => {
     stopCovers();
     headerBounce?.cancel();
     cancelAnimationFrame(frame);
-    removeEventListener('scroll', queueScroll);
+    removeEventListener('scroll', onBoardScroll);
     removeEventListener('resize', onResize);
     removeEventListener('gallery-layout-change', onResize);
+    removeEventListener('header-apple-mounted', queueScroll);
     reducedMotion.removeEventListener('change', queueScroll);
     removeEventListener('message', onSignoffMessage);
     for (const item of headerItems) item.removeAttribute('data-over-cover');
+    document.body.style.removeProperty('--apple-cover-clip');
     document.body.style.removeProperty('--apple-cover-clip');
     document.body.removeAttribute('data-signoff-modal');
   };
@@ -2920,12 +3053,19 @@ async function preloadMountedPortfolio(mobile) {
     ? 'img.mobile-intro-art'
     : '.intro-script');
   try {
-    await loadPortfolioMedia(app, intro, [], (done, total) => {
+    const cover = mobile ? null : app.querySelector('.flat-cases .case');
+    const media = loadPortfolioMedia(intro, cover, (done, total) => {
       if (loadId !== portfolioLoadId || portfolioLoader.hidden) return;
-      dispatchEvent(new CustomEvent('portfolio-progress', { detail: Math.floor(done * 100 / total) }));
+      dispatchEvent(new CustomEvent('portfolio-progress', {
+        detail: Math.floor(done * 100 / (total + Number(mobile))),
+      }));
     });
+    await Promise.all([media, mobile ? prepareMobileApple() : null]);
     if (loadId !== portfolioLoadId) return;
-    if (!portfolioLoader.hidden) dispatchEvent(new Event('portfolio-ready'));
+    if (!portfolioLoader.hidden) {
+      dispatchEvent(new CustomEvent('portfolio-progress', { detail: 100 }));
+      dispatchEvent(new Event('portfolio-ready'));
+    }
   } catch (error) {
     if (loadId !== portfolioLoadId) return;
     console.error('Portfolio media could not load.', error);
@@ -2935,23 +3075,42 @@ async function preloadMountedPortfolio(mobile) {
 
 function paint(name) {
   const isIndex = name === 'index';
+  const wasIndex = !indexPage.hidden;
   const layout = mobileLayout.matches ? 'mobile' : 'board';
-  const layoutChanged = document.body.dataset.layout !== layout;
+  document.body.dataset.route = isIndex ? 'index' : 'board';
   document.body.dataset.layout = layout;
-  if ((!isIndex || !portfolioLoader.hidden || unmountBoard) && (!unmountBoard || layoutChanged)) {
+  app.hidden = isIndex;
+  indexPage.hidden = !isIndex;
+  if (isIndex) {
+    if (routeDialog.open) routeDialog.close();
+    if (gallerySettings.open) gallerySettings.close();
+    openIndexPage();
+    if (!wasIndex) {
+      scrollTo(0, 0);
+      indexHeading.focus({ preventScroll: true });
+    }
+    return;
+  }
+  if (wasIndex) showIndex?.(false);
+  if (!unmountBoard || mountedBoardLayout !== layout) {
+    if (!unmountBoard && layout === 'mobile') dispatchEvent(new Event('portfolio-load-start'));
     unmountBoard?.();
     setGalleryLayout(galleryLayoutOverride ?? (layout === 'mobile' ? 'centered' : 'full'));
     unmountBoard = mountFlatScroll(app, layout === 'mobile');
+    mountedBoardLayout = layout;
     preloadMountedPortfolio(layout === 'mobile');
   }
-  if (unmountBoard && portfolioLoader.hidden && !headerAppleStarted) {
-    headerAppleStarted = true;
-    import('./design/assets/header-apple.js?v=lighter-intro').then(({ mountHeaderApple }) => {
-      mountHeaderApple(() => 0);
-    }).catch(error => console.warn('The header apple could not start.', error));
+  if (wasIndex) {
+    dispatchEvent(new Event('gallery-layout-change'));
+    const savedScroll = boardScroll;
+    restoringBoardScroll = true;
+    scrollTo(0, savedScroll);
+    requestAnimationFrame(() => {
+      if (!app.hidden) scrollTo(0, savedScroll);
+      restoringBoardScroll = false;
+    });
   }
-  routeDialog.toggleAttribute('data-index', isIndex);
-  showIndex(isIndex && portfolioLoader.hidden);
+  if (portfolioLoader.hidden) startHeaderApple(layout === 'mobile');
   const content = ROUTE_DIALOGS[name];
   if (!content) {
     if (routeDialog.open) routeDialog.close();
@@ -2960,9 +3119,7 @@ function paint(name) {
   if (!portfolioLoader.hidden) return;
   routeDialog.querySelector('h2').textContent = content[0];
   routeDialog.querySelector('p').textContent = content[1];
-  if (isIndex) {
-    for (const frame of routeStampFrames.values()) frame.hidden = true;
-  } else showRouteStamps(name);
+  showRouteStamps(name);
   if (!routeDialog.open) routeDialog.showModal();
 }
 
@@ -2994,7 +3151,8 @@ updateLayout();
     var top = vv ? vv.offsetTop : 0;
     var h = vv ? vv.height : layoutH;
     var lift = Math.max(0, layoutH - top - h);
-    root.style.setProperty('--vv-lift', lift + 'px');
+    const value = lift + 'px';
+    if (root.style.getPropertyValue('--vv-lift') !== value) root.style.setProperty('--vv-lift', value);
   }
   syncViewport();
   window.addEventListener('resize', syncViewport);
@@ -3005,6 +3163,5 @@ updateLayout();
   }
 })();
 </script>
-<script src="design/stub/signatures.js"></script>
 </body>
 </html>

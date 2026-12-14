@@ -1412,9 +1412,10 @@
     .sig-card.is-loading::before { animation: none; }
   }
   .sig-card[data-expanded-export] img {
-    transform: scale(var(--sig-library-mobile-scale, 1));
+    transform: scale(var(--sig-library-mobile-scale, 1.27));
     transform-origin: center;
   }
+  html[data-sign-layout="mobile"] { --sig-library-desktop-scale: 1.27; }
   @media (min-width: 441px) {
     .sig-card[data-expanded-export] img {
       transform: scale(var(--sig-library-desktop-scale, 1));

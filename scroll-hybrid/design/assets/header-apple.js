@@ -115,6 +115,7 @@ export function mountHeaderApple(getIntroScrollProgress, {
   getPlacement,
   getScrollRollDistance,
   keepInViewport = false,
+  onFirstFrame,
 } = {}) {
   const pose = {
     xPx: 1513,
@@ -723,6 +724,7 @@ export function mountHeaderApple(getIntroScrollProgress, {
   let lastScrollY = window.scrollY;
   let lastRollDistance = getScrollRollDistance?.();
   let wasFlying = false;
+  let firstFrameRendered = false;
   renderer.setAnimationLoop(() => {
     if (!alive || document.hidden) return;
     const flying = appleEnter && performance.now() - appleEnter.start < APPLE_ENTER_MS;
@@ -746,6 +748,10 @@ export function mountHeaderApple(getIntroScrollProgress, {
     if (appleFrameDirty) {
       renderer.render(scene, camera);
       appleFrameDirty = false;
+      if (appleModel && !firstFrameRendered) {
+        firstFrameRendered = true;
+        onFirstFrame?.();
+      }
     }
   });
 }

@@ -9,12 +9,14 @@ const indexImages = new Map([
 ]);
 
 
-export function mountIndex(dialog, closeWork) {
+export function mountIndex(page) {
+  const back = page.querySelector('.index-back');
+  const startup = page.querySelector('.index-startup');
   const root = document.createElement('section');
   root.className = 'index-content';
   root.hidden = true;
-  dialog.append(root);
-  const filters = element('nav', '', dialog.querySelector('.route-dialog-head'));
+  page.append(root);
+  const filters = element('nav', '', page.querySelector('.route-dialog-head'));
   filters.className = 'index-filters';
   filters.setAttribute('aria-label', 'Work types');
   filters.hidden = true;
@@ -74,17 +76,15 @@ export function mountIndex(dialog, closeWork) {
   });
   if (updates) document.addEventListener('visibilitychange', refreshCatalog);
   const aspectRatios = new Map();
-  const viewerControls = 'a, button, textarea, .index-related';
-  dialog.addEventListener('click', event => {
-    if (!current?.id || event.defaultPrevented || event.target.closest(viewerControls) ||
-        document.getSelection()?.type === 'Range') return;
-    closeWork();
-  });
   document.addEventListener('keydown', event => {
-    if (!dialog.open || !current?.id || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
+    if (page.hidden || !current || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
         event.target.closest('video, textarea, input, [contenteditable="true"]')) return;
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    if (stepRelated(event.key === 'ArrowLeft' ? -1 : 1)) event.preventDefault();
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      location.hash = back.hash;
+    } else if (current.id && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      if (stepRelated(event.key === 'ArrowLeft' ? -1 : 1)) event.preventDefault();
+    }
   });
 
   function stepRelated(direction) {
@@ -321,7 +321,7 @@ export function mountIndex(dialog, closeWork) {
     if (current && !current.id) positions.set(current.filter, root.scrollTop);
     root.hidden = !active;
     filters.hidden = true;
-    dialog.removeAttribute('data-index-work');
+    page.removeAttribute('data-index-work');
     if (!active) {
       videoObserver.disconnect();
       for (const clip of root.querySelectorAll('video')) clip.pause();
@@ -338,7 +338,10 @@ export function mountIndex(dialog, closeWork) {
     const next = {id: duplicateWorks.get(id) ?? id, filter: types.includes(type) ? type : 'All'};
     const sameView = current?.id === next.id && current?.filter === next.filter;
     current = next;
-    dialog.toggleAttribute('data-index-work', Boolean(next.id));
+    page.toggleAttribute('data-index-work', Boolean(next.id));
+    const filterQuery = next.filter === 'All' ? '' : '?type=' + encodeURIComponent(next.filter);
+    back.textContent = next.id ? 'Index' : 'Board';
+    back.href = new URL(next.id ? '#/index' + filterQuery : '#/board', location.href).href;
     filters.hidden = Boolean(next.id);
     for (const [label, filterLink] of filterLinks) {
       if (label === current.filter) filterLink.setAttribute('aria-current', 'page');
@@ -349,7 +352,9 @@ export function mountIndex(dialog, closeWork) {
       refreshCatalog();
       return;
     }
-    root.textContent = 'Loading works…';
+    startup.hidden = false;
+    root.replaceChildren();
+    root.setAttribute('aria-busy', 'true');
     request ??= (endpoint || snapshot ? fetchCatalog() : makeSeed()).then(data => {
       catalog = {...data, works: withoutDuplicates(data.works)};
       render();
@@ -358,6 +363,9 @@ export function mountIndex(dialog, closeWork) {
       request = null;
       root.textContent = 'The catalog could not be loaded.';
       element('button', 'Retry', root).onclick = () => show(true);
+    }).finally(() => {
+      startup.hidden = true;
+      root.removeAttribute('aria-busy');
     });
   };
 }

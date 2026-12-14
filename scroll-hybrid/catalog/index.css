@@ -1,11 +1,9 @@
-.route-dialog[data-index] {
+.index-page {
   --index-filter-top: max(12px, env(safe-area-inset-top));
   --index-filter-lines: calc(17 * var(--k));
   background: var(--board-bg);
 }
-.route-dialog[data-index] .route-dialog-copy { display: none; }
-.route-dialog[data-index][open] { display: block; }
-.route-dialog[data-index] .route-dialog-head {
+.index-page .route-dialog-head {
   inset: 0;
   width: auto;
   height: auto;
@@ -13,16 +11,28 @@
   transform: none;
   z-index: 2;
 }
-.route-dialog[data-index] .route-dialog-head h2 {
+.index-page .route-dialog-head h1 {
   position: absolute;
   clip-path: inset(50%);
 }
-.route-dialog[data-index] .route-dialog-close {
+.index-startup {
+  padding: 84px 12px 0;
+  margin: 0 auto;
+  max-width: 720px;
+}
+.index-startup .index-image { height: 24px; }
+.index-startup-error { margin: 0; padding: 84px 12px 0; }
+.index-page .index-back {
   position: absolute;
   top: var(--index-filter-top);
   right: 12px;
   left: auto;
   translate: none;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  pointer-events: auto;
+  font: calc(14 * var(--k))/1 Arial, sans-serif;
 }
 .index-filters:not([hidden]) {
   position: absolute;
@@ -125,19 +135,19 @@
 .index-detail dl { display: grid; grid-template-columns: 1fr 2fr; }
 .index-detail dt, .index-detail dd { margin: 0; border-top: 1px solid currentColor; padding: 12px 0; white-space: pre-line; }
 @media (max-width: 700px) {
-  .route-dialog[data-index] {
+  .index-page {
     --index-filter-line: clamp(14px, 4.65vw, 20px);
     --index-filter-lines: calc(2 * var(--index-filter-line));
   }
-  .route-dialog[data-index] .route-dialog-close {
+  .index-page .index-back {
     top: max(0px, env(safe-area-inset-top));
     right: max(0px, env(safe-area-inset-right));
-    width: 44px;
+    min-width: 44px;
     height: 44px;
+    font-size: clamp(10px, 3.2vw, 14px);
     margin: 0;
     padding: 0;
   }
-  .route-dialog[data-index] .route-dialog-close img { width: 16px; }
   .index-filters:not([hidden]) {
     right: max(44px, env(safe-area-inset-right) + 44px);
     grid-template-columns: repeat(5, max-content);
@@ -148,13 +158,11 @@
   .index-filters a:first-child { grid-column: auto; }
   .index-detail { grid-template-columns: 1fr; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
 }
-.route-dialog[data-index-work] .index-content { overflow: hidden; }
-.route-dialog[data-index-work] .index-content::before { display: none; }
-.route-dialog[data-index-work] .route-dialog-head { left: 0; width: 100%; transform: none; }
+.index-page[data-index-work] .index-content { overflow: hidden; }
+.index-page[data-index-work] .index-content::before { display: none; }
+.index-page[data-index-work] .route-dialog-head { left: 0; width: 100%; transform: none; }
 @media (min-width: 701px) and (hover: hover) and (pointer: fine) {
-  .route-dialog[data-index-work] { cursor: url("../design/assets/route-close.svg") 6 6, crosshair; }
   .index-viewer-info { padding-right: 0; }
-  .route-dialog[data-index-work] :is(button, a, .index-related) { cursor: pointer; }
-  .route-dialog[data-index-work] textarea { cursor: auto; }
-  body:not([data-layout="mobile"]) .route-dialog[data-index-work] .route-dialog-close:not(:focus-visible) { opacity: 0; pointer-events: none; }
+  .index-page[data-index-work] :is(button, a, .index-related) { cursor: pointer; }
+  .index-page[data-index-work] textarea { cursor: auto; }
 }
