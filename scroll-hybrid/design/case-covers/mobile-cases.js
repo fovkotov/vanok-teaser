@@ -65,7 +65,7 @@ export const MOBILE_CASES = `
   </div></div>
 </div></div></div></div></section>
 <section class="case mobile-case" data-case="glukoza" aria-label="glukoza"><div class="step-rig"><div class="step-tread" aria-hidden="true"></div><div class="step-riser"><div class="case-cover"><div class="case-cover-plane" data-node-id="911:1770">
-  <div class="mobile-case-background"><div data-node-id="911:1771" style="position:absolute;height:666px;right:0;top:0;width:375px"><img alt="" decoding="async" draggable="false" data-src="design/case-covers/mobile/glukoza/e86a6.webp" style="position:absolute;inset:0;object-fit:cover;width:100%;height:100%"></div></div>
+  <div class="mobile-case-background"><div data-node-id="911:1771" style="position:absolute;height:666px;right:0;top:0;width:375px"><img alt="" decoding="async" draggable="false" data-src="design/case-covers/mobile/glukoza/e86a6.webp?v=figma-1064-4051" style="position:absolute;inset:0;object-fit:cover;width:100%;height:100%"></div></div>
   <p class="case-cover-caption mobile-case-caption" data-node-id="911:1772" style="top:326px">Logo, Font, Lettering, Covers, Vinyl &amp; Artbook for Glukoza’s album HARMONY</p>
   <div class="mobile-thumb-scroll"><div class="mobile-thumb-row">
     <button type="button" class="mobile-thumb" data-work-kind="Logo" data-node-id="948:916" data-preview-inset data-preview-fit aria-label="Glukoza · Logo" data-preview="design/case-covers/current/glukoza/3a6c7.svg" style="width:64.000px;height:27.626px"><img alt="" decoding="async" draggable="false" data-src="design/case-covers/current/glukoza/3a6c7.svg" style="position:absolute;inset:0;max-width:none;object-fit:contain;pointer-events:none;width:100%;height:100%;display:block"></button>
