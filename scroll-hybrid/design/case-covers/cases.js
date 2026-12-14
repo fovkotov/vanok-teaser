@@ -94,7 +94,7 @@ export const CASE_COVERS = [
       <div class="case-cover-background">
         <div data-node-id="948:830" data-name="Cover" style="position:absolute;height:800px;left:0;top:0;width:1440px">
           <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none">
-            <video muted loop playsinline preload="none" poster="design/case-covers/current/kaik/kaik-background.webp" data-src="design/case-covers/current/kaik/background.mp4" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none"></video>
+            <video muted loop playsinline preload="none" poster="design/case-covers/current/kaik/freestyle-poster.webp" data-src="design/case-covers/current/kaik/freestyle.mp4" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none"></video>
             <div style="position:absolute;inset:0;object-fit:cover"></div>
           </div>
         </div>

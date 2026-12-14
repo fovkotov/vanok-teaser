@@ -27,7 +27,7 @@ export const MOBILE_CASES = `
   </div></div>
 </div></div></div></div></section>
 <section class="case mobile-case" data-case="kaik" aria-label="kaik"><div class="step-rig"><div class="step-tread" aria-hidden="true"></div><div class="step-riser"><div class="case-cover"><div class="case-cover-plane" data-node-id="911:1715">
-  <div class="mobile-case-background"><video muted loop playsinline preload="none" poster="design/case-covers/current/kaik/kaik-background.webp" data-src="design/case-covers/current/kaik/background.mp4" class="mobile-cover-video"></video></div>
+  <div class="mobile-case-background"><video muted loop playsinline preload="none" poster="design/case-covers/current/kaik/freestyle-poster.webp" data-src="design/case-covers/mobile/kaik/freestyle.mp4" class="mobile-cover-video"></video></div>
   <p class="case-cover-caption mobile-case-caption" data-node-id="911:1717" style="top:326px">Creative Direction, Art Direction, Design, Education for Kaik</p>
   <div class="mobile-thumb-scroll"><div class="mobile-thumb-row">
     <button type="button" class="mobile-thumb" data-work-kind="Art-Direction" data-node-id="965:1656" data-preview-fit aria-label="Kaik · Art-Direction" data-preview="design/case-covers/current/kaik/art-direction.webp" data-preview-video="design/case-covers/preview-assets/kaik/art-direction.mp4" style="left:24px;width:64px;height:64px" data-preview-crop="24 86 327 327"><img alt="" decoding="async" draggable="false" data-src="design/case-covers/mobile/thumbs/kaik/art-direction.webp" style="position:absolute;inset:0;max-width:none;object-fit:cover;pointer-events:none;width:100%;height:100%;display:block"></button>
