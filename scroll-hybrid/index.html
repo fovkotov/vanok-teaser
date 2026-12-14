@@ -2824,7 +2824,8 @@ function mountFlatScroll(root, mobile) {
       art.alt = '';
       art.decoding = 'async';
       art.draggable = false;
-      art.dataset.src = `design/case-covers/scroll/${slug}.webp${isBeachRockHotel ? '?v=user-export' : ''}`;
+      const coverName = isBeachRockHotel && mobile ? 'beach-rock-hotel-mobile' : slug;
+      art.dataset.src = `design/case-covers/scroll/${coverName}.webp${isBeachRockHotel ? '?v=figma-1034-3605' : ''}`;
       background.append(art);
       originalArt.remove();
     } else {
