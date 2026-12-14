@@ -1620,7 +1620,8 @@
   .mobile-case[data-case="ooes"] .mobile-preview-media img[src$="/789d5-white.svg"] { object-fit: contain; }
   .case-hover-group { position: absolute; left: 50%; top: 44.5%; width: 1440px; height: 800px; transform-origin: top left; transform: scale(5.45) translate(-483.43px, -727px); }
   .case-cover [data-preview-group] { pointer-events: auto; }
-  .chrome.hybrid-header :is(a.index-link, a.soon, a.ig-link) { text-decoration: none; }
+  .chrome.hybrid-header :is(a.intro-name, a.index-link, a.soon, a.ig-link) { text-decoration: none; }
+  .hybrid-header .intro-name { color: inherit; pointer-events: auto; }
   .email-copy { position: relative; }
   .email-copy-action {
     position: absolute;
@@ -1637,10 +1638,11 @@
     .email-copy:hover .email-copy-action { visibility: visible; }
   }
   @keyframes intro-link-blink {
-    50% { opacity: 0; }
+    0% { opacity: 0; }
+    50% { opacity: 1; }
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .hybrid-header :is(.index-link, .soon):hover,
+    .hybrid-header :is(.intro-name, .index-link, .soon):hover,
     .email-copy:hover:not([data-copied]) .email-copy-action {
       animation: intro-link-blink 1s step-end infinite;
     }
@@ -2028,7 +2030,7 @@
     --flat-thumb-unit: calc(100cqw / 1440);
     --flat-thumb-axis-width: 80;
     position: absolute;
-    inset: 12px calc(clamp(8px, 2vw, 28px) + 16px) 12px auto;
+    inset: 12px clamp(8px, 2vw, 28px) 12px auto;
     width: calc(var(--flat-thumb-axis-width) * var(--flat-thumb-unit));
     z-index: 3;
     display: flex;
@@ -2080,7 +2082,7 @@
   .flat-cases .case-cover[data-preview-open] .flat-caption { visibility: hidden; }
   .flat-signoff { overflow: hidden; }
 </style>
-<link rel="stylesheet" href="scroll-hybrid.css?v=right-thumbs">
+<link rel="stylesheet" href="scroll-hybrid.css?v=rail-offset">
 </head>
 <body data-route="board">
 <div class="portfolio-loader" id="portfolio-loader" hidden>
@@ -2155,7 +2157,7 @@
 </div>
 <header class="chrome hybrid-header">
   <a class="index-link" href="#/index">Index</a>
-  <p class="intro-name">Vanök Regular</p>
+  <a class="intro-name" href="/">Vanök Regular</a>
   <p class="bio">Art Director and Graphic Designer based in Belgrade</p>
   <a class="ig-link email-copy" href="mailto:vanokregular@gmail.com" aria-label="Copy email address"><span class="email-copy-address">vanokregular@gmail.com</span><span class="email-copy-action" aria-live="polite">Copy Email</span></a>
   <button type="button" class="catalog-entry">Custom signature</button>
@@ -2194,8 +2196,8 @@
 </script>
 
 <script type="module">
-import { CASE_COVERS } from './design/case-covers/cases.js?v=freestyle';
-import { MOBILE_CASES } from './design/case-covers/mobile-cases.js?v=freestyle';
+import { CASE_COVERS } from './design/case-covers/cases.js?v=freestyle-grain';
+import { MOBILE_CASES } from './design/case-covers/mobile-cases.js?v=freestyle-grain';
 import { preparePreviewVideos } from './design/case-covers/video-preview.js?v=cold-start';
 import { loadPortfolioMedia } from './design/case-covers/preload.js?v=mobile-intro';
 
@@ -2823,7 +2825,7 @@ async function prepareMobileApple() {
 
 function startHeaderApple() {
   if (headerAppleLoading) return headerAppleLoading;
-  const appleModule = new URL('design/assets/header-apple.js?v=intro-placement', document.baseURI);
+  const appleModule = new URL('design/assets/header-apple.js?v=desktop-entry', document.baseURI);
   headerAppleLoading = import(appleModule.href).then(({ mountHeaderApple }) => new Promise(resolve => {
     const scrollDistance = () => Math.max(0, Math.min(scrollY, appleStage.clientHeight * 1.6));
     mountHeaderApple(() => mobileLayout.matches ? 0 : scrollDistance() / Math.max(1, appleStage.clientHeight), {
@@ -2958,14 +2960,14 @@ function mountFlatScroll(root, mobile) {
   let headerBounce;
   let mobileWidth;
   let themeOffset = 0;
-  function updateThemeToggle(coverTop, releaseLine, bounds) {
+  function updateThemeToggle(coverTop, releaseLine, bounds, overCover = false) {
     const restBottom = bounds.bottom - themeOffset;
     const offset = Math.max(-restBottom, Math.min(0, coverTop - releaseLine));
     if (offset !== themeOffset) {
       themeOffset = offset;
       themeToggle.style.setProperty('--theme-scroll-y', `${offset}px`);
     }
-    themeToggle.toggleAttribute('data-over-cover', coverTop < releaseLine);
+    themeToggle.toggleAttribute('data-over-cover', overCover);
     themeToggle.toggleAttribute('data-out-of-view', restBottom + offset <= 0);
   }
 
@@ -2975,7 +2977,8 @@ function mountFlatScroll(root, mobile) {
     const coversScreen = top <= 0 && bottom >= height;
     const visible = bottom > 0 && top < height;
     const themeBounds = themeToggle.getBoundingClientRect();
-    updateThemeToggle(top, themeBounds.bottom - themeOffset, themeBounds);
+    const themeLine = themeBounds.bottom - themeOffset;
+    updateThemeToggle(top, themeLine, themeBounds, top < themeLine);
     const overlaps = headerItems.map(item => {
       if (!visible || coversScreen) return coversScreen;
       const bounds = item.getBoundingClientRect();
@@ -3016,14 +3019,7 @@ function mountFlatScroll(root, mobile) {
       return coverBounds.some(cover => centerX >= cover.left && centerX < cover.right &&
         bounds.bottom + shift > cover.top && bounds.top + shift < cover.bottom);
     });
-    const firstCover = coverBounds[0];
-    if (firstCover) {
-      const releaseLine = Math.max(0, ...itemBounds.filter(({left, right}) => {
-        const x = (left + right) / 2;
-        return x >= firstCover.left && x < firstCover.right;
-      }).map(bounds => bounds.bottom - headerBounds.top));
-      updateThemeToggle(firstCover.top, releaseLine, themeToggle.getBoundingClientRect());
-    }
+    updateThemeToggle(listTop, restTop + headerBounds.height, themeToggle.getBoundingClientRect());
     const offsets = rails.map((rail, index) => {
       if (reducedMotion.matches) return 0;
       const {top, height} = coverBounds[index];

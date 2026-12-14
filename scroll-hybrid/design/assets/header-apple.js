@@ -290,12 +290,24 @@ export function mountHeaderApple(getIntroScrollProgress, {
     const { x, y } = restingPosition();
     const h = viewHeight();
     const clearance = Math.max(appleScreenRadius(), appleRollMargin()) + 48;
-    entryPath = new THREE.CubicBezierCurve(
-      new THREE.Vector2(innerWidth * .34 - x, h + clearance - y),
-      new THREE.Vector2(innerWidth * .94 - x, h * .94 - y),
-      new THREE.Vector2(innerWidth * .7 - x, (h - y) * .38),
-      new THREE.Vector2(),
-    );
+    if (isMobile()) {
+      entryPath = new THREE.CubicBezierCurve(
+        new THREE.Vector2(innerWidth * .34 - x, h + clearance - y),
+        new THREE.Vector2(innerWidth * .94 - x, h * .94 - y),
+        new THREE.Vector2(innerWidth * .7 - x, (h - y) * .38),
+        new THREE.Vector2(),
+      );
+    } else {
+      const run = Math.min(innerWidth * .42, h * .52);
+      const rise = h + clearance - y;
+      // Approach from one side and finish tangent to the resting line.
+      entryPath = new THREE.CubicBezierCurve(
+        new THREE.Vector2(-run, rise),
+        new THREE.Vector2(-run * .78, rise * .42),
+        new THREE.Vector2(-run * .24, 0),
+        new THREE.Vector2(),
+      );
+    }
     appleEnter.start = performance.now();
   }
   function appleEnterRot() {
