@@ -1,98 +1,152 @@
+import { boardPin } from './index-darts.mjs?v=tracked-board';
+
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const dartShape = 'M0 0 -12 -3 -10 -1 -26 -1 -32 -5 -29 0 -32 5 -26 1 -10 1 -12 3Z';
-const textTargets = '.index-filters a, .index-list-nav a, .index-bio, .index-back, .index-scale span, .index-grid a > span:not(.index-image)';
-const textHitRadius = 5;
-const maskSize = 2 * textHitRadius + 1;
-const maskCenter = textHitRadius + .5;
+const textTargets = '.index-filters a, .index-list-nav a, .index-bio, .index-back, .index-scale span, .index-viewer-info :is(dt,dd,p,h2), .index-grid a > span:not(.index-image)';
 
-function contains(rect, point, margin = 0) {
-  return point.x >= rect.left - margin && point.x < rect.right + margin &&
-    point.y >= rect.top - margin && point.y < rect.bottom + margin;
+function contains(rect, point) {
+  return point.x >= rect.left && point.x < rect.right && point.y >= rect.top && point.y < rect.bottom;
 }
 
-function textLine(node, point) {
-  const range = document.createRange();
-  range.selectNodeContents(node);
-  const rects = [...range.getClientRects()];
-  const line = rects.find(rect => contains(rect, point)) ?? rects.find(rect => contains(rect, point, textHitRadius));
-  if (!line) return null;
-  if (rects.length === 1) return range;
-
-  // Find the wrapped line at the point without treating a line's box as ink.
-  let start = -1;
-  let end = -1;
-  for (let i = 0; i < node.length; i++) {
-    range.setStart(node, i);
-    range.setEnd(node, i + 1);
-    if (Math.abs(range.getBoundingClientRect().top - line.top) > .5) continue;
-    if (start < 0) start = i;
-    end = i + 1;
-  }
-  if (start < 0) return null;
-  range.setStart(node, start);
-  range.setEnd(node, end);
-  return range;
-}
-
-function findTextHit(page, point, pixel) {
-  let closest;
-  let nearestDistance = textHitRadius ** 2 + 1;
-  for (const element of page.querySelectorAll(textTargets)) {
-    if (!contains(element.getBoundingClientRect(), point, textHitRadius)) continue;
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+// Rasterize each rendered line once. Keep the Range so a pin follows its text.
+const inkCache = new WeakMap();
+function textSurfaces(page) {
+  const surfaces = [];
+  for (const anchor of page.querySelectorAll(textTargets)) {
+    if (!anchor.getClientRects().length) continue;
+    const clip = anchor.closest('.index-viewer-info')?.getBoundingClientRect();
+    const walker = document.createTreeWalker(anchor, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (!node.textContent.trim()) continue;
+      if (!node.data.trim()) continue;
       const style = getComputedStyle(node.parentElement);
       if (style.visibility !== 'visible') continue;
-      const line = textLine(node, point);
-      if (!line) continue;
-      const rect = line.getBoundingClientRect();
-      const text = line.toString();
-      pixel.clearRect(0, 0, maskSize, maskSize);
-      pixel.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      const metrics = pixel.measureText(text);
-      const ascent = metrics.fontBoundingBoxAscent ?? parseFloat(style.fontSize) * .85;
-      const descent = metrics.fontBoundingBoxDescent ?? parseFloat(style.fontSize) * .2;
-      const baseline = (rect.height + ascent - descent) / 2;
-      pixel.fillText(text, rect.left - point.x + maskCenter, rect.top - point.y + baseline + maskCenter);
-      const {data} = pixel.getImageData(0, 0, maskSize, maskSize);
-      for (let y = 0; y < maskSize; y++) {
-        for (let x = 0; x < maskSize; x++) {
-          if (data[(y * maskSize + x) * 4 + 3] < 100) continue;
-          const dx = x - textHitRadius;
-          const dy = y - textHitRadius;
-          const distance = dx * dx + dy * dy;
-          if (distance > textHitRadius ** 2 || distance >= nearestDistance) continue;
-          nearestDistance = distance;
-          closest = {anchor: element, bounds: () => line.getBoundingClientRect(),
-            position: {x: point.x + dx, y: point.y + dy}};
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const lines = [...range.getClientRects()];
+      for (const rect of lines) {
+        if (!rect.width || !rect.height) continue;
+        const line = range.cloneRange();
+        if (lines.length > 1) {
+          let start = -1, end;
+          for (let i = 0; i < node.length; i++) {
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            if (Math.abs(range.getBoundingClientRect().top - rect.top) > .5) continue;
+            if (start < 0) start = i;
+            end = i + 1;
+          }
+          if (start < 0) continue;
+          line.setStart(node, start);
+          line.setEnd(node, end);
         }
+        const text = line.toString().trim();
+        const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const key = [font, text, rect.width, rect.height, style.letterSpacing].join('|');
+        let ink = inkCache.get(node)?.get(key);
+        if (!ink) {
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.ceil(rect.width * 2);
+          canvas.height = Math.ceil(rect.height * 2);
+          const ctx = canvas.getContext('2d');
+          ctx.scale(2, 2);
+          ctx.font = font;
+          ctx.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
+          const m = ctx.measureText(text);
+          const baseline = (rect.height + (m.fontBoundingBoxAscent ?? parseFloat(style.fontSize)*.85)
+            - (m.fontBoundingBoxDescent ?? parseFloat(style.fontSize)*.2)) / 2;
+          ctx.fillText(text, 0, baseline);
+          ink = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          if (!inkCache.has(node) || inkCache.get(node).size > 32) inkCache.set(node, new Map());
+          inkCache.get(node).set(key, ink);
+        }
+        surfaces.push({anchor, rect, bounds: () => line.getBoundingClientRect(), test(p) {
+          if (clip && !contains(clip, p)) return false;
+          const x = Math.floor((p.x - rect.left)*2), y = Math.floor((p.y - rect.top)*2);
+          return ink.data[4*(y*ink.width+x)+3] >= 100;
+        }});
       }
     }
   }
-  return closest;
+  return surfaces;
 }
 
-function mediaHit(media, point, pixel) {
-  const rect = media.getBoundingClientRect();
-  const width = media.naturalWidth || media.videoWidth || (media instanceof HTMLCanvasElement ? media.width : 0);
-  const height = media.naturalHeight || media.videoHeight || (media instanceof HTMLCanvasElement ? media.height : 0);
-  if (!width || !height) return Boolean(media.poster) && contains(rect, point);
-  const scale = Math.min(rect.width / width, rect.height / height);
-  const left = rect.left + (rect.width - width * scale) / 2;
-  const top = rect.top + (rect.height - height * scale) / 2;
-  if (point.x < left || point.x >= left + width * scale ||
-      point.y < top || point.y >= top + height * scale) return false;
-  if (media instanceof HTMLVideoElement && media.readyState < 2) return Boolean(media.poster);
-  pixel.clearRect(0, 0, 3, 3);
-  pixel.drawImage(media, left - point.x + 1.5, top - point.y + 1.5, width * scale, height * scale);
-  try {
-    return pixel.getImageData(1, 1, 1, 1).data[3] > 100;
-  } catch {
-    // A cross-origin image can still be hit within its visible bounds.
-    pixel.canvas.width = maskSize;
-    return true;
+function firstContact(page, flight) {
+  const surfaces = textSurfaces(page);
+  // A small pull moves the endpoint by 12px per mouse pixel. Snap only
+  // to actual ink, never to the whitespace of a link's bounding box.
+  const end = flight.point(flight.end);
+  let snap, best = 6 ** 2;
+  for (const surface of surfaces) {
+    const {rect} = surface;
+    if (end.x < rect.left-6 || end.x > rect.right+6 || end.y < rect.top-6 || end.y > rect.bottom+6) continue;
+    for (let dy = -6; dy <= 6; dy += .5) {
+      for (let dx = -6; dx <= 6; dx += .5) {
+        const d = dx*dx + dy*dy;
+        if (d >= best) continue;
+        const p = {x:end.x+dx, y:end.y+dy};
+        if (!contains(rect,p) || !surface.test(p)) continue;
+        snap = {surface, dx, dy};
+        best = d;
+      }
+    }
   }
+  if (snap && flight.end) {
+    const {point, end:tMax} = flight;
+    flight = {...flight, point(t) {
+      const p = point(t);
+      return {x:p.x + snap.dx*t/tMax, y:p.y + snap.dy*t/tMax};
+    }};
+  }
+  // The fixed header is in front of both the scrolling gallery and the board.
+  const headerShot = snap?.surface.anchor.closest('.index-list-nav, .index-back');
+  const board = page.querySelector('.index-darts-board');
+  const matrix = board.getScreenCTM();
+  if (!headerShot && matrix && matrix.a) {
+    const inverse = matrix.inverse();
+    const bull = board.querySelector('circle');
+    const local = p => new DOMPoint(p.x, p.y).matrixTransform(inverse);
+    const center = p => Math.hypot(p.x-bull.cx.baseVal.value, p.y-bull.cy.baseVal.value) <= bull.r.baseVal.value;
+    // Keep a deliberate shot at the center reachable through the outer rings.
+    const aimed = center(local(flight.point(flight.end)));
+    const paths = [...board.querySelectorAll('path')];
+    const rect = board.getBoundingClientRect();
+    surfaces.push({anchor: board, rect, test(p) {
+      const q = local(p);
+      if (center(q)) return {bullseye:true, anchor:bull};
+      if (aimed) return false;
+      const path = paths.find(path => path.isPointInFill(q));
+      return path && {anchor:path, local:q};
+    }});
+  }
+  const media = headerShot ? [] : page.querySelectorAll('.index-grid-row > a, .index-viewer-media, .index-related a, .index-file-thumbnails button, .index-theme, .index-category-preview :is(img,video), .index-darts-fallback');
+  for (const anchor of media) {
+    const rect = anchor.getBoundingClientRect();
+    if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight) continue;
+    const clip = anchor.closest('.index-viewer-info')?.getBoundingClientRect();
+    surfaces.push({anchor, rect, test:p => !clip || contains(clip,p)});
+  }
+  // Sweep the tip at subpixel intervals even when rendering skips frames.
+  // An unimpeded miss keeps going until the tip exits the viewport.
+  let limit = flight.end;
+  if (!snap && limit === 1) {
+    while (limit < 32) {
+      const p = flight.point(limit);
+      if (p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight) break;
+      limit += 1 / 32;
+    }
+  }
+  const steps = Math.ceil(flight.distance * limit * 3);
+  for (let i = 0; i <= steps; i++) {
+    const t = limit * i / steps;
+    const point = flight.point(t);
+    if (point.x < 0 || point.y < 0 || point.x > innerWidth || point.y > innerHeight) return {...flight, end:t};
+    for (const surface of surfaces) {
+      if (!contains(surface.rect, point)) continue;
+      const hit = surface.test(point);
+      if (hit) return {...flight, end:t, hit:{...surface, ...hit}};
+    }
+  }
+  return snap ? {...flight, hit:snap.surface} : {...flight, end:limit};
 }
 
 function path(parent, className) {
@@ -148,9 +202,6 @@ export function mountDartThrow(page, button) {
   button.after(status);
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const mask = document.createElement('canvas');
-  mask.width = mask.height = maskSize;
-  const pixel = mask.getContext('2d', {willReadFrequently: true});
   const pins = [];
   let drag;
   let flightFrame;
@@ -176,6 +227,7 @@ export function mountDartThrow(page, button) {
       clearGuide();
       return;
     }
+    flight = firstContact(page, flight);
     const start = flight.point(0);
     const middle = flight.point(flight.end / 2);
     const end = flight.point(flight.end);
@@ -188,43 +240,29 @@ export function mountDartThrow(page, button) {
 
   function updatePins() {
     pinFrame = undefined;
-    for (const {shape, angle, anchor, bounds, x, y} of pins) {
-      if (!anchor.isConnected) {
+    for (const {shape, angle, anchor, bounds, track, x, y} of pins) {
+      if (!anchor.isConnected || !anchor.getClientRects().length) {
         shape.style.display = 'none';
         continue;
       }
       const rect = bounds();
-      const position = {x: rect.x + x * rect.width, y: rect.y + y * rect.height};
+      const position = track?.() ?? {x: rect.x + x * rect.width, y: rect.y + y * rect.height};
       const clipped = anchor.closest('.index-content')?.getBoundingClientRect();
       shape.style.display = clipped && (position.y < clipped.top || position.y > clipped.bottom) ? 'none' : '';
       place(shape, position, angle);
     }
   }
 
-  function land(point, angle) {
-    const target = document.elementFromPoint(point.x, point.y);
-    const dartboard = target?.closest('.index-darts');
-    const bull = dartboard?.querySelector('.index-darts-bull');
-    const hit = bull?.getBoundingClientRect();
-    const bullseye = hit && Math.hypot(point.x - hit.x - hit.width / 2, point.y - hit.y - hit.height / 2) <= hit.width / 2;
-    let targetHit;
-    if (bullseye || (dartboard && target.closest('.index-darts-board path, .index-darts-fallback'))) {
-      targetHit = {anchor: dartboard};
-    } else if (pixel) {
-      targetHit = findTextHit(page, point, pixel);
-      const media = target?.closest('.index-grid :is(img, video, canvas), .index-category-preview :is(img, video), .index-theme img');
-      if (!targetHit && media && mediaHit(media, point, pixel)) {
-        targetHit = {anchor: media.closest('.index-grid a, .index-theme') || media};
-      }
-    }
+  function land(position, angle, targetHit) {
     if (!targetHit) return;
-    const {anchor, bounds = () => anchor.getBoundingClientRect(), position = point} = targetHit;
+    const {anchor, bounds = () => anchor.getBoundingClientRect(), bullseye} = targetHit;
     const rect = bounds();
     const shape = path(layer, 'index-dart-pin');
     shape.setAttribute('d', dartShape);
     shape.toggleAttribute('data-bullseye', Boolean(bullseye));
     status.textContent = bullseye ? 'Bullseye!' : '';
-    pins.push({shape, anchor, bounds, angle,
+    const track = targetHit.local && boardPin(anchor, targetHit.local);
+    pins.push({shape, anchor, bounds, angle, track,
       x: (position.x - rect.x) / rect.width, y: (position.y - rect.y) / rect.height});
     if (pins.length > 24) pins.shift().shape.remove();
     updatePins();
@@ -233,12 +271,13 @@ export function mountDartThrow(page, button) {
   function throwDart(flight) {
     clearGuide();
     if (flight.distance < 36) return;
+    flight = firstContact(page, flight);
     cancelAnimationFrame(flightFrame);
     projectile.style.display = '';
     const started = performance.now();
     const duration = reducedMotion.matches ? 0 : Math.max(130, Math.min(750, flight.distance * flight.end * .52));
     function paint(now) {
-      const progress = duration ? Math.min((now - started) / duration, 1) : 1;
+      const progress = duration ? Math.max(0, Math.min((now - started) / duration, 1)) : 1;
       const t = progress * flight.end;
       const point = flight.point(t);
       const angle = flight.angle(t);
@@ -248,7 +287,7 @@ export function mountDartThrow(page, button) {
       } else {
         projectile.style.display = 'none';
         flightFrame = undefined;
-        land(point, angle);
+        land(point, angle, flight.hit);
       }
     }
     flightFrame = requestAnimationFrame(paint);
@@ -259,7 +298,7 @@ export function mountDartThrow(page, button) {
   }
 
   button.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || drag) return;
+    if (event.button !== 0 || drag || flightFrame) return;
     event.preventDefault();
     keyboardPull = undefined;
     drag = {id: event.pointerId, origin: center(button), x: event.clientX, y: event.clientY};
@@ -300,6 +339,9 @@ export function mountDartThrow(page, button) {
   function queuePins() {
     if (pins.length) pinFrame ??= requestAnimationFrame(updatePins);
   }
+  page.querySelector('.index-darts').addEventListener('boardrotate', () => {
+    if (pins.some(pin => pin.track || pin.shape.hasAttribute('data-bullseye'))) updatePins();
+  });
   page.addEventListener('scroll', queuePins, {capture: true, passive: true});
   addEventListener('resize', queuePins);
 

@@ -1,3 +1,28 @@
+const projections = new WeakMap();
+
+// Bind a hit to the nearest sampled point of the projected SVG contour.
+export function boardPin(path, local) {
+  const projection = projections.get(path);
+  if (!projection) return;
+  let nearest, distance = Infinity;
+  for (const contour of projection.contours) {
+    for (const point of contour) {
+      const [x,y] = projection.project(point);
+      const d = (x-local.x)**2 + (y-local.y)**2;
+      if (d < distance) {
+        nearest = point;
+        distance = d;
+      }
+    }
+  }
+  if (!nearest) return;
+  const [x0,y0] = projection.project(nearest);
+  return () => {
+    const [x,y] = projections.get(path).project(nearest);
+    return new DOMPoint(x+local.x-x0,y+local.y-y0).matrixTransform(path.getScreenCTM());
+  };
+}
+
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const degrees = Math.PI / 180;
 
@@ -104,6 +129,7 @@ export async function mountDarts(host, scroller) {
     lastTilt = tiltOffset;
     const project = projector(longitude, tiltOffset);
     for (const {path, contours} of paths) {
+      projections.set(path, {contours, project});
       const shape = contours.map(contour => 'M' + contour.map(point => {
         const [x, y] = project(point);
         return `${x.toFixed(1)},${y.toFixed(1)}`;
@@ -113,6 +139,7 @@ export async function mountDarts(host, scroller) {
     const [x, y] = project(center);
     bull.setAttribute('cx', x);
     bull.setAttribute('cy', y);
+    host.dispatchEvent(new Event('boardrotate'));
   }
   function queuePaint() {
     frame ??= requestAnimationFrame(paint);

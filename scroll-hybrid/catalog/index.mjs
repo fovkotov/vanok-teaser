@@ -1,8 +1,8 @@
 import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=trash';
 import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs';
-import { mountDarts } from './index-darts.mjs?v=precise-darts';
-import { mountDartThrow } from './index-dart-throw.mjs?v=filter-aim';
+import { mountDarts } from './index-darts.mjs?v=tracked-board';
+import { mountDartThrow } from './index-dart-throw.mjs?v=swept-tip';
 import { mountIndexZoom } from './index-zoom.mjs';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
