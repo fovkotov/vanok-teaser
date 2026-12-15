@@ -1,4 +1,4 @@
-import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=catalog-layout';
+import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=art-direction';
 import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs';
 import { mountDarts } from './index-darts.mjs?v=tracked-board';
