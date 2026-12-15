@@ -4,126 +4,136 @@ function fit(rect, ratio) {
   return {x: rect.x + (rect.width - width) / 2, y: rect.y + (rect.height - height) / 2, width, height};
 }
 
-function intersects(a, b) {
-  return a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
-}
-
-function asset(container) {
-  const img = container.querySelector('img');
-  if (img) return img.currentSrc || img.src;
-  const clip = container.querySelector('video');
-  if (!clip) return '';
-  if (clip.readyState >= 2 && clip.videoWidth) {
-    const frame = document.createElement('canvas');
-    const scale = Math.min(1, 960 / clip.videoWidth);
-    frame.width = Math.round(clip.videoWidth * scale);
-    frame.height = Math.round(clip.videoHeight * scale);
-    frame.getContext('2d').drawImage(clip, 0, 0, frame.width, frame.height);
-    try { return frame.toDataURL('image/webp', .82); } catch { /* Use the poster for cross-origin video. */ }
-  }
-  return clip.poster;
-}
-
-function copyPicture(parent, src, rect, className = '') {
-  const picture = new Image();
-  picture.alt = '';
-  picture.className = className;
-  Object.assign(picture.style, {
-    left: rect.x + 'px', top: rect.y + 'px',
-    width: rect.width + 'px', height: rect.height + 'px',
-  });
-  picture.src = src;
-  parent.append(picture);
-  return picture;
-}
-
-function scene(root, id, reveal) {
-  const links = [...root.querySelectorAll('.index-grid-row > a')];
-  const selected = links.find(link => link.dataset.workId === id);
-  if (!selected) return null;
-  if (reveal && !intersects(selected.getBoundingClientRect(), root.getBoundingClientRect())) {
-    const tile = selected.getBoundingClientRect();
-    const viewport = root.getBoundingClientRect();
-    root.scrollTop += tile.top - viewport.top - (viewport.height - tile.height) / 2;
-  }
-  const viewport = root.getBoundingClientRect();
-  const tile = selected.getBoundingClientRect();
-  const src = asset(selected);
-  if (!src || !intersects(tile, viewport)) return null;
-  const ratio = parseFloat(selected.style.getPropertyValue('--media-ratio')) || 1;
-  const pictures = [];
-  for (const link of links) {
-    if (link === selected) continue;
-    const rect = link.getBoundingClientRect();
-    if (!intersects(rect, viewport)) continue;
-    // Keep the backdrop lightweight: use existing image and video poster URLs.
-    const picture = link.querySelector('img, video');
-    const source = picture?.tagName === 'VIDEO' ? picture.poster : picture?.currentSrc || picture?.src;
-    if (source) pictures.push({src: source, rect});
-  }
-  return {src, ratio, rect: fit(tile, ratio), pictures, selected};
-}
-
-function transform(from, to) {
-  return `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${to.width / from.width}, ${to.height / from.height})`;
-}
-
 export function mountIndexZoom(page, root) {
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let stop = () => {};
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let active;
+  let animations = [];
+  let resize;
+  function stop() {
+    for (const animation of animations) animation.cancel();
+    animations = [];
+    resize?.disconnect();
+    resize = null;
+  }
+
+  function release() {
+    stop();
+    if (!active) return;
+    const {tile, surface, grid} = active;
+    tile.removeAttribute('data-featured');
+    surface.removeAttribute('data-alternate');
+    for (const key of ['left','top','width','height']) surface.style.removeProperty(key);
+    grid.inert = false;
+    page.removeAttribute('data-live-grid');
+    active = null;
+  }
 
   function capture(previous, next) {
-    stop();
-    if (!previous || Boolean(previous.id) === Boolean(next.id) || reducedMotion.matches) return;
-    if (next.id) {
-      const grid = scene(root, next.id, false);
-      if (grid) return {opening: true, grid};
-    } else {
-      const media = root.querySelector('.index-viewer-media');
-      if (media) return {opening: false, id: previous.id, hero: media.getBoundingClientRect(), src: asset(media)};
+    if (!previous || previous.filter !== next.filter) return release();
+    if (!next.id) {
+      if (!active || active.id !== previous.id) return release();
+      if (animations.length) {
+        resize?.disconnect();
+        return {closing:true, reverse:true};
+      }
+      stop();
+      active.surface.removeAttribute('data-alternate');
+      return {closing:true, hero:active.surface.getBoundingClientRect()};
     }
+    release();
+    const grid = root.querySelector('.index-grid');
+    const tile = grid?.querySelector(`a[data-work-id="${CSS.escape(next.id)}"]`);
+    if (tile?.hasAttribute('data-font-tester')) return;
+    const surface = tile?.querySelector(':scope > :is(video,.index-image)');
+    if (!surface) return;
+    const start = surface.getBoundingClientRect();
+    if (!start.width || !start.height) return;
+    active = {grid, tile, surface, id:next.id};
+    page.setAttribute('data-live-grid', '');
+    grid.inert = true;
+    return {start, opening:!previous.id};
   }
 
-  function play(transition) {
-    if (!transition) return;
-    const {opening} = transition;
-    const grid = opening ? transition.grid : scene(root, transition.id, true);
-    const media = opening && root.querySelector('.index-viewer-media');
-    if (!grid || (opening && !media) || !grid.rect.width || !grid.rect.height) return;
-    const hero = fit(opening ? media.getBoundingClientRect() : transition.hero, grid.ratio);
-    if (!hero.width || !hero.height) return;
+  function play(transition, observe) {
+    if (!transition || !active) return;
+    const {grid, tile, surface} = active;
+    const {closing, opening} = transition;
+    function restore() {
+      release();
+      if (surface.tagName === 'VIDEO') observe(surface);
+    }
+    if (transition.reverse) {
+      const motion = animations[0];
+      motion.onfinish = () => {
+        if (animations.includes(motion)) restore();
+      };
+      for (const animation of animations) animation.reverse();
+      return;
+    }
+    const viewer = root.querySelector('.index-viewer-media');
+    if (closing) {
+      const r = tile.getBoundingClientRect();
+      const bounds = root.getBoundingClientRect();
+      if (r.bottom <= bounds.top || r.top >= bounds.bottom)
+        root.scrollTop += r.top - bounds.top - (bounds.height - r.height) / 2;
+    }
+    const start = closing ? tile.getBoundingClientRect() : transition.start;
+    const hero = closing ? transition.hero : viewer.getBoundingClientRect();
+    const media = surface.querySelector('img') || surface;
+    const ratio = media.naturalWidth / media.naturalHeight || media.videoWidth / media.videoHeight ||
+      parseFloat(tile.style.getPropertyValue('--media-ratio')) || 1;
+    const from = fit(start, ratio);
+    const to = fit(hero, ratio);
+    const scale = to.width / from.width;
+    const others = [];
+    if (!reduced.matches && (opening || closing)) {
+      const viewport = root.getBoundingClientRect();
+      for (const link of grid.querySelectorAll('.index-grid-row > a')) {
+        if (link === tile) continue;
+        const rect = link.getBoundingClientRect();
+        if (rect.bottom > viewport.top && rect.top < viewport.bottom) others.push({link, rect});
+      }
+    }
 
-    const overlay = document.createElement('div');
-    overlay.className = 'index-zoom-overlay';
-    overlay.setAttribute('aria-hidden', 'true');
-    const backdrop = document.createElement('div');
-    backdrop.className = 'index-zoom-backdrop';
-    overlay.append(backdrop);
-    for (const picture of grid.pictures) copyPicture(backdrop, picture.src, picture.rect);
-    const featured = copyPicture(overlay, opening ? grid.src : transition.src || grid.src, grid.rect, 'index-zoom-picture');
-    page.append(overlay);
-    const scaleX = hero.width / grid.rect.width;
-    const scaleY = hero.height / grid.rect.height;
-    const zoom = `translate(${hero.x - grid.rect.x * scaleX}px, ${hero.y - grid.rect.y * scaleY}px) scale(${scaleX}, ${scaleY})`;
-    const duration = opening ? 440 : 390;
-    const timing = {duration, easing: 'cubic-bezier(.22,.75,.22,1)', fill: 'both',
-      direction: opening ? 'normal' : 'reverse'};
-    const animations = [
-      backdrop.animate([{transform:'none',opacity:1}, {transform:zoom,opacity:0}], timing),
-      featured.animate([{transform:'none',opacity:1}, {transform:transform(grid.rect, hero),opacity:1}], timing),
-    ];
-    const liveSurface = opening ? media : root.querySelector('.index-grid');
-    animations.push(liveSurface.animate([{opacity:0}, {opacity:0,offset:.87}, {opacity:1}], {duration,fill:'both'}));
-    if (opening) animations.push(featured.animate([{opacity:1}, {opacity:1,offset:.82}, {opacity:0}], {duration,fill:'both'}));
-
-    const clean = () => {
-      overlay.remove();
-      for (const animation of animations) animation.cancel();
-      if (stop === clean) stop = () => {};
+    // Keep the original media connected and playing. Its fixed box stays in
+    // the viewer until the reverse transform reaches the original grid cell.
+    tile.setAttribute('data-featured', '');
+    function position(rect) {
+      Object.assign(surface.style, {left:rect.x+'px', top:rect.y+'px', width:rect.width+'px', height:rect.height+'px'});
+    }
+    position(hero);
+    if (!closing) {
+      resize = new ResizeObserver(() => position(viewer.getBoundingClientRect()));
+      resize.observe(viewer);
+      if (media.tagName === 'VIDEO') media.play().catch(() => {});
+    }
+    if (reduced.matches || !(opening || closing) || !isFinite(scale) || !scale) {
+      if (closing) restore();
+      return;
+    }
+    const timing = {duration:closing ? 390 : 440, easing:'cubic-bezier(.22,.75,.22,1)',
+      direction:closing ? 'reverse' : 'normal', fill:'both'};
+    const dx = from.x - hero.x - (to.x - hero.x)/scale;
+    const dy = from.y - hero.y - (to.y - hero.y)/scale;
+    const motion = surface.animate([
+      {transform:`translate(${dx}px,${dy}px) scale(${1/scale})`}, {transform:'none'}
+    ], timing);
+    animations.push(motion);
+    // One shared origin scales both the artwork and all inter-cell gaps.
+    for (const {link, rect} of others) {
+      const x = to.x + (rect.x-from.x)*scale - rect.x;
+      const y = to.y + (rect.y-from.y)*scale - rect.y;
+      animations.push(link.animate([{transform:'none',opacity:1},
+        {transform:`translate(${x}px,${y}px) scale(${scale})`,opacity:0}], timing));
+    }
+    motion.onfinish = () => {
+      if (!animations.includes(motion)) return;
+      if (closing) restore();
+      else {
+        for (const animation of animations) animation.cancel();
+        animations = [];
+      }
     };
-    stop = clean;
-    Promise.all(animations.map(animation => animation.finished)).then(clean, clean);
   }
-
-  return {capture, play, cancel: () => stop()};
+  return {capture, play, cancel:release, get surface() { return active?.surface; }};
 }

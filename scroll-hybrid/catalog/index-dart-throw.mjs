@@ -70,9 +70,19 @@ function textSurfaces(page) {
   return surfaces;
 }
 
+function thumbBounds(input) {
+  const box = input.getBoundingClientRect();
+  const diameter = parseFloat(getComputedStyle(input).fontSize) * 1.2;
+  const fraction = (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
+  const vertical = getComputedStyle(input).writingMode === 'vertical-lr';
+  const x = vertical ? (box.width - diameter)/2 : fraction * (box.width - diameter);
+  const y = vertical ? (1 - fraction) * (box.height - diameter) : (box.height - diameter)/2;
+  return new DOMRect(box.x + x, box.y + y, diameter, diameter);
+}
+
 function firstContact(page, flight) {
   const surfaces = textSurfaces(page);
-  // A small pull moves the endpoint by 12px per mouse pixel. Snap only
+  // A small pull can move the endpoint several pixels. Snap only
   // to actual ink, never to the whitespace of a link's bounding box.
   const end = flight.point(flight.end);
   let snap, best = 6 ** 2;
@@ -118,8 +128,24 @@ function firstContact(page, flight) {
       return path && {anchor:path, local:q};
     }});
   }
+  const slider = page.querySelector('.index-scale input');
+  if (slider?.getClientRects().length && !headerShot) {
+    const bounds = () => thumbBounds(slider);
+    const thumb = bounds();
+    const radius = thumb.width / 2;
+    const cx = thumb.x + radius, cy = thumb.y + radius;
+    surfaces.push({anchor:slider, rect:thumb, bounds,
+      test:p => Math.hypot(p.x-cx, p.y-cy) <= radius});
+    const rect = slider.getBoundingClientRect();
+    const vertical = getComputedStyle(slider).writingMode === 'vertical-lr';
+    // A straight throw can follow the track into the thumb.
+    const aimedAtThumb = Math.hypot(end.x-cx, end.y-cy) <= radius;
+    if (!aimedAtThumb) surfaces.push({anchor:slider, rect, test:p =>
+      Math.abs(vertical ? p.x-cx : p.y-cy) <= .55});
+  }
   const media = headerShot ? [] : page.querySelectorAll('.index-grid-row > a, .index-viewer-media, .index-related a, .index-file-thumbnails button, .index-theme, .index-category-preview :is(img,video), .index-darts-fallback');
   for (const anchor of media) {
+    if (page.hasAttribute('data-index-work') && anchor.closest('.index-grid')) continue;
     const rect = anchor.getBoundingClientRect();
     if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight) continue;
     const clip = anchor.closest('.index-viewer-info')?.getBoundingClientRect();
@@ -157,8 +183,10 @@ function path(parent, className) {
 }
 
 function trajectory(origin, pull) {
-  const dx = pull.x * 12;
-  const dy = pull.y * 12;
+  const amount = Math.min(1, Math.hypot(pull.x, pull.y) / 110);
+  const gain = 2.5 + 9.5 * amount * amount * (3 - 2 * amount);
+  const dx = pull.x * gain;
+  const dy = pull.y * gain;
   const distance = Math.hypot(dx, dy);
   const drop = Math.min(115, distance * .17);
   let end = 1;
@@ -223,7 +251,7 @@ export function mountDartThrow(page, button) {
   }
 
   function showGuide(flight) {
-    if (flight.distance < 36) {
+    if (flight.distance < 10) {
       clearGuide();
       return;
     }
@@ -270,7 +298,7 @@ export function mountDartThrow(page, button) {
 
   function throwDart(flight) {
     clearGuide();
-    if (flight.distance < 36) return;
+    if (flight.distance < 10) return;
     flight = firstContact(page, flight);
     cancelAnimationFrame(flightFrame);
     projectile.style.display = '';
@@ -343,6 +371,7 @@ export function mountDartThrow(page, button) {
     if (pins.some(pin => pin.track || pin.shape.hasAttribute('data-bullseye'))) updatePins();
   });
   page.addEventListener('scroll', queuePins, {capture: true, passive: true});
+  page.querySelector('.index-scale input').addEventListener('input', queuePins);
   addEventListener('resize', queuePins);
 
   return () => {

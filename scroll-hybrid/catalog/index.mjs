@@ -2,8 +2,8 @@ import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=tr
 import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs';
 import { mountDarts } from './index-darts.mjs?v=tracked-board';
-import { mountDartThrow } from './index-dart-throw.mjs?v=swept-tip';
-import { mountIndexZoom } from './index-zoom.mjs';
+import { mountDartThrow } from './index-dart-throw.mjs?v=soft-pull';
+import { mountIndexZoom } from './index-zoom.mjs?v=live-grid';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
 const vinylDiscs = new Set([
@@ -128,6 +128,7 @@ export function mountIndex(page) {
         }).concat([...byId.values()]);
       }
       if (current && !current.id) positions.set(current.filter, root.scrollTop);
+      zoom.cancel();
       render();
     } catch (error) {
       console.warn('Could not refresh Index', error);
@@ -188,7 +189,8 @@ export function mountIndex(page) {
   }
   const videoObserver = new IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
-      if (isIntersecting) target.play().catch(() => {});
+      if (target === zoom.surface) continue;
+      if (isIntersecting && !current?.id) target.play().catch(() => {});
       else target.pause();
     }
   }, {root, threshold: 0.1});
@@ -196,7 +198,7 @@ export function mountIndex(page) {
   let stopPosterPrint;
   const posterObserver = new IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
-      if (!isIntersecting) continue;
+      if (!isIntersecting || current?.id) continue;
       posterObserver.unobserve(target);
       if (reducedMotion.matches || Date.now() < nextPosterPrint || Math.random() >= 1 / 5) continue;
       nextPosterPrint = Date.now() + (5 + Math.random() * 3) * 1000;
@@ -296,11 +298,32 @@ export function mountIndex(page) {
     }
   }
 
-  function render(reuseTiles = false) {
+  function render(reuseTiles = false, transition) {
     if (!current || !catalog) return;
     const {id, filter} = current;
+    const previousAside = root.querySelector('.index-viewer-info');
+    const previousCase = previousAside?.dataset.caseId;
+    const asideScroll = previousAside?.scrollTop ?? 0;
+    if (transition) {
+      root.querySelector('.index-detail')?.remove();
+      if (transition.closing) {
+        sidebar.prepend(dartStation);
+        for (const clip of root.querySelectorAll('.index-grid video')) {
+          if (clip === zoom.surface) continue;
+          videoObserver.unobserve(clip);
+          videoObserver.observe(clip);
+        }
+        return;
+      }
+      stopPosterPrint?.();
+      stopPosterPrint = undefined;
+      if (zoom.surface.tagName === 'VIDEO') videoObserver.unobserve(zoom.surface);
+      for (const clip of root.querySelectorAll('video')) {
+        if (clip !== zoom.surface) clip.pause();
+      }
+    }
     const existingGrid = reuseTiles && root.querySelector('.index-grid');
-    if (!existingGrid) {
+    if (!existingGrid && !transition) {
       videoObserver.disconnect();
       posterObserver.disconnect();
       stopPosterPrint?.();
@@ -308,10 +331,7 @@ export function mountIndex(page) {
       for (const clip of root.querySelectorAll('video')) clip.pause();
     }
     const suffix = filter === 'All' ? '' : '?type=' + encodeURIComponent(filter);
-    const previousAside = root.querySelector('.index-viewer-info');
-    const previousCase = previousAside?.dataset.caseId;
-    const asideScroll = previousAside?.scrollTop ?? 0;
-    if (!existingGrid) root.replaceChildren();
+    if (!existingGrid && !transition) root.replaceChildren();
     if (id) {
       const work = catalog.works.find(item => item.id === id);
       if (!work) {
@@ -337,6 +357,15 @@ export function mountIndex(page) {
         media.querySelector('video')?.pause();
         media.replaceChildren();
         const file = work.media[activeFile];
+        if (transition && zoom.surface) {
+          const preview = activeFile === (work.previewIndex || 0);
+          zoom.surface.toggleAttribute('data-alternate', !preview);
+          if (zoom.surface.tagName === 'VIDEO') {
+            if (preview) zoom.surface.play().catch(() => {});
+            else zoom.surface.pause();
+          }
+          if (preview) return;
+        }
         if (!file) {
           element('p', 'Media unavailable.', media);
           return;
@@ -474,6 +503,7 @@ export function mountIndex(page) {
           a.toggleAttribute('data-emphasized', emphasized);
           a.setAttribute('aria-label', item.title || item.primary);
           const file = item.media[item.previewIndex || 0];
+          if (file?.kind === 'font') a.dataset.fontTester = '';
           const source = file?.kind === 'video' ? file.src : file?.preview || file?.src;
           const path = source?.split(/[?#]/, 1)[0];
           a.style.setProperty('--media-ratio', mediaRatios[indexImages.get(path) ?? path] ?? 1);
@@ -488,7 +518,7 @@ export function mountIndex(page) {
       }
       if (!items.length) element('p', 'No works in this category yet.', root);
     }
-    root.scrollTop = id ? 0 : positions.get(filter) || 0;
+    if (!transition) root.scrollTop = id ? 0 : positions.get(filter) || 0;
   }
 
   mobile.addEventListener('change', () => {
@@ -541,8 +571,8 @@ export function mountIndex(page) {
     }
     if (catalog) {
       if (!sameView) {
-        render();
-        zoom.play(transition);
+        render(false, transition);
+        zoom.play(transition, clip => videoObserver.observe(clip));
       }
       refreshCatalog();
       return;
