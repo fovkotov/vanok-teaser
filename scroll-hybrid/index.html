@@ -36,7 +36,7 @@
     const styles = document.createElement('link');
     styles.rel = 'preload';
     styles.as = 'style';
-    styles.href = 'catalog/index.css?v=smooth-grid';
+    styles.href = 'catalog/index.css?v=fixed-mobile-icons';
     document.head.append(styles);
   } else {
     const mobile = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)').matches;
@@ -52,6 +52,7 @@
   }
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="design/assets/mobile-typography.css">
 <meta name="theme-color" content="#0A1AE9" media="(max-width: 700px)">
 <title>Vanök Regular — graphic designer and art director</title>
 <link rel="icon" href="design/stub/favicon.png" type="image/png">
@@ -1721,16 +1722,18 @@
     inset: auto 0 0;
     z-index: 20;
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--mobile-grid-gap);
+    align-items: end;
     min-height: var(--mobile-nav-height);
-    padding: 0 max(var(--mobile-nav-padding), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--mobile-nav-padding), env(safe-area-inset-left));
+    padding: 0 var(--mobile-grid-right) calc(12px + env(safe-area-inset-bottom)) var(--mobile-grid-left);
     color: var(--blue);
-    font: calc(16 * var(--mobile-unit))/normal Arial, sans-serif;
+    font: var(--mobile-text)/normal Arial, sans-serif;
     white-space: nowrap;
     pointer-events: none;
   }
   .mobile-site-nav a { color: inherit; text-decoration: none; pointer-events: auto; }
+  .mobile-site-nav .email-copy { grid-column: 2 / span 2; justify-self: center; }
   .mobile-site-nav a:last-child { justify-self: end; }
   body[data-route="board"] > .mobile-site-nav[data-over-cover] { color: #fff; }
   .route-dialog .stamp-teaser { position: absolute; inset: 0; }
@@ -1775,18 +1778,20 @@
   body[data-layout="mobile"] {
     --mobile-unit: calc(100vw / 375);
     --intro-unit: min(var(--mobile-unit), calc(100svh / 560));
-    --mobile-header-top: calc(env(safe-area-inset-top) + 12 * var(--intro-unit));
-    --mobile-header-text: calc(16 * var(--intro-unit));
-    --mobile-name-left: calc(12.5% - 34.88 * var(--intro-unit));
-    --mobile-name-width: calc(73 * var(--intro-unit));
-    --mobile-bio-left: calc(62.5% - 125.38 * var(--intro-unit));
-    --mobile-bio-width: calc(222 * var(--intro-unit));
-    --mobile-theme-size: max(44px, calc(56 * var(--intro-unit)));
-    --mobile-theme-icon: calc(25.2 * var(--intro-unit));
-    --mobile-nav-padding: calc(16 * var(--mobile-unit));
-    --mobile-nav-height: calc(50 * var(--mobile-unit) + env(safe-area-inset-bottom));
+    --mobile-header-top: calc(env(safe-area-inset-top) + 12px);
+    --mobile-grid-gap: 8px;
+    --mobile-grid-left: max(12px, env(safe-area-inset-left));
+    --mobile-grid-right: max(12px, env(safe-area-inset-right));
+    --mobile-grid-column: calc((100% - var(--mobile-grid-left) - var(--mobile-grid-right) - 3 * var(--mobile-grid-gap)) / 4);
+    --mobile-name-left: var(--mobile-grid-left);
+    --mobile-name-width: min(8ch, var(--mobile-grid-column));
+    --mobile-bio-left: calc(var(--mobile-grid-left) + var(--mobile-grid-column) + var(--mobile-grid-gap));
+    --mobile-bio-width: calc(2 * var(--mobile-grid-column) + var(--mobile-grid-gap));
+    --mobile-theme-size: 56px;
+    --mobile-theme-icon: 25.2px;
+    --mobile-nav-height: calc(44px + env(safe-area-inset-bottom));
   }
-  body[data-route="board"][data-layout="mobile"] { --board-text-size: calc(12 * var(--intro-unit)); }
+  body[data-route="board"][data-layout="mobile"] { --board-text-size: var(--mobile-caption-text); }
   body[data-layout="mobile"] .route-dialog-head {
     top: env(safe-area-inset-top, 0px);
     width: 100%;
@@ -1794,18 +1799,19 @@
     padding: 0;
     justify-content: center;
   }
-  body[data-layout="mobile"] .route-dialog-head h2 { font-size: calc(14 * var(--mobile-unit)); }
+  body[data-layout="mobile"] .route-dialog-head h2 { font-size: var(--mobile-text); }
+  body[data-layout="mobile"] .route-dialog-copy p { font-size: var(--mobile-text); }
   body[data-layout="mobile"] .route-dialog-close {
     position: absolute;
     top: 50%;
     left: calc(34 * var(--mobile-unit));
     translate: -50% -50%;
-    width: max(44px, calc(44 * var(--mobile-unit)));
-    height: max(44px, calc(44 * var(--mobile-unit)));
+    width: 44px;
+    height: 44px;
     margin: 0;
     padding: 0;
   }
-  body[data-layout="mobile"] .route-dialog-close img { width: calc(18 * var(--mobile-unit)); }
+  body[data-layout="mobile"] .route-dialog-close img { width: 18px; }
   body[data-route="board"][data-layout="mobile"] .chrome {
     position: fixed;
     height: 100vh;
@@ -2010,7 +2016,6 @@
   .mobile-case[data-case="euphoria"] { --mobile-thumb-top: calc(var(--mobile-cover-height) - 99px); }
   @media (max-width: 700px) {
     .route-dialog { --route-column: min(327px, calc(100% - 48px)); }
-    .route-dialog-copy p { font-size: 12px; }
     .route-dialog-copy { gap: 8px; }
   }
   .chrome .theme-mark, .lettering-ride .theme-mark { display: none; }
@@ -2155,7 +2160,7 @@
 <script>
   const layoutSheet = document.createElement('link');
   layoutSheet.rel = 'stylesheet';
-  layoutSheet.href = 'scroll-hybrid.css?v=shared-mobile-scale';
+  layoutSheet.href = 'scroll-hybrid.css?v=fixed-mobile-icons';
   document.head.append(layoutSheet);
 </script>
 <style>
@@ -2770,7 +2775,7 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=smooth-grid';
+    indexStyles.href = 'catalog/index.css?v=fixed-mobile-icons';
     document.head.append(indexStyles);
   }
   indexLoading = import(indexEntry.href).then(({ mountIndex }) => {
@@ -2966,7 +2971,7 @@ function mountFlatScroll(root, mobile) {
         </section>`).join('')}
     </main>
     <section class="signoff flat-signoff" aria-label="Leave a stamp">
-      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=mobile-signoff-placement" title="Sign Here" loading="lazy"></iframe>
+      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=fixed-mobile-icons" title="Sign Here" loading="lazy"></iframe>
     </section>`;
   const list = root.querySelector('.flat-cases');
   for (const card of list.querySelectorAll('.case')) {

@@ -93,7 +93,7 @@ body[data-route="board"][data-layout="mobile"] .chrome.hybrid-header {
 body[data-layout="mobile"] .intro-theme-toggle .desktop-theme-icon { display: none; }
 body[data-layout="mobile"] .hybrid-header :is(.intro-name, .bio) {
   top: var(--mobile-header-top);
-  font: var(--mobile-header-text)/normal Arial, sans-serif;
+  font: var(--mobile-text)/normal Arial, sans-serif;
   white-space: normal;
   overflow-wrap: break-word;
 }
@@ -152,7 +152,7 @@ body[data-layout="mobile"]::after { bottom: 0; height: env(safe-area-inset-botto
   position: static;
   translate: none;
   width: fit-content;
-  max-width: calc(100% - 48 * var(--mobile-unit));
+  max-width: calc(100% - var(--mobile-grid-left) - var(--mobile-grid-right));
 }
 
 body[data-route="board"] .chrome.hybrid-header > [data-over-cover] {
@@ -263,8 +263,8 @@ body[data-route="board"] .chrome.hybrid-header > [data-over-cover] {
   content: "";
   position: absolute;
   left: 50%;
-  width: calc(6 * var(--mobile-unit));
-  height: calc(6 * var(--mobile-unit));
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: inherit;
   translate: -50% -50%;
