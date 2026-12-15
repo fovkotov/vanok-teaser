@@ -350,6 +350,11 @@ export function mountIndex(page, initialCatalog) {
     return true;
   }
 
+  function workLabel(work) {
+    const type = work.primary || 'Work';
+    return Number.isInteger(work.seriesPosition) ? `${type}, part ${work.seriesPosition + 1}` : type;
+  }
+
   function visibleInFilter(work, filter) {
     return filter === 'All' || work.types.includes(filter);
   }
@@ -722,8 +727,8 @@ export function mountIndex(page, initialCatalog) {
       aside.className = 'index-viewer-info';
       const project = catalog.cases.find(item => item.id === work.caseId);
       if (project) aside.dataset.caseId = project.id;
-      aside.setAttribute('aria-label', project?.title || work.title?.trim() || 'Work details');
-      const projectName = project?.title?.trim() || work.title?.trim();
+      const projectName = project?.title?.trim();
+      aside.setAttribute('aria-label', projectName || 'Work details');
       const description = project?.indexDescription?.trim();
       if (projectName || description) {
         const intro = element('header', '', aside);
@@ -778,7 +783,7 @@ export function mountIndex(page, initialCatalog) {
             tester.style.fontFamily = family;
           }).catch(() => { tester.disabled = true; tester.value = 'Typeface unavailable.'; });
         } else {
-          const img = image(file.webSrc || file.src, media, work.title);
+          const img = image(file.webSrc || file.src, media, projectName || workLabel(work));
           img.loading = 'eager';
         }
       }
@@ -826,8 +831,8 @@ export function mountIndex(page, initialCatalog) {
           const strip = createRelatedStrip(projectWorks, 'Related works', (nav, item) => {
             const a = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix);
             a.dataset.slideId = a.dataset.workId = item.id;
-            a.setAttribute('aria-label', item.title || item.primary);
-            relatedThumbnail(nav, a, item.media[item.previewIndex || 0], item.title || '—');
+            a.setAttribute('aria-label', workLabel(item));
+            relatedThumbnail(nav, a, item.media[item.previewIndex || 0], item.primary || 'Work');
             return a;
           });
           relatedStrip = {key, ...strip};
@@ -928,7 +933,7 @@ export function mountIndex(page, initialCatalog) {
           const a = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix, line);
           a.dataset.workId = item.id;
           a.toggleAttribute('data-emphasized', emphasized);
-          a.setAttribute('aria-label', item.title || item.primary);
+          a.setAttribute('aria-label', workLabel(item));
           const file = item.media[item.previewIndex || 0];
           if (file?.kind === 'font') a.dataset.fontTester = '';
           const source = file?.kind === 'video' ? file.src : artworkPreview(file);
@@ -938,12 +943,12 @@ export function mountIndex(page, initialCatalog) {
             const clip = video(file, a, false, true);
             videoObserver.observe(clip);
           } else if (source && (file?.preview || file?.kind === 'image')) {
-            const poster = image(source, a, item.title, 480, rowIndex < 2);
+            const poster = image(source, a, '', 480, rowIndex < 2);
             if (item.types.includes('Posters') && !isSvg(source)) {
               poster.dataset.posterArtwork = '';
               posterObserver.observe(poster);
             }
-          } else element('span', item.title || '—', a);
+          } else element('span', item.primary || 'Work', a);
         }
       }
       if (!items.length) element('p', 'No works in this category yet.', root);
