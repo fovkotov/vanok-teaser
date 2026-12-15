@@ -120,11 +120,23 @@ export async function mountDarts(host, scroller) {
   let longitudeOffset = 0;
   let tiltOffset = 0;
   let drag;
+
+  function alignMobileBoard() {
+    if (!host.closest('.index-services-dialog[open]')) return;
+    const frame = host.getBoundingClientRect();
+    const artwork = board.getBoundingClientRect();
+    host.style.setProperty('--dart-board-x', `${frame.left - artwork.left}px`);
+    host.style.setProperty('--dart-board-y', `${frame.bottom - artwork.bottom}px`);
+  }
+
   function paint() {
     frame = undefined;
     const turn = reducedMotion.matches ? 0 : (scroller.scrollTop / (2 * scrollHeight)) % 1;
     const longitude = initialLongitude + turn * 2 * Math.PI + longitudeOffset;
-    if (longitude === lastLongitude && tiltOffset === lastTilt) return;
+    if (longitude === lastLongitude && tiltOffset === lastTilt) {
+      alignMobileBoard();
+      return;
+    }
     lastLongitude = longitude;
     lastTilt = tiltOffset;
     const project = projector(longitude, tiltOffset);
@@ -139,6 +151,7 @@ export async function mountDarts(host, scroller) {
     const [x, y] = project(center);
     bull.setAttribute('cx', x);
     bull.setAttribute('cy', y);
+    alignMobileBoard();
     host.dispatchEvent(new Event('boardrotate'));
   }
   function queuePaint() {

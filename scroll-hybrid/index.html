@@ -15,7 +15,7 @@
 </script>
 <meta name="catalog-api" content="https://vanok-index.fovkotov.workers.dev/">
 <script>
-  const indexEntry = new URL('catalog/index.mjs?v=viewer-slide-motion', document.baseURI);
+  const indexEntry = new URL('catalog/index.mjs?v=services-filter-motion', document.baseURI);
   let initialCatalog;
   if (isIndexPath || /^#\/?index(?:[/?]|$)/.test(location.hash)) {
     const api = document.querySelector('meta[name="catalog-api"]')?.content;
@@ -36,7 +36,7 @@
     const styles = document.createElement('link');
     styles.rel = 'preload';
     styles.as = 'style';
-    styles.href = 'catalog/index.css?v=viewer-slide-motion';
+    styles.href = 'catalog/index.css?v=services-filter-motion';
     document.head.append(styles);
   } else {
     const mobile = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)').matches;
@@ -62,7 +62,7 @@
 <script>
   const themes = document.createElement('link');
   themes.rel = 'stylesheet';
-  themes.href = 'design/assets/portfolio-themes.css?v=teaser-pink';
+  themes.href = 'design/assets/portfolio-themes.css?v=focus-styles';
   document.head.append(themes);
 </script>
 <style>
@@ -2877,7 +2877,7 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=viewer-slide-motion';
+    indexStyles.href = 'catalog/index.css?v=services-filter-motion';
     document.head.append(indexStyles);
   }
   indexLoading = import(indexEntry.href).then(({ mountIndex }) => {
@@ -2902,7 +2902,7 @@ function showRouteStamps(name) {
     const frame = document.createElement('iframe');
     frame.className = 'stamp-teaser';
     frame.title = `${ROUTE_DIALOGS[name][0]} stamps`;
-    frame.src = 'stub.html?embed=stamps&surface=dialog&v=library-scale';
+    frame.src = 'stub.html?embed=stamps&surface=dialog&v=focus-styles';
     frame.tabIndex = -1;
     routeStampFrames.set(name, frame);
     routeDialog.prepend(frame);
@@ -3055,7 +3055,7 @@ function mountFlatScroll(root, mobile) {
         </section>`).join('')}
     </main>
     <section class="signoff flat-signoff" aria-label="Leave a stamp">
-      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=fixed-mobile-icons" title="Sign Here" loading="lazy"></iframe>
+      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=focus-styles" title="Sign Here" loading="lazy"></iframe>
     </section>`;
   const list = root.querySelector('.flat-cases');
   const captionObserver = mobile ? new ResizeObserver(entries => {

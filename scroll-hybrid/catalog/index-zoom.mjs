@@ -13,12 +13,15 @@ export function mountIndexZoom(page, root) {
   let active;
   let animations = [];
   let resize;
+  let viewerScroll;
   let onFinish;
   function stop() {
     for (const animation of animations) animation.cancel();
     animations = [];
     resize?.disconnect();
     resize = null;
+    viewerScroll?.abort();
+    viewerScroll = null;
   }
 
   function release() {
@@ -40,6 +43,7 @@ export function mountIndexZoom(page, root) {
       if (!active || active.id !== previous.id) return release();
       if (animations.length) {
         resize?.disconnect();
+        viewerScroll?.abort();
         return {closing:true, reverse:true};
       }
       stop();
@@ -107,8 +111,14 @@ export function mountIndexZoom(page, root) {
     }
     position(hero);
     if (!closing) {
-      resize = new ResizeObserver(() => position(viewer.getBoundingClientRect()));
+      const syncPosition = () => position(viewer.getBoundingClientRect());
+      resize = new ResizeObserver(syncPosition);
       resize.observe(viewer);
+      viewerScroll = new AbortController();
+      viewer.closest('.index-viewer-content')?.addEventListener('scroll', syncPosition, {
+        passive:true,
+        signal:viewerScroll.signal,
+      });
       if (media.tagName === 'VIDEO') media.play().catch(() => {});
     }
     if (reduced.matches || !(opening || closing) || !isFinite(scale) || !scale) {

@@ -1,9 +1,9 @@
 import { thumbs } from './thumbs.mjs';
 import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=art-direction';
 import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
-import { boardPin, mountDarts } from './index-darts.mjs?v=visible-board';
+import { boardPin, mountDarts } from './index-darts.mjs?v=board-insets';
 import { mountDartThrow } from './index-dart-throw.mjs?v=board-pin';
-import { mountIndexZoom } from './index-zoom.mjs?v=steady-image';
+import { mountIndexZoom } from './index-zoom.mjs?v=scrollable-viewer';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
 const vinylDiscs = new Set([
@@ -82,7 +82,7 @@ export function mountIndex(page, initialCatalog) {
   services.setAttribute('aria-controls', 'index-services');
   services.setAttribute('aria-expanded', 'false');
   element('span', '', services).className = 'index-services-icon';
-  element('span', 'Services', services);
+  const servicesLabel = element('span', 'Services', services);
   const servicesDialog = element('dialog', '', page);
   servicesDialog.id = 'index-services';
   servicesDialog.className = 'index-services-dialog';
@@ -113,7 +113,8 @@ export function mountIndex(page, initialCatalog) {
     filterLink.addEventListener('blur', hidePreview);
     filterLink.addEventListener('click', event => {
       if (servicesDialog.open && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-        dismissServices();
+        event.preventDefault();
+        if (services.getAttribute('aria-expanded') === 'true') selectService(type, filterLink.hash);
       }
     });
     filterLinks.set(type, filterLink);
@@ -124,11 +125,18 @@ export function mountIndex(page, initialCatalog) {
   const labelRange = document.createRange();
   let dotAnimation;
 
+  function setActiveFilter(selected) {
+    for (const [label, filterLink] of filterLinks) {
+      if (label === selected) filterLink.setAttribute('aria-current', 'page');
+      else filterLink.removeAttribute('aria-current');
+    }
+  }
+
   function positionFilterDot(animate = false) {
-    if (mobile.matches) return;
+    if (mobile.matches && !servicesDialog.open) return;
     const active = filters.querySelector('[aria-current="page"]');
     if (!active || filters.hidden) return;
-    const thumbSize = mobile.matches ? 14 : Number.parseFloat(getComputedStyle(scale).fontSize) * 1.2;
+    const thumbSize = mobile.matches ? 24 : Number.parseFloat(getComputedStyle(scale).fontSize) * 1.2;
     filterDot.style.setProperty('--filter-dot-size', thumbSize + 'px');
     labelRange.selectNodeContents(active);
     const label = labelRange.getBoundingClientRect();
@@ -136,7 +144,7 @@ export function mountIndex(page, initialCatalog) {
     const x = label.right - bounds.left + filters.scrollLeft + 'px';
     const y = label.top + label.height / 2 - bounds.top + filters.scrollTop + 'px';
     if (filterDot.style.getPropertyValue('--dot-x') === x &&
-        filterDot.style.getPropertyValue('--dot-y') === y) return;
+        filterDot.style.getPropertyValue('--dot-y') === y) return dotAnimation;
 
     const fly = animate && filterDot.hasAttribute('data-positioned') && !reducedMotion.matches;
     const from = fly ? getComputedStyle(filterDot).transform : null;
@@ -150,12 +158,22 @@ export function mountIndex(page, initialCatalog) {
         {duration:280, easing:'cubic-bezier(.22, 1, .36, 1)'},
       );
     }
+    return fly ? dotAnimation : undefined;
   }
 
   new ResizeObserver(() => positionFilterDot()).observe(filters);
   const positions = new Map();
   const mobile = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)');
-  if (mobile.matches) scale.value = '8';
+  const desktopGridSizes = {Logotypes:15, Letterings:14};
+  const gridSizes = new Map();
+  function gridSizeKey(filter) {
+    if (mobile.matches) return 'mobile';
+    return Object.hasOwn(desktopGridSizes, filter) ? filter : 'desktop';
+  }
+  function restoreGridSize(filter) {
+    const key = gridSizeKey(filter);
+    scale.value = String(gridSizes.get(key) ?? desktopGridSizes[key] ?? (mobile.matches ? 8 : 12));
+  }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const mobileFilterOrder = [
     'All', 'Typefaces', 'Logotypes', 'Titles', 'Video', 'Covers',
@@ -165,9 +183,22 @@ export function mountIndex(page, initialCatalog) {
   const servicesOpen = 'inset(0 -12px 0 -12px round 0 0 0 0)';
   const servicesTiming = {duration:300, easing:'cubic-bezier(.5, .3, 0, 1)', fill:'both'};
   let servicesAnimation;
+  let servicesSelection = 0;
+
+  async function selectService(type, hash) {
+    const selection = ++servicesSelection;
+    setActiveFilter(type);
+    const flight = positionFilterDot(true);
+    if (flight) await flight.finished.catch(() => {});
+    if (selection !== servicesSelection || !servicesDialog.open) return;
+    dismissServices();
+    location.hash = hash;
+  }
 
   function dismissServices(immediately = false) {
     if (!servicesDialog.open) return;
+    servicesSelection++;
+    services.setAttribute('aria-expanded', 'false');
     const from = getComputedStyle(servicesDialog).clipPath;
     servicesAnimation?.cancel();
     if (immediately || reducedMotion.matches) {
@@ -181,7 +212,9 @@ export function mountIndex(page, initialCatalog) {
   }
   services.addEventListener('click', () => {
     if (servicesDialog.open) return;
+    setActiveFilter(current?.filter);
     servicesDialog.showModal();
+    positionFilterDot();
     servicesDialog.focus({preventScroll:true});
     dartStation.querySelector('.index-darts').dispatchEvent(new Event('refresh-darts'));
     services.setAttribute('aria-expanded', 'true');
@@ -196,6 +229,7 @@ export function mountIndex(page, initialCatalog) {
   });
   servicesDialog.addEventListener('close', () => {
     servicesAnimation?.cancel();
+    dotAnimation?.cancel();
     resetDartThrow();
     services.setAttribute('aria-expanded', 'false');
     if (mobile.matches && !page.hidden && !sidebar.hidden) services.focus({preventScroll:true});
@@ -240,6 +274,7 @@ export function mountIndex(page, initialCatalog) {
     console.warn('Could not animate the darts artwork.', error);
   });
   scale.addEventListener('input', () => {
+    if (current && !current.id) gridSizes.set(gridSizeKey(current.filter), scale.valueAsNumber);
     if (!current || current.id || resizeFrame) return;
     resizeFrame = requestAnimationFrame(() => {
       resizeFrame = null;
@@ -533,7 +568,15 @@ export function mountIndex(page, initialCatalog) {
   const videoObserver = new IntersectionObserver(entries => {
     for (const {target, isIntersecting, intersectionRatio} of entries) {
       if (isIntersecting && intersectionRatio >= 0.001) {
-        if (target.dataset.poster && !target.poster) target.poster = target.dataset.poster;
+        if (target.dataset.poster && !target.poster) {
+          const preview = new Image();
+          preview.onload = () => {
+            if (target.readyState < 2) target.poster = preview.src;
+            delete target.dataset.loading;
+          };
+          preview.src = target.dataset.poster;
+          delete target.dataset.poster;
+        }
         visibleVideos.add(target);
       } else visibleVideos.delete(target);
     }
@@ -635,6 +678,8 @@ export function mountIndex(page, initialCatalog) {
     const source = file.webSrc || file.src;
     const poster = file.preview && previewUrl(file.preview, grid ? 480 : 800);
     if (grid) {
+      node.dataset.loading = '';
+      node.addEventListener('loadeddata', () => { delete node.dataset.loading; }, {once:true});
       node.dataset.source = source;
       if (poster) node.dataset.poster = poster;
     } else {
@@ -856,9 +901,11 @@ export function mountIndex(page, initialCatalog) {
       const close = link('', back.href, view);
       close.className = 'index-viewer-close';
       close.setAttribute('aria-label', 'Close work');
-      const media = element('div', '', view);
+      const content = element('div', '', view);
+      content.className = 'index-viewer-content';
+      const media = element('div', '', content);
       media.className = 'index-viewer-media';
-      const rail = element('div', '', view);
+      const rail = element('div', '', content);
       rail.className = 'index-detail-rail';
       const aside = element('aside', '', rail);
       aside.className = 'index-viewer-info';
@@ -998,7 +1045,7 @@ export function mountIndex(page, initialCatalog) {
       }
       pendingRelatedSlide = undefined;
       renderDetailsTable(aside, project, {Team:'team', Services:'services', Date:'date'});
-      if (project?.id && previousCase === project.id) rail.scrollTop = asideScroll;
+      if (!mobile.matches && project?.id && previousCase === project.id) rail.scrollTop = asideScroll;
     } else {
       if (!mobile.matches && dartStation.parentElement !== sidebar) sidebar.prepend(dartStation);
       const items = gridWorks(filter);
@@ -1085,6 +1132,7 @@ export function mountIndex(page, initialCatalog) {
 
   mobile.addEventListener('change', () => {
     placeSidebar();
+    if (current) restoreGridSize(current.filter);
     if (current && !current.id) {
       positions.set(current.filter, root.scrollTop);
       render(true);
@@ -1133,7 +1181,9 @@ export function mountIndex(page, initialCatalog) {
     }
     const transition = !sameView && catalog ? zoom.capture(current, next) : null;
     const flyFilterDot = Boolean(current && !current.id && !next.id && current.filter !== next.filter);
+    if (!current || current.filter !== next.filter) restoreGridSize(next.filter);
     current = next;
+    servicesLabel.textContent = next.filter === 'All' ? 'Services' : `Services・${next.filter}`;
     page.toggleAttribute('data-index-work', Boolean(next.id));
     const filterQuery = next.filter === 'All' ? '' : '?type=' + encodeURIComponent(next.filter);
     back.textContent = next.id ? 'Index' : 'Vanök Regular';
@@ -1144,11 +1194,10 @@ export function mountIndex(page, initialCatalog) {
       hidePreview();
       resetDartThrow();
     }
-    for (const [label, filterLink] of filterLinks) {
-      if (label === current.filter) filterLink.setAttribute('aria-current', 'page');
-      else filterLink.removeAttribute('aria-current');
+    if (!sameView || !servicesDialog.open) {
+      setActiveFilter(current.filter);
+      positionFilterDot(flyFilterDot);
     }
-    positionFilterDot(flyFilterDot);
     if (catalog) {
       if (!sameView) {
         render(false, transition);

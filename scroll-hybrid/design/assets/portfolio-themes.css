@@ -1,3 +1,21 @@
+:where(a, button, input, textarea, select, summary, [tabindex]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(a, button, input, textarea, select, summary, [tabindex]):focus {
+  outline: none;
+}
+
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--blue);
+  color: var(--board-bg, var(--bg));
+}
+
 html[data-palette="portfolio"][data-theme="1"] {
   --bg: #434343;
   --board-bg: var(--bg);
