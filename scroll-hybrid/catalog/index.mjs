@@ -2,7 +2,7 @@ import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=ar
 import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
 import { mountDarts } from './index-darts.mjs?v=tracked-board';
 import { mountDartThrow } from './index-dart-throw.mjs?v=detail-rail';
-import { mountIndexZoom } from './index-zoom.mjs?v=motion-one';
+import { mountIndexZoom } from './index-zoom.mjs?v=poster-return';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
 const vinylDiscs = new Set([
@@ -205,7 +205,7 @@ export function mountIndex(page, initialCatalog) {
   });
 
   function stepRelated(direction) {
-    const links = [...root.querySelectorAll('.index-related a[data-work-id]')];
+    const links = [...root.querySelectorAll('.index-related a[data-work-id]:not([data-loop-copy])')];
     if (links.length > 1) {
       const index = links.findIndex(a => a.dataset.workId === current.id);
       location.hash = links[(index + direction + links.length) % links.length].hash;
@@ -266,12 +266,15 @@ export function mountIndex(page, initialCatalog) {
   document.addEventListener('visibilitychange', updateGridPlayback);
   reducedMotion.addEventListener('change', updateGridPlayback);
   let nextPosterPrint = 0;
+  let printOnReturn = false;
   let stopPosterPrint;
   const posterObserver = new IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
       if (!isIntersecting || current?.id) continue;
       posterObserver.unobserve(target);
-      if (reducedMotion.matches || Date.now() < nextPosterPrint || Math.random() >= 1 / 5) continue;
+      if (reducedMotion.matches) continue;
+      if (!printOnReturn && (Date.now() < nextPosterPrint || Math.random() >= 1 / 5)) continue;
+      printOnReturn = false;
       nextPosterPrint = Date.now() + (5 + Math.random() * 3) * 1000;
       stopPosterPrint?.();
       stopPosterPrint = revealPoster(target, target.currentSrc || target.src, {restoreOnEnd: true});
@@ -573,26 +576,78 @@ export function mountIndex(page, initialCatalog) {
             const file = item.media[item.previewIndex || 0];
             const preview = artworkPreview(file);
             if (preview) {
-              a.style.setProperty('--related-ratio', mediaRatios[catalogAssetPath(preview)] ?? 1);
-              image(preview, a, '', 240);
+              const ratio = mediaRatios[catalogAssetPath(preview)];
+              if (ratio) a.style.setProperty('--related-ratio', ratio);
+              const img = image(preview, a, '', 240);
+              if (!ratio) img.addEventListener('load', () => {
+                if (!img.naturalHeight) return;
+                const visible = nav.getBoundingClientRect();
+                const center = visible.left + visible.width / 2;
+                const tile = [...nav.children].find(item => {
+                  const rect = item.getBoundingClientRect();
+                  return rect.left <= center && rect.right >= center;
+                });
+                for (const match of nav.children) {
+                  if (match.dataset.workId === item.id) {
+                    match.style.setProperty('--related-ratio', img.naturalWidth / img.naturalHeight);
+                  }
+                }
+                if (tile) nav.scrollLeft = tile.offsetLeft - (nav.clientWidth - tile.offsetWidth) / 2;
+                markEdges();
+              }, {once: true});
             } else a.textContent = item.title || '—';
           }
-          relatedStrip = {key,nav};
-        }
-        if (relatedStrip.nav.childElementCount > 1) {
-          for (const a of relatedStrip.nav.children) {
-            if (a.dataset.workId === id) a.setAttribute('aria-current', 'true');
-            else a.removeAttribute('aria-current');
-          }
-          const {nav} = relatedStrip;
-          aside.append(nav);
-          const active = nav.querySelector('[aria-current="true"]');
-          if (active) {
+          function markEdges() {
             const bounds = nav.getBoundingClientRect();
-            const tile = active.getBoundingClientRect();
-            if (tile.left < bounds.left) nav.scrollLeft += tile.left - bounds.left;
-            else if (tile.right > bounds.right) nav.scrollLeft += tile.right - bounds.right;
+            for (const tile of nav.children) {
+              const rect = tile.getBoundingClientRect();
+              tile.toggleAttribute('data-edge-clipped', rect.left < bounds.left - 1 || rect.right > bounds.right + 1);
+            }
           }
+          const originals = [...nav.children];
+          if (originals.length > 1) {
+            function copies() {
+              return originals.map(original => {
+                const copy = original.cloneNode(true);
+                copy.dataset.loopCopy = '';
+                copy.setAttribute('aria-hidden', 'true');
+                copy.tabIndex = -1;
+                return copy;
+              });
+            }
+            nav.prepend(...copies());
+            nav.append(...copies());
+            let settleTimer;
+            nav.addEventListener('scroll', () => {
+              clearTimeout(settleTimer);
+              for (const tile of nav.querySelectorAll('[data-edge-clipped]')) tile.removeAttribute('data-edge-clipped');
+              settleTimer = setTimeout(() => {
+                if (!nav.isConnected) return;
+                const first = originals[0];
+                const nextCycle = nav.children[originals.length * 2];
+                const width = nextCycle.offsetLeft - first.offsetLeft;
+                if (!width) return;
+                const center = nav.scrollLeft + nav.clientWidth / 2;
+                if (center < first.offsetLeft) nav.scrollLeft += width;
+                else if (center >= nextCycle.offsetLeft) nav.scrollLeft -= width;
+                markEdges();
+              }, 150);
+            }, {passive: true});
+          }
+          relatedStrip = {key,nav,originals,markEdges};
+        }
+        const {nav, originals, markEdges} = relatedStrip;
+        if (originals.length > 1) {
+          for (const tile of nav.children) {
+            const active = tile.dataset.workId === id;
+            tile.toggleAttribute('data-selected', active);
+            if (active && !tile.hasAttribute('data-loop-copy')) tile.setAttribute('aria-current', 'true');
+            else tile.removeAttribute('aria-current');
+          }
+          aside.append(nav);
+          const active = originals.find(tile => tile.dataset.workId === id);
+          if (active) nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+          markEdges();
         }
       }
       renderDetailsTable(aside, project, {Team:'team', Services:'services', Date:'date'});
@@ -675,7 +730,10 @@ export function mountIndex(page, initialCatalog) {
             videoObserver.observe(clip);
           } else if (source && (file?.preview || file?.kind === 'image')) {
             const poster = image(source, a, item.title, 480, rowIndex < 2);
-            if (item.types.includes('Posters') && !isSvg(source)) posterObserver.observe(poster);
+            if (item.types.includes('Posters') && !isSvg(source)) {
+              poster.dataset.posterArtwork = '';
+              posterObserver.observe(poster);
+            }
           } else element('span', item.title || '—', a);
         }
       }
@@ -716,6 +774,10 @@ export function mountIndex(page, initialCatalog) {
     try { if (raw) id = decodeURIComponent(raw); } catch {}
     const next = {id: duplicateWorks.get(id) ?? id, filter: types.includes(type) ? type : 'All'};
     const sameView = current?.id === next.id && current?.filter === next.filter;
+    if (!sameView) {
+      printOnReturn = !next.id && next.filter === 'Posters';
+      if (printOnReturn) nextPosterPrint = 0;
+    }
     const transition = !sameView && catalog ? zoom.capture(current, next) : null;
     current = next;
     page.toggleAttribute('data-index-work', Boolean(next.id));
@@ -735,7 +797,11 @@ export function mountIndex(page, initialCatalog) {
     if (catalog) {
       if (!sameView) {
         render(false, transition);
-        zoom.play(transition, clip => videoObserver.observe(clip));
+        zoom.play(transition, clip => videoObserver.observe(clip), () => {
+          if (!printOnReturn) return;
+          posterObserver.disconnect();
+          for (const poster of root.querySelectorAll('[data-poster-artwork]')) posterObserver.observe(poster);
+        });
       }
       refreshCatalog();
       return;

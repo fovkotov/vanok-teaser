@@ -59,13 +59,14 @@ export function mountIndexZoom(page, root) {
     return {start, opening:!previous.id};
   }
 
-  function play(transition, observe) {
+  function play(transition, observe, afterClose) {
     if (!transition || !active) return;
     const {grid, tile, surface} = active;
     const {closing, opening} = transition;
     function restore() {
       release();
       if (surface.tagName === 'VIDEO') observe(surface);
+      afterClose?.();
     }
     if (transition.reverse) {
       onFinish = restore;
