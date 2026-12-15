@@ -214,7 +214,7 @@ export function mountDartThrow(page, button) {
   const layer = document.createElementNS(svgNamespace, 'svg');
   layer.setAttribute('class', 'index-dart-flight');
   layer.setAttribute('aria-hidden', 'true');
-  page.append(layer);
+  button.parentElement.append(layer);
   const guide = path(layer, 'index-dart-guide');
   const aimPoint = document.createElementNS(svgNamespace, 'circle');
   aimPoint.setAttribute('class', 'index-dart-aim-point');
@@ -255,7 +255,7 @@ export function mountDartThrow(page, button) {
       clearGuide();
       return;
     }
-    flight = firstContact(page, flight);
+    flight = firstContact(button.closest('dialog') || page, flight);
     const start = flight.point(0);
     const middle = flight.point(flight.end / 2);
     const end = flight.point(flight.end);
@@ -299,7 +299,7 @@ export function mountDartThrow(page, button) {
   function throwDart(flight) {
     clearGuide();
     if (flight.distance < 10) return;
-    flight = firstContact(page, flight);
+    flight = firstContact(button.closest('dialog') || page, flight);
     cancelAnimationFrame(flightFrame);
     projectile.style.display = '';
     const started = performance.now();

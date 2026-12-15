@@ -15,7 +15,7 @@
 </script>
 <meta name="catalog-api" content="https://vanok-index.fovkotov.workers.dev/">
 <script>
-  const indexEntry = new URL('catalog/index.mjs?v=steady-related', document.baseURI);
+  const indexEntry = new URL('catalog/index.mjs?v=mobile-viewer-close', document.baseURI);
   let initialCatalog;
   if (isIndexPath || /^#\/?index(?:[/?]|$)/.test(location.hash)) {
     const api = document.querySelector('meta[name="catalog-api"]')?.content;
@@ -36,7 +36,7 @@
     const styles = document.createElement('link');
     styles.rel = 'preload';
     styles.as = 'style';
-    styles.href = 'catalog/index.css?v=steady-related';
+    styles.href = 'catalog/index.css?v=mobile-fullscreen-viewer';
     document.head.append(styles);
   }
 </script>
@@ -1760,6 +1760,14 @@
   body[data-layout="mobile"] {
     --mobile-unit: calc(100vw / 375);
     --intro-unit: min(var(--mobile-unit), calc(100svh / 560));
+    --mobile-header-top: calc(env(safe-area-inset-top) + 12 * var(--intro-unit));
+    --mobile-header-text: calc(16 * var(--intro-unit));
+    --mobile-name-left: calc(12.5% - 34.88 * var(--intro-unit));
+    --mobile-name-width: calc(73 * var(--intro-unit));
+    --mobile-bio-left: calc(62.5% - 125.38 * var(--intro-unit));
+    --mobile-bio-width: calc(222 * var(--intro-unit));
+    --mobile-theme-size: max(44px, calc(56 * var(--intro-unit)));
+    --mobile-theme-icon: calc(25.2 * var(--intro-unit));
     --mobile-nav-padding: calc(16 * var(--mobile-unit));
     --mobile-nav-height: calc(50 * var(--mobile-unit) + env(safe-area-inset-bottom));
   }
@@ -2129,7 +2137,7 @@
   .flat-cases .case-cover[data-preview-open] .flat-caption { visibility: hidden; }
   .flat-signoff { overflow: hidden; }
 </style>
-<link rel="stylesheet" href="scroll-hybrid.css?v=mobile-intro-16">
+<link rel="stylesheet" href="scroll-hybrid.css?v=shared-mobile-scale">
 </head>
 <body data-route="board">
 <div class="portfolio-loader" id="portfolio-loader" hidden>
@@ -2689,7 +2697,7 @@ indexPage.innerHTML = `<header class="route-dialog-head">
     <a class="index-about">About</a>
     <button class="index-theme crosshair" type="button" aria-label="Cycle theme">
       <picture>
-        <source media="(max-width: 700px)" srcset="design/assets/mobile-theme-crosshair.svg">
+        <source media="(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)" srcset="design/assets/intro-theme-crosshair-mobile.svg">
         <img src="design/assets/intro-theme-crosshair.svg" alt="">
       </picture>
     </button>
@@ -2738,7 +2746,7 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=steady-related';
+    indexStyles.href = 'catalog/index.css?v=mobile-fullscreen-viewer';
     document.head.append(indexStyles);
   }
   indexLoading = import(indexEntry.href).then(({ mountIndex }) => {
