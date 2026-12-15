@@ -1,8 +1,8 @@
 import { thumbs } from './thumbs.mjs';
 import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=art-direction';
 import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
-import { mountDarts } from './index-darts.mjs?v=visible-board';
-import { mountDartThrow } from './index-dart-throw.mjs?v=services';
+import { boardPin, mountDarts } from './index-darts.mjs?v=visible-board';
+import { mountDartThrow } from './index-dart-throw.mjs?v=board-pin';
 import { mountIndexZoom } from './index-zoom.mjs?v=steady-image';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
@@ -86,6 +86,7 @@ export function mountIndex(page, initialCatalog) {
   const servicesDialog = element('dialog', '', page);
   servicesDialog.id = 'index-services';
   servicesDialog.className = 'index-services-dialog';
+  servicesDialog.tabIndex = -1;
   servicesDialog.setAttribute('aria-label', 'Services');
   const servicesPanel = element('div', '', servicesDialog);
   servicesPanel.className = 'index-services-panel';
@@ -93,7 +94,6 @@ export function mountIndex(page, initialCatalog) {
   closeServices.className = 'index-services-close';
   closeServices.type = 'button';
   closeServices.setAttribute('aria-label', 'Close Services');
-  closeServices.autofocus = true;
   const filters = element('nav');
   scale.parentElement.before(filters);
   filters.className = 'index-filters';
@@ -182,8 +182,8 @@ export function mountIndex(page, initialCatalog) {
   services.addEventListener('click', () => {
     if (servicesDialog.open) return;
     servicesDialog.showModal();
+    servicesDialog.focus({preventScroll:true});
     dartStation.querySelector('.index-darts').dispatchEvent(new Event('refresh-darts'));
-    servicesPanel.scrollTop = 0;
     services.setAttribute('aria-expanded', 'true');
     if (!reducedMotion.matches) {
       servicesAnimation = servicesDialog.animate({clipPath:[servicesClosed, servicesOpen]}, servicesTiming);
@@ -235,7 +235,7 @@ export function mountIndex(page, initialCatalog) {
     if (event.cancelable) event.preventDefault();
     root.scrollTop += event.deltaY * pixelsPerUnit;
   }, {passive: false});
-  const resetDartThrow = mountDartThrow(page, dartStation.querySelector('.index-dart-launch'));
+  const resetDartThrow = mountDartThrow(page, dartStation.querySelector('.index-dart-launch'), boardPin);
   mountDarts(dartStation.querySelector('.index-darts'), root).catch(error => {
     console.warn('Could not animate the darts artwork.', error);
   });
@@ -318,6 +318,41 @@ export function mountIndex(page, initialCatalog) {
         document.getSelection()?.type === 'Range') return;
     back.click();
   });
+  let viewerSwipe;
+  root.addEventListener('touchstart', event => {
+    viewerSwipe = undefined;
+    if (!mobile.matches || !current?.id || event.touches.length !== 1 ||
+        !event.target.closest('.index-detail') ||
+        event.target.closest('.index-related, a, button, input, textarea, select, [contenteditable="true"]')) return;
+    const {identifier, clientX, clientY} = event.touches[0];
+    viewerSwipe = {identifier, x:clientX, y:clientY, workId:current.id, filter:current.filter};
+  }, {passive:true});
+  root.addEventListener('touchmove', event => {
+    if (!viewerSwipe || event.touches.length !== 1) {
+      viewerSwipe = undefined;
+      return;
+    }
+    const touch = event.touches[0];
+    if (touch.identifier !== viewerSwipe.identifier) return;
+    const x = Math.abs(touch.clientX - viewerSwipe.x);
+    const y = Math.abs(touch.clientY - viewerSwipe.y);
+    if (!viewerSwipe.axis && Math.max(x,y) >= 12) {
+      viewerSwipe.axis = x > 1.25 * y ? 'horizontal' : 'vertical';
+    }
+    if (viewerSwipe.axis === 'horizontal' && event.cancelable) event.preventDefault();
+  }, {passive:false});
+  root.addEventListener('touchend', event => {
+    const swipe = viewerSwipe;
+    viewerSwipe = undefined;
+    if (!swipe || swipe.workId !== current?.id || swipe.filter !== current.filter || swipe.axis !== 'horizontal') return;
+    const touch = [...event.changedTouches].find(point => point.identifier === swipe.identifier);
+    if (!touch) return;
+    if (event.cancelable) event.preventDefault();
+    const x = touch.clientX - swipe.x;
+    const y = touch.clientY - swipe.y;
+    if (Math.abs(x) >= 40 && Math.abs(x) > 1.25 * Math.abs(y)) stepGrid(x < 0 ? 1 : -1);
+  }, {passive:false});
+  root.addEventListener('touchcancel', () => { viewerSwipe = undefined; }, {passive:true});
   document.addEventListener('keydown', event => {
     if (page.hidden || !current || servicesDialog.open || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
         event.target.closest('video, textarea, input, [contenteditable="true"]')) return;
@@ -325,26 +360,44 @@ export function mountIndex(page, initialCatalog) {
       event.preventDefault();
       location.href = back.href;
     } else if (current.id && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-      if (stepRelated(event.key === 'ArrowLeft' ? -1 : 1)) event.preventDefault();
+      const direction = event.key === 'ArrowLeft' ? -1 : 1;
+      if (mobile.matches ? stepGrid(direction) : stepRelated(direction)) event.preventDefault();
     }
   });
 
   function stepRelated(direction) {
-    const links = [...root.querySelectorAll('.index-related a[data-work-id]:not([data-loop-copy])')];
+    const links = [...root.querySelectorAll('.index-related a[data-work-id]')];
     if (links.length > 1) {
       const index = links.findIndex(a => a.dataset.workId === current.id);
-      const destination = links[(index + direction + links.length) % links.length];
-      pendingRelatedSlide = {id:destination.dataset.workId, direction, left:destination.parentElement.scrollLeft};
+      const destination = links[index + direction];
+      if (!destination) return false;
+      pendingRelatedSlide = {id:destination.dataset.workId, left:destination.parentElement.scrollLeft};
       location.hash = destination.hash;
       return true;
     }
+    return stepGrid(direction, true);
+  }
+
+  function gridWorks(filter) {
+    if (!orderedWorks) {
+      orderedWorks = [...catalog.works];
+      for (let index = orderedWorks.length - 1; index > 0; index--) {
+        const other = Math.floor(Math.random() * (index + 1));
+        [orderedWorks[index], orderedWorks[other]] = [orderedWorks[other], orderedWorks[index]];
+      }
+    }
+    return orderedWorks.filter(work => visibleInFilter(work, filter));
+  }
+
+  function stepGrid(direction, wrap = false) {
     if (!catalog) return false;
     const {id, filter} = current;
-    const works = (orderedWorks ?? catalog.works).filter(work => visibleInFilter(work, filter));
-    if (works.length < 2) return false;
+    const works = wrap ? (orderedWorks ?? catalog.works).filter(work => visibleInFilter(work, filter)) : gridWorks(filter);
     const index = works.findIndex(work => work.id === id);
-    const next = index < 0 ? works.at(direction > 0 ? 0 : -1) :
-      works[(index + direction + works.length) % works.length];
+    const next = wrap
+      ? index < 0 ? works.at(direction > 0 ? 0 : -1) : works[(index + direction + works.length) % works.length]
+      : index < 0 ? undefined : works[index + direction];
+    if (!next || next.id === id) return false;
     const suffix = filter === 'All' ? '' : '?type=' + encodeURIComponent(filter);
     location.hash = '#/index/work/' + encodeURIComponent(next.id) + suffix;
     return true;
@@ -579,13 +632,13 @@ export function mountIndex(page, initialCatalog) {
     }, {once: true});
   }
 
-  function createRelatedStrip(items, label, createTile) {
+  function createRelatedStrip(items, label, createTile, loop = false) {
     const nav = element('nav');
     nav.className = 'index-related index-related-strip';
     nav.setAttribute('aria-label', label);
     const originals = items.map((item, index) => createTile(nav, item, index));
     nav.append(...originals);
-    if (originals.length > 1) {
+    if (loop && originals.length > 1) {
       function copies() {
         return items.map((item, index) => {
           const copy = createTile(nav, item, index);
@@ -791,7 +844,7 @@ export function mountIndex(page, initialCatalog) {
           relatedThumbnail(strip, button, file, file.kind === 'video' ? 'Video' : file.kind === 'font' ? 'Typeface' : 'Image');
           button.onclick = () => selectFile(index, button);
           return button;
-        });
+        }, true);
         function selectFile(index, target, animate = true) {
           if (index !== activeFile) {
             activeFile = index;
@@ -836,22 +889,19 @@ export function mountIndex(page, initialCatalog) {
           for (const tile of nav.children) {
             const active = tile.dataset.workId === id;
             tile.toggleAttribute('data-selected', active);
-            if (active && !tile.hasAttribute('data-loop-copy')) tile.setAttribute('aria-current', 'true');
+            if (active) tile.setAttribute('aria-current', 'true');
             else tile.removeAttribute('aria-current');
           }
           aside.append(nav);
           const active = originals.find(tile => tile.dataset.workId === id);
           if (active) {
-            const centered = tile => centerTile(nav, tile);
+            const left = centerTile(nav, active);
             const slide = pendingRelatedSlide?.id === id && pendingRelatedSlide;
             if (slide && !reducedMotion.matches) {
               nav.scrollLeft = slide.left;
-              const destinations = [...nav.children].filter(tile => tile.dataset.workId === id)
-                .map(centered).filter(left => (left - slide.left) * slide.direction > 1);
-              const left = destinations.length ? (slide.direction > 0 ? Math.min(...destinations) : Math.max(...destinations)) : centered(active);
               nav.scrollTo({left, behavior:'smooth'});
             } else {
-              nav.scrollLeft = centered(active);
+              nav.scrollLeft = left;
             }
           }
         }
@@ -861,14 +911,7 @@ export function mountIndex(page, initialCatalog) {
       if (project?.id && previousCase === project.id) rail.scrollTop = asideScroll;
     } else {
       if (!mobile.matches && dartStation.parentElement !== sidebar) sidebar.prepend(dartStation);
-      if (!orderedWorks) {
-        orderedWorks = [...catalog.works];
-        for (let index = orderedWorks.length - 1; index > 0; index--) {
-          const other = Math.floor(Math.random() * (index + 1));
-          [orderedWorks[index], orderedWorks[other]] = [orderedWorks[other], orderedWorks[index]];
-        }
-      }
-      const items = orderedWorks.filter(item => visibleInFilter(item, filter));
+      const items = gridWorks(filter);
       const compact = mobile.matches;
       const lettering = filter === 'Letterings';
       const emphasisInterval = lettering ? 2 : filter === 'Logotypes' ? 3 : 0;

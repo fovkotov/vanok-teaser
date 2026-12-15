@@ -1,5 +1,3 @@
-import { boardPin } from './index-darts.mjs?v=tracked-board';
-
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const dartShape = 'M0 0 -12 -3 -10 -1 -26 -1 -32 -5 -29 0 -32 5 -26 1 -10 1 -12 3Z';
 const textTargets = '.index-filters a, .index-list-nav a, .index-bio, .index-back, .index-scale span, .index-viewer-info :is(dt,dd,p,h2), .index-grid a > span:not(.index-image)';
@@ -210,7 +208,7 @@ function trajectory(origin, pull) {
   };
 }
 
-export function mountDartThrow(page, button) {
+export function mountDartThrow(page, button, boardPin) {
   const layer = document.createElementNS(svgNamespace, 'svg');
   layer.setAttribute('class', 'index-dart-flight');
   layer.setAttribute('aria-hidden', 'true');
