@@ -185,7 +185,7 @@ body[data-route="board"] .chrome.hybrid-header > [data-over-cover] {
 
 [data-layout="mobile"] .flat-cases .mobile-case {
   --thumb-row-height: calc(104 * var(--mobile-unit));
-  --thumb-slot: calc(82 * var(--mobile-unit));
+  --thumb-slot: calc(70 * var(--mobile-unit));
   --thumb-rail-top: calc(var(--mobile-thumb-top, 555px) / 1px * var(--mobile-unit));
 }
 
