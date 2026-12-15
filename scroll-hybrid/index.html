@@ -2108,7 +2108,7 @@
   .flat-cases .case-cover[data-preview-open] .flat-caption { visibility: hidden; }
   .flat-signoff { overflow: hidden; }
 </style>
-<link rel="stylesheet" href="scroll-hybrid.css?v=rail-offset">
+<link rel="stylesheet" href="scroll-hybrid.css?v=mobile-theme-button">
 </head>
 <body data-route="board">
 <div class="portfolio-loader" id="portfolio-loader" hidden>
@@ -2183,7 +2183,7 @@
 </div>
 <header class="chrome hybrid-header">
   <a class="index-link" href="#/index">Index</a>
-  <a class="intro-name" href="#/board">Vanök Regular</a>
+  <a class="intro-name" href="#/board">Vanök <br class="mobile-intro-break">Regular</a>
   <p class="bio">Art Director and Graphic Designer based in Belgrade</p>
   <a class="ig-link email-copy" href="mailto:vanokregular@gmail.com" aria-label="Copy email address"><span class="email-copy-address">vanokregular@gmail.com</span><span class="email-copy-action" aria-live="polite">Copy Email</span></a>
   <button type="button" class="catalog-entry">Custom signature</button>
@@ -2191,8 +2191,8 @@
   <a class="site-credits" href="https://fovkotov.framer.website" target="_blank" rel="noopener noreferrer"><span class="credits-full">Site Credits</span><span class="credits-name">fovkotov</span></a>
 </header>
 <button type="button" class="crosshair intro-theme-toggle" aria-label="Cycle theme">
-  <img src="design/assets/intro-theme-crosshair.svg" alt="">
-  <span class="mobile-intro-name">Vanök<br>Regular</span>
+  <img class="desktop-theme-icon" src="design/assets/intro-theme-crosshair.svg" alt="">
+  <img class="mobile-theme-icon" src="design/assets/mobile-theme-crosshair.svg" alt="">
 </button>
 <div id="app"></div>
 <dialog class="gallery-settings" aria-labelledby="gallery-settings-title">
@@ -2698,7 +2698,7 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=filter-blink';
+    indexStyles.href = 'catalog/index.css?v=filter-blink-filter-dot';
     document.head.append(indexStyles);
   }
   indexLoading = import(indexEntry.href).then(({ mountIndex }) => {
@@ -2897,9 +2897,7 @@ const flatCoverExports = new Set([
 function mountFlatScroll(root, mobile) {
   const layout = mobile ? 'mobile' : 'desktop';
   root.innerHTML = `
-    <div class="flat-intro">
-      ${mobile ? '<p class="mobile-intro-description">Art Director and Graphic Designer based in Belgrade</p>' : ''}
-    </div>
+    <div class="flat-intro" aria-hidden="true"></div>
     <main class="flat-cases">
       ${mobile ? MOBILE_CASES : CASE_COVERS.map(cover => `
         <section class="case" data-case="${cover.slug}" aria-label="${cover.title}">
@@ -3005,6 +3003,7 @@ function mountFlatScroll(root, mobile) {
     if (offset !== themeOffset) {
       themeOffset = offset;
       themeToggle.style.setProperty('--theme-scroll-y', `${offset}px`);
+      if (mobile) header.style.setProperty('--mobile-controls-y', `${offset}px`);
     }
     themeToggle.toggleAttribute('data-over-cover', !enteringSignoff && overCover);
     themeToggle.toggleAttribute('data-out-of-view', restBottom + offset <= 0 || restTop + offset >= height);
@@ -3017,8 +3016,9 @@ function mountFlatScroll(root, mobile) {
     const visible = bottom > 0 && top < height;
     const themeBounds = themeToggle.getBoundingClientRect();
     const themeLine = themeBounds.bottom - themeOffset;
-    updateThemeToggle(top, themeLine, themeBounds, themeBounds.top - themeOffset,
-      signoff.getBoundingClientRect().top, height, top < themeLine);
+    const secondCoverTop = covers[1]?.getBoundingClientRect().top ?? Infinity;
+    updateThemeToggle(secondCoverTop, themeLine, themeBounds, themeBounds.top - themeOffset,
+      Infinity, height, visible && top < themeBounds.bottom);
     const overlaps = headerItems.map(item => {
       if (!visible || coversScreen) return coversScreen;
       const bounds = item.getBoundingClientRect();
@@ -3201,6 +3201,7 @@ function mountFlatScroll(root, mobile) {
     for (const item of headerItems) item.removeAttribute('data-over-cover');
     document.body.style.removeProperty('--apple-cover-clip');
     themeToggle.style.removeProperty('--theme-scroll-y');
+    header.style.removeProperty('--mobile-controls-y');
     themeToggle.removeAttribute('data-over-cover');
     themeToggle.removeAttribute('data-out-of-view');
     document.body.removeAttribute('data-signoff-modal');

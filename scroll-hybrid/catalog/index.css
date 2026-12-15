@@ -91,8 +91,8 @@
     grid-template-rows: minmax(0, auto) auto;
   }
   .index-sidebar-controls .index-filters {
-    margin-inline-end: -1.43em;
-    padding-inline-end: 1.43em;
+    margin-inline-end: -2em;
+    padding-inline-end: 2em;
     overflow: auto;
     scrollbar-width: none;
   }
