@@ -2666,7 +2666,7 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=detail-zoom';
+    indexStyles.href = 'catalog/index.css?v=filter-opacity';
     document.head.append(indexStyles);
   }
   const indexModule = new URL('catalog/index.mjs?v=swept-tip', document.baseURI);
