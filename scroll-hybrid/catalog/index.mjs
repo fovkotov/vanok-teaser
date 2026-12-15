@@ -130,7 +130,11 @@ export function mountIndex(page) {
     catalogChanged = true;
     refreshCatalog();
   });
-  if (updates) document.addEventListener('visibilitychange', refreshCatalog);
+  if (endpoint) document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    catalogChanged = true;
+    refreshCatalog();
+  });
   root.addEventListener('click', event => {
     if (!current?.id || event.defaultPrevented ||
         event.target.closest('.index-related, .index-viewer-controls, a, button, input, textarea, select, [contenteditable="true"]') ||

@@ -16,3 +16,16 @@
   from = "/admin/site"
   to = "https://vanok-index.fovkotov.workers.dev/admin"
   status = 302
+
+
+[[redirects]]
+  from = "/admin"
+  to = "https://vanok-index.fovkotov.workers.dev/admin/signatures"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/admin.html"
+  to = "https://vanok-index.fovkotov.workers.dev/admin/signatures"
+  status = 302
+  force = true
