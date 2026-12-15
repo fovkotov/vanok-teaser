@@ -3,6 +3,7 @@ import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs';
 import { mountDarts } from './index-darts.mjs?v=precise-darts';
 import { mountDartThrow } from './index-dart-throw.mjs?v=filter-aim';
+import { mountIndexZoom } from './index-zoom.mjs';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
 const vinylDiscs = new Set([
@@ -45,6 +46,8 @@ export function mountIndex(page) {
   <div class="index-category-preview" aria-hidden="true"></div>
   <label class="index-scale"><input type="range" min="7" max="28" value="25"><span>Grid size</span></label>`;
   const preview = sidebar.querySelector('.index-category-preview');
+  const dartStation = sidebar.querySelector('.index-dart-station');
+  const zoom = mountIndexZoom(page, root);
   const scale = sidebar.querySelector('input');
   const filters = element('nav', '', sidebar);
   scale.parentElement.before(filters);
@@ -145,7 +148,7 @@ export function mountIndex(page) {
   });
   root.addEventListener('click', event => {
     if (!current?.id || event.defaultPrevented ||
-        event.target.closest('.index-related, .index-viewer-controls, a, button, input, textarea, select, [contenteditable="true"]') ||
+        event.target.closest('.index-related, .index-viewer-controls, .index-dart-station, a, button, input, textarea, select, [contenteditable="true"]') ||
         document.getSelection()?.type === 'Range') return;
     back.click();
   });
@@ -274,6 +277,25 @@ export function mountIndex(page) {
     preview.replaceChildren();
   }
 
+  function renderDetailsTable(aside, project) {
+    const table = element('dl', '', aside);
+    for (const [label, key] of Object.entries({Client:'client', Team:'team', Services:'services', Date:'date'})) {
+      element('dt', label, table);
+      const value = project?.[key]?.trim() || '—';
+      const cell = element('dd', '', table);
+      if (key === 'team') {
+        for (const person of value.split(/\n\s*\n/)) {
+          const [name, ...roles] = person.split(/\r?\n/);
+          const entry = element('div', name, cell);
+          entry.className = 'index-team-member';
+          if (roles.length) element('div', roles.join('\n'), entry).className = 'index-team-role';
+        }
+      } else {
+        cell.textContent = key === 'services' ? value.replace(/,\s*/g, '\n') : value;
+      }
+    }
+  }
+
   function render(reuseTiles = false) {
     if (!current || !catalog) return;
     const {id, filter} = current;
@@ -300,11 +322,15 @@ export function mountIndex(page) {
       view.className = 'index-detail';
       const media = element('div', '', view);
       media.className = 'index-viewer-media';
-      const aside = element('aside', '', view);
+      const rail = element('div', '', view);
+      rail.className = 'index-detail-rail';
+      rail.append(dartStation);
+      const aside = element('aside', '', rail);
       aside.className = 'index-viewer-info';
       const project = catalog.cases.find(item => item.id === work.caseId);
       if (project) aside.dataset.caseId = project.id;
       aside.setAttribute('aria-label', project?.title || work.title?.trim() || 'Work details');
+      renderDetailsTable(aside, project);
       if (project?.indexDescription?.trim()) element('p', project.indexDescription, aside);
       let activeFile = work.previewIndex || 0;
       function showMedia() {
@@ -378,13 +404,9 @@ export function mountIndex(page) {
           aside.append(relatedStrip.nav);
         }
       }
-      const info = element('dl', '', aside);
-      for (const [label, key] of Object.entries({Client:'client', Team:'team', Services:'services', Date:'date'})) {
-        element('dt', label, info);
-        element('dd', project?.[key] || '—', info);
-      }
       if (project?.id && previousCase === project.id) aside.scrollTop = asideScroll;
     } else {
+      if (dartStation.parentElement !== sidebar) sidebar.prepend(dartStation);
       if (!orderedWorks) {
         orderedWorks = [...catalog.works];
         for (let index = orderedWorks.length - 1; index > 0; index--) {
@@ -448,6 +470,7 @@ export function mountIndex(page) {
         line.className = 'index-grid-row';
         for (const {item, emphasized} of entries) {
           const a = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix, line);
+          a.dataset.workId = item.id;
           a.toggleAttribute('data-emphasized', emphasized);
           a.setAttribute('aria-label', item.title || item.primary);
           const file = item.media[item.previewIndex || 0];
@@ -477,10 +500,10 @@ export function mountIndex(page) {
   return function show(active) {
     if (current && !current.id) positions.set(current.filter, root.scrollTop);
     root.hidden = !active;
-    chrome.hidden = sidebar.hidden = true;
-    filters.hidden = true;
-    page.removeAttribute('data-index-work');
     if (!active) {
+      zoom.cancel();
+      chrome.hidden = sidebar.hidden = filters.hidden = true;
+      page.removeAttribute('data-index-work');
       resetDartThrow();
       videoObserver.disconnect();
       posterObserver.disconnect();
@@ -500,6 +523,7 @@ export function mountIndex(page) {
     try { if (raw) id = decodeURIComponent(raw); } catch {}
     const next = {id: duplicateWorks.get(id) ?? id, filter: types.includes(type) ? type : 'All'};
     const sameView = current?.id === next.id && current?.filter === next.filter;
+    const transition = !sameView && catalog ? zoom.capture(current, next) : null;
     current = next;
     page.toggleAttribute('data-index-work', Boolean(next.id));
     const filterQuery = next.filter === 'All' ? '' : '?type=' + encodeURIComponent(next.filter);
@@ -507,7 +531,7 @@ export function mountIndex(page) {
     back.setAttribute('aria-label', next.id ? 'Index' : 'Vanök Regular — Board');
     back.href = next.id ? new URL('#/index' + filterQuery, location.href).href : boardUrl;
     chrome.hidden = sidebar.hidden = filters.hidden = Boolean(next.id);
-    if (next.id) {
+    if (!sameView && next.id) {
       hidePreview();
       resetDartThrow();
     }
@@ -516,7 +540,10 @@ export function mountIndex(page) {
       else filterLink.removeAttribute('aria-current');
     }
     if (catalog) {
-      if (!sameView) render();
+      if (!sameView) {
+        render();
+        zoom.play(transition);
+      }
       refreshCatalog();
       return;
     }
