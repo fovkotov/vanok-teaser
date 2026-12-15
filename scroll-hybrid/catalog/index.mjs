@@ -312,7 +312,7 @@ export function mountIndex(page, initialCatalog) {
   }
   root.addEventListener('click', event => {
     if (!current?.id || event.defaultPrevented ||
-        event.target.closest('.index-related, .index-viewer-controls, .index-dart-station, a, button, input, textarea, select, [contenteditable="true"]') ||
+        event.target.closest('.index-related, .index-dart-station, a, button, input, textarea, select, [contenteditable="true"]') ||
         document.getSelection()?.type === 'Range') return;
     back.click();
   });
@@ -532,6 +532,73 @@ export function mountIndex(page, initialCatalog) {
     preview.replaceChildren();
   }
 
+  function centerTile(nav, tile) {
+    return tile.offsetLeft - (nav.clientWidth - tile.offsetWidth) / 2;
+  }
+
+  function relatedThumbnail(nav, tile, file, fallback) {
+    const preview = artworkPreview(file);
+    if (!preview) {
+      tile.textContent = fallback;
+      return;
+    }
+    const ratio = mediaRatios[catalogAssetPath(preview)];
+    if (ratio) tile.style.setProperty('--related-ratio', ratio);
+    const img = image(preview, tile, '', 240);
+    img.loading = 'eager';
+    if (!ratio) img.addEventListener('load', () => {
+      if (!img.naturalHeight) return;
+      const measured = String(img.naturalWidth / img.naturalHeight);
+      if (tile.style.getPropertyValue('--related-ratio') === measured) return;
+      const bounds = nav.getBoundingClientRect();
+      const center = bounds.left + bounds.width / 2;
+      const centered = [...nav.children].find(item => {
+        const rect = item.getBoundingClientRect();
+        return rect.left <= center && rect.right >= center;
+      });
+      for (const match of nav.children) {
+        if (match.dataset.slideId === tile.dataset.slideId) match.style.setProperty('--related-ratio', measured);
+      }
+      if (centered) nav.scrollLeft = centerTile(nav, centered);
+    }, {once: true});
+  }
+
+  function createRelatedStrip(items, label, createTile) {
+    const nav = element('nav');
+    nav.className = 'index-related index-related-strip';
+    nav.setAttribute('aria-label', label);
+    const originals = items.map((item, index) => createTile(nav, item, index));
+    nav.append(...originals);
+    if (originals.length > 1) {
+      function copies() {
+        return items.map((item, index) => {
+          const copy = createTile(nav, item, index);
+          copy.dataset.loopCopy = '';
+          copy.setAttribute('aria-hidden', 'true');
+          copy.tabIndex = -1;
+          return copy;
+        });
+      }
+      nav.prepend(...copies());
+      nav.append(...copies());
+      let settleTimer;
+      nav.addEventListener('scroll', () => {
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => {
+          if (!nav.isConnected) return;
+          const first = originals[0];
+          const nextCycle = nav.children[originals.length * 2];
+          const width = nextCycle.offsetLeft - first.offsetLeft;
+          if (!width) return;
+          const center = nav.scrollLeft + nav.clientWidth / 2;
+          if (center < first.offsetLeft) nav.scrollLeft += width;
+          else if (center >= nextCycle.offsetLeft) nav.scrollLeft -= width;
+        }, 150);
+      }, {passive: true});
+    }
+    return {nav, originals};
+  }
+
   function renderDetailsTable(aside, project, labels) {
     const fields = Object.entries(labels)
       .map(([label, key]) => ({label, key, value:project?.[key]?.trim()}))
@@ -700,95 +767,51 @@ export function mountIndex(page, initialCatalog) {
       }
       showMedia();
       if (work.media.length > 1) {
-        const showThumbnails = work.types.includes('Titles');
-        const controls = element('div', '', aside);
-        controls.className = showThumbnails ? 'index-related index-file-thumbnails' : 'index-viewer-controls';
-        controls.setAttribute('role', 'group');
-        controls.setAttribute('aria-label', 'Files');
-        work.media.forEach((file, index) => {
-          const preview = showThumbnails && artworkPreview(file);
-          const button = element('button', preview ? '' : String(index + 1), controls);
-          if (preview) image(preview, button, '', 240);
+        const {nav, originals} = createRelatedStrip(work.media, 'Files in this work', (strip, file, index) => {
+          const button = element('button');
+          button.type = 'button';
+          button.dataset.slideId = String(index);
           button.setAttribute('aria-label', `File ${index + 1} of ${work.media.length}`);
-          button.setAttribute('aria-pressed', String(index === activeFile));
-          button.onclick = () => {
-            if (index === activeFile) return;
-            controls.children[activeFile].setAttribute('aria-pressed', 'false');
-            activeFile = index;
-            button.setAttribute('aria-pressed', 'true');
-            showMedia();
-          };
+          relatedThumbnail(strip, button, file, file.kind === 'video' ? 'Video' : file.kind === 'font' ? 'Typeface' : 'Image');
+          button.onclick = () => selectFile(index, button);
+          return button;
         });
+        function selectFile(index, target, animate = true) {
+          if (index !== activeFile) {
+            activeFile = index;
+            showMedia();
+          }
+          for (const button of nav.children) {
+            const selected = Number(button.dataset.slideId) === activeFile;
+            button.toggleAttribute('data-selected', selected);
+            if (!button.hasAttribute('data-loop-copy')) button.setAttribute('aria-pressed', String(selected));
+          }
+          nav.scrollTo({left:centerTile(nav, target), behavior:animate && !reducedMotion.matches ? 'smooth' : 'instant'});
+        }
+        nav.addEventListener('keydown', event => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+              !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+          event.preventDefault();
+          const direction = event.key === 'ArrowLeft' ? -1 : 1;
+          const index = (activeFile + direction + originals.length) % originals.length;
+          originals[index].focus({preventScroll:true});
+          selectFile(index, originals[index]);
+        });
+        aside.append(nav);
+        selectFile(activeFile, originals[activeFile], false);
       }
       if (project) {
         const key = project.id + suffix;
         if (relatedStrip?.key !== key) {
-          const nav = element('nav');
-          nav.className = 'index-related index-related-strip';
-          nav.setAttribute('aria-label', 'Related works');
           const projectWorks = catalog.works.filter(item => item.caseId === project.id);
-          function relatedTile(item) {
+          const strip = createRelatedStrip(projectWorks, 'Related works', (nav, item) => {
             const a = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix);
-            a.dataset.workId = item.id;
+            a.dataset.slideId = a.dataset.workId = item.id;
             a.setAttribute('aria-label', item.title || item.primary);
-            const file = item.media[item.previewIndex || 0];
-            const preview = artworkPreview(file);
-            if (!preview) {
-              a.textContent = item.title || '—';
-              return a;
-            }
-
-            const ratio = mediaRatios[catalogAssetPath(preview)];
-            if (ratio) a.style.setProperty('--related-ratio', ratio);
-            const img = image(preview, a, '', 240);
-            img.loading = 'eager';
-            if (!ratio) img.addEventListener('load', () => {
-              if (!img.naturalHeight) return;
-              const measured = String(img.naturalWidth / img.naturalHeight);
-              if (a.style.getPropertyValue('--related-ratio') === measured) return;
-              const visible = nav.getBoundingClientRect();
-              const center = visible.left + visible.width / 2;
-              const tile = [...nav.children].find(item => {
-                const rect = item.getBoundingClientRect();
-                return rect.left <= center && rect.right >= center;
-              });
-              for (const match of nav.children) {
-                if (match.dataset.workId === item.id) match.style.setProperty('--related-ratio', measured);
-              }
-              if (tile) nav.scrollLeft = tile.offsetLeft - (nav.clientWidth - tile.offsetWidth) / 2;
-            }, {once: true});
+            relatedThumbnail(nav, a, item.media[item.previewIndex || 0], item.title || '—');
             return a;
-          }
-          const originals = projectWorks.map(relatedTile);
-          nav.append(...originals);
-          if (originals.length > 1) {
-            function copies() {
-              return projectWorks.map(item => {
-                const copy = relatedTile(item);
-                copy.dataset.loopCopy = '';
-                copy.setAttribute('aria-hidden', 'true');
-                copy.tabIndex = -1;
-                return copy;
-              });
-            }
-            nav.prepend(...copies());
-            nav.append(...copies());
-            let settleTimer;
-            nav.addEventListener('scroll', () => {
-              clearTimeout(settleTimer);
-              settleTimer = setTimeout(() => {
-                if (!nav.isConnected) return;
-                const first = originals[0];
-                const nextCycle = nav.children[originals.length * 2];
-                const width = nextCycle.offsetLeft - first.offsetLeft;
-                if (!width) return;
-                const center = nav.scrollLeft + nav.clientWidth / 2;
-                if (center < first.offsetLeft) nav.scrollLeft += width;
-                else if (center >= nextCycle.offsetLeft) nav.scrollLeft -= width;
-              }, 150);
-            }, {passive: true});
-          }
-          relatedStrip = {key,nav,originals};
+          });
+          relatedStrip = {key, ...strip};
         }
         const {nav, originals} = relatedStrip;
         if (originals.length > 1) {
@@ -801,7 +824,7 @@ export function mountIndex(page, initialCatalog) {
           aside.append(nav);
           const active = originals.find(tile => tile.dataset.workId === id);
           if (active) {
-            const centered = tile => tile.offsetLeft - (nav.clientWidth - tile.offsetWidth) / 2;
+            const centered = tile => centerTile(nav, tile);
             const slide = pendingRelatedSlide?.id === id && pendingRelatedSlide;
             if (slide && !reducedMotion.matches) {
               nav.scrollLeft = slide.left;
