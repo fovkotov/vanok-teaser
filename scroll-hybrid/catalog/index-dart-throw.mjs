@@ -137,10 +137,12 @@ export function mountDartThrow(page, button) {
 
   button.addEventListener('pointerdown', event => {
     if (event.button !== 0 || drag) return;
+    event.preventDefault();
     keyboardPull = undefined;
     drag = {id: event.pointerId, origin: center(button), x: event.clientX, y: event.clientY};
     button.setPointerCapture(event.pointerId);
   });
+  button.addEventListener('dragstart', event => event.preventDefault());
   button.addEventListener('pointermove', event => {
     if (drag?.id === event.pointerId) showGuide(pointerFlight(event));
   });

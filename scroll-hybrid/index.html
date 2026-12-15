@@ -2663,10 +2663,10 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=rail-refinement';
+    indexStyles.href = 'catalog/index.css?v=pointer-drag';
     document.head.append(indexStyles);
   }
-  const indexModule = new URL('catalog/index.mjs?v=rail-refinement', document.baseURI);
+  const indexModule = new URL('catalog/index.mjs?v=pointer-drag', document.baseURI);
   indexLoading = import(indexModule.href).then(({ mountIndex }) => {
     showIndex = mountIndex(indexPage);
     if (!indexPage.hidden) showIndex(true);

@@ -102,10 +102,12 @@ export async function mountDarts(host, scroller) {
   reducedMotion.addEventListener('change', queuePaint);
   host.addEventListener('pointerdown', event => {
     if (event.button !== 0 || drag) return;
+    event.preventDefault();
     const width = Math.max(host.getBoundingClientRect().width, 1);
     drag = {id: event.pointerId, x: event.clientX, y: event.clientY, radiansPerPixel: Math.PI / width};
     host.setPointerCapture(event.pointerId);
   });
+  host.addEventListener('dragstart', event => event.preventDefault());
   host.addEventListener('pointermove', event => {
     if (drag?.id !== event.pointerId) return;
     longitudeOffset += (event.clientX - drag.x) * drag.radiansPerPixel;

@@ -120,6 +120,13 @@
   cursor: grab;
 }
 .index-darts:active, .index-dart-launch:active { cursor: grabbing; }
+.index-darts, .index-dart-launch {
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.index-darts:not(:focus-visible), .index-dart-launch:not(:focus-visible), .index-scale input:active { outline: none; }
+.index-darts:focus-visible, .index-dart-launch:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; border-radius: 50%; }
 .index-dart-launch {
   z-index: 1;
   display: grid;
@@ -134,7 +141,7 @@
   touch-action: none;
   cursor: grab;
 }
-.index-dart-launch svg { width: 22px; fill: currentColor; }
+.index-dart-launch svg { width: 22px; fill: currentColor; pointer-events: none; }
 .index-dart-flight {
   position: fixed;
   inset: 0;

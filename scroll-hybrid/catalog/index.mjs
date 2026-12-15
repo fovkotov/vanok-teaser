@@ -1,8 +1,8 @@
 import { types, plan, desktopColumns, duplicateWorks, withoutDuplicates } from './model.mjs?v=trash';
 import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs';
-import { mountDarts } from './index-darts.mjs?v=rail-refinement';
-import { mountDartThrow } from './index-dart-throw.mjs';
+import { mountDarts } from './index-darts.mjs?v=pointer-drag';
+import { mountDartThrow } from './index-dart-throw.mjs?v=pointer-drag';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
 const vinylDiscs = new Set([
