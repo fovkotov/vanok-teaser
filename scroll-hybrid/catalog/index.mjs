@@ -355,19 +355,17 @@ export function mountIndex(page, initialCatalog) {
   }
   const visibleVideos = new Set();
   const playingVideos = new Set();
-  let resumePlayback;
+  let scrollEndTimer;
   let scrolling = false;
   root.addEventListener('scroll', () => {
     if (!mobile.matches || current?.id) return;
     if (!scrolling) {
       scrolling = true;
       stopPosterPrint?.();
-      updateGridPlayback();
     }
-    clearTimeout(resumePlayback);
-    resumePlayback = setTimeout(() => {
+    clearTimeout(scrollEndTimer);
+    scrollEndTimer = setTimeout(() => {
       scrolling = false;
-      updateGridPlayback();
     }, 140);
   }, {passive:true});
   function updateGridPlayback() {
@@ -376,7 +374,7 @@ export function mountIndex(page, initialCatalog) {
       const row = clip.getBoundingClientRect();
       return Math.abs(row.top + row.height / 2 - center);
     };
-    const next = new Set(scrolling || current?.id || document.hidden || reducedMotion.matches ? [] :
+    const next = new Set(current?.id || document.hidden || reducedMotion.matches ? [] :
       [...visibleVideos].filter(clip => clip.isConnected && clip !== zoom.surface)
         .sort((a, b) => distance(a) - distance(b)).slice(0, mobile.matches ? 1 : 2));
     for (const clip of playingVideos) {
