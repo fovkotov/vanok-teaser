@@ -1,5 +1,4 @@
 import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=art-direction';
-import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
 import { mountDarts } from './index-darts.mjs?v=tracked-board';
 import { mountDartThrow } from './index-dart-throw.mjs?v=detail-rail';
@@ -41,7 +40,7 @@ function artworkPreview(file) {
   return file.preview || '';
 }
 
-export function mountIndex(page) {
+export function mountIndex(page, initialCatalog) {
   const back = page.querySelector('.index-back');
   const boardUrl = back.href;
   const startup = page.querySelector('.index-startup');
@@ -127,7 +126,17 @@ export function mountIndex(page) {
   let catalogChanged = false;
   let refreshing = false;
   const updates = endpoint && typeof BroadcastChannel === 'function' ? new BroadcastChannel('vanok-index') : null;
-  function fetchCatalog() {
+  async function fetchCatalog() {
+    if (initialCatalog) {
+      const pending = initialCatalog;
+      initialCatalog = undefined;
+      const data = await pending;
+      if (data) return data;
+    }
+    if (!endpoint && !snapshot) {
+      const {makeSeed} = await import('./seed.mjs?v=board-previews');
+      return makeSeed();
+    }
     const url = endpoint ? new URL('/api/catalog', new URL(endpoint, location.href)) : new URL(snapshot, document.baseURI);
     return fetch(url, {cache:'no-store'}).then(response => {
       if (!response.ok) throw new Error('Catalog unavailable');
@@ -283,22 +292,25 @@ export function mountIndex(page) {
   }
 
   function previewUrl(source, width) {
-    if (!/^(?:www\.)?vanokregular\.com$/.test(location.hostname)) return source;
+    const localPreview = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+    if (!localPreview && !/^(?:www\.)?vanokregular\.com$/.test(location.hostname)) return source;
     const url = new URL(source, document.baseURI);
+    if (localPreview && url.origin !== 'https://vanokregular.com') return source;
     if (url.origin !== location.origin && url.origin !== 'https://vanokregular.com') return source;
     if (!/^\/scroll-hybrid\/(?:catalog\/assets|design\/case-covers)\//.test(url.pathname) ||
         !/\.(?:jpe?g|webp)$/i.test(url.pathname)) return source;
     const params = new URLSearchParams({url:url.pathname + url.search, w:String(width), fm:'webp', q:'82'});
-    return '/.netlify/images?' + params;
+    return url.origin + '/.netlify/images?' + params;
   }
 
-  function image(src, parent, alt = '', previewWidth) {
+  function image(src, parent, alt = '', previewWidth, priority = false) {
     const frame = element('span', '', parent);
     frame.className = 'index-image';
     frame.dataset.state = 'loading';
     const img = element('img', '', frame);
     img.alt = alt;
-    img.loading = 'lazy';
+    img.loading = priority ? 'eager' : 'lazy';
+    if (priority) img.fetchPriority = 'high';
     img.decoding = 'async';
     const asset = catalogAssetPath(src);
     img.classList.toggle('index-vinyl', vinylDiscs.has(asset));
@@ -627,7 +639,7 @@ export function mountIndex(page) {
         return;
       }
       grid.dataset.rowSizes = rows.map(entries => entries.length).join(',');
-      for (const entries of rows) {
+      for (const [rowIndex, entries] of rows.entries()) {
         const line = element('div', '', grid);
         line.className = 'index-grid-row';
         for (const {item, emphasized} of entries) {
@@ -644,7 +656,7 @@ export function mountIndex(page) {
             const clip = video(file, a, false, true);
             videoObserver.observe(clip);
           } else if (source && (file?.preview || file?.kind === 'image')) {
-            const poster = image(source, a, item.title, 480);
+            const poster = image(source, a, item.title, 480, rowIndex < 2);
             if (item.types.includes('Posters') && !isSvg(source)) posterObserver.observe(poster);
           } else element('span', item.title || '—', a);
         }
@@ -713,7 +725,7 @@ export function mountIndex(page) {
     startup.hidden = false;
     root.replaceChildren();
     root.setAttribute('aria-busy', 'true');
-    request ??= (endpoint || snapshot ? fetchCatalog() : makeSeed()).then(data => {
+    request ??= fetchCatalog().then(data => {
       catalog = {...data, works: withoutDuplicates(data.works)};
       render();
       if (current && !current.id && previewType) showPreview(previewType);

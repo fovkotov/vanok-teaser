@@ -14,6 +14,32 @@
   }
 </script>
 <meta name="catalog-api" content="https://vanok-index.fovkotov.workers.dev/">
+<script>
+  const indexEntry = new URL('catalog/index.mjs?v=first-screen', document.baseURI);
+  let initialCatalog;
+  if (isIndexPath || /^#\/?index(?:[/?]|$)/.test(location.hash)) {
+    const api = document.querySelector('meta[name="catalog-api"]')?.content;
+    const snapshot = document.querySelector('meta[name="catalog-snapshot"]')?.content;
+    if (api || snapshot) {
+      const url = api ? new URL('/api/catalog', api) : new URL(snapshot, document.baseURI);
+      initialCatalog = fetch(url, {cache:'no-store', priority:'high'})
+        .then(response => response.ok ? response.json() : null)
+        .catch(() => null);
+    }
+    for (const href of ['catalog/vendor/motion-one-10.18.0.mjs', 'catalog/media-ratios.mjs?v=asset-ratios']) {
+      const preload = document.createElement('link');
+      preload.rel = 'modulepreload';
+      preload.href = href;
+      document.head.append(preload);
+    }
+    import(indexEntry.href).catch(() => {});
+    const styles = document.createElement('link');
+    styles.rel = 'preload';
+    styles.as = 'style';
+    styles.href = 'catalog/index.css?v=detail-rail';
+    document.head.append(styles);
+  }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0A1AE9" media="(max-width: 700px)">
 <title>Vanök Regular — graphic designer and art director</title>
@@ -2669,9 +2695,9 @@ function openIndexPage() {
     indexStyles.href = 'catalog/index.css?v=detail-rail';
     document.head.append(indexStyles);
   }
-  const indexModule = new URL('catalog/index.mjs?v=light-media', document.baseURI);
-  indexLoading = import(indexModule.href).then(({ mountIndex }) => {
-    showIndex = mountIndex(indexPage);
+  indexLoading = import(indexEntry.href).then(({ mountIndex }) => {
+    showIndex = mountIndex(indexPage, initialCatalog);
+    initialCatalog = undefined;
     if (!indexPage.hidden) showIndex(true);
   }).catch(error => {
     indexLoading = null;
