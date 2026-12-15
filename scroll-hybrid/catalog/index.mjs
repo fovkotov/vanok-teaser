@@ -1,4 +1,4 @@
-import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=trash';
+import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=tools';
 import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs';
 import { mountDarts } from './index-darts.mjs?v=tracked-board';
@@ -57,7 +57,7 @@ export function mountIndex(page) {
   const filterLinks = new Map();
   chrome.querySelector('.index-all').href = new URL('#/index', location.href).href;
   for (const type of ['All', 'Covers', 'Posters', 'Clothes', 'Letterings',
-    'Typefaces', 'Logotypes', 'Titles', 'Video', 'Objects']) {
+    'Typefaces', 'Logotypes', 'Titles', 'Video', 'Objects', 'Tools']) {
     const filterLink = link(type, type === 'All' ? '#/index' : '#/index?type=' + encodeURIComponent(type), filters);
     filterLink.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'touch') showPreview(type);
