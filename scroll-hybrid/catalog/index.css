@@ -198,7 +198,9 @@
 .index-page:not([data-index-work]) .index-content {
   inset: 0 calc(var(--index-sidebar-width) + var(--index-gutter)) 0 0;
   padding-top: var(--index-header-height);
+  scrollbar-width: none;
 }
+.index-page:not([data-index-work]) .index-content::-webkit-scrollbar { display: none; }
 .index-content a { color: inherit; }
 .index-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .index-grid-row { display: flex; min-width: 0; gap: 8px; }

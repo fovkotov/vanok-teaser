@@ -2666,7 +2666,7 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=index-polish';
+    indexStyles.href = 'catalog/index.css?v=index-no-scrollbar';
     document.head.append(indexStyles);
   }
   const indexModule = new URL('catalog/index.mjs?v=live-catalog', document.baseURI);
