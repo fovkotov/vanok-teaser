@@ -109,6 +109,9 @@ body[data-layout="mobile"] .intro-theme-toggle .mobile-theme-icon {
   height: 100svh;
   touch-action: pan-y;
 }
+[data-layout="mobile"] .flat-cases[data-below-intro] {
+  opacity: 0;
+}
 body[data-layout="mobile"] .hybrid-header .bio {
   left: var(--mobile-bio-left);
   width: var(--mobile-bio-width);

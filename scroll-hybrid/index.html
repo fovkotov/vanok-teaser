@@ -2152,7 +2152,7 @@
 <script>
   const layoutSheet = document.createElement('link');
   layoutSheet.rel = 'stylesheet';
-  layoutSheet.href = 'scroll-hybrid.css?v=mobile-thumb-spacing';
+  layoutSheet.href = 'scroll-hybrid.css?v=mobile-intro-visibility';
   document.head.append(layoutSheet);
 </script>
 <link rel="stylesheet" href="catalog/index.css?v=index-shell">
@@ -2887,7 +2887,7 @@ function showRouteStamps(name) {
     const frame = document.createElement('iframe');
     frame.className = 'stamp-teaser';
     frame.title = `${ROUTE_DIALOGS[name][0]} stamps`;
-    frame.src = 'stub.html?embed=stamps&surface=dialog&v=focus-styles';
+    frame.src = 'stub.html?embed=stamps&surface=dialog&v=shared-seals-grid';
     frame.tabIndex = -1;
     routeStampFrames.set(name, frame);
     routeDialog.prepend(frame);
@@ -3033,14 +3033,14 @@ function mountFlatScroll(root, mobile) {
   const layout = mobile ? 'mobile' : 'desktop';
   root.innerHTML = `
     <div class="flat-intro" aria-hidden="true"></div>
-    <main class="flat-cases">
+    <main class="flat-cases"${mobile ? ' data-below-intro' : ''}>
       ${mobile ? MOBILE_CASES : CASE_COVERS.map(cover => `
         <section class="case" data-case="${cover.slug}" aria-label="${cover.title}">
           <div class="case-cover">${cover.html}</div>
         </section>`).join('')}
     </main>
     <section class="signoff flat-signoff" aria-label="Leave a stamp">
-      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=focus-styles" title="Sign Here" loading="lazy"></iframe>
+      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=shared-seals-grid" title="Sign Here" loading="lazy"></iframe>
     </section>`;
   const list = root.querySelector('.flat-cases');
   const captionObserver = mobile ? new ResizeObserver(entries => {
@@ -3154,6 +3154,10 @@ function mountFlatScroll(root, mobile) {
   function updateMobileScroll() {
     const height = header.clientHeight;
     const { top, bottom } = list.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const viewportBottom = viewport ? viewport.offsetTop + viewport.height : innerHeight;
+    // Safari can composite offscreen content behind its translucent toolbar.
+    list.toggleAttribute('data-below-intro', scrollY <= 0 || top >= viewportBottom);
     const coversScreen = top <= 0 && bottom >= height;
     const visible = bottom > 0 && top < height;
     const navLabel = mobileNav.firstElementChild.getBoundingClientRect();
@@ -3326,6 +3330,7 @@ function mountFlatScroll(root, mobile) {
   const stopCovers = mountCaseCovers(root, mobile);
   addEventListener('scroll', onBoardScroll, { passive: true });
   addEventListener('resize', onResize);
+  if (mobile) window.visualViewport?.addEventListener('resize', queueScroll);
   addEventListener('gallery-layout-change', onResize);
   addEventListener('header-apple-mounted', queueScroll);
   reducedMotion.addEventListener('change', queueScroll);
@@ -3340,6 +3345,7 @@ function mountFlatScroll(root, mobile) {
     cancelAnimationFrame(frame);
     removeEventListener('scroll', onBoardScroll);
     removeEventListener('resize', onResize);
+    if (mobile) window.visualViewport?.removeEventListener('resize', queueScroll);
     removeEventListener('gallery-layout-change', onResize);
     removeEventListener('header-apple-mounted', queueScroll);
     reducedMotion.removeEventListener('change', queueScroll);

@@ -12,15 +12,14 @@
   }
   var KEY = 'vanok_signatures_v2';
   var POOL_KEY = 'vanok_signature_pool_v2';
-  // serve.py answers /api/signatures locally; GitHub Pages is static, so the
-  // live site shares one catalog through the Cloudflare worker in worker/.
+  // The static preview and the public site read the same catalog as the admin.
+  // serve.py on port 8765 remains available as a standalone local catalog.
   var LOCAL_HOST = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   var SHARED_API = 'https://vanok-signatures.fovkotov.workers.dev/signatures';
-  var API = LOCAL_HOST ? '/api/signatures' : SHARED_API;
-  if (LOCAL_HOST) {
-    var apiOverride = new URLSearchParams(location.search).get('sigapi');
-    if (apiOverride) API = apiOverride;
-  }
+  var apiOverride = LOCAL_HOST && new URLSearchParams(location.search).get('sigapi');
+  var standalone = location.protocol === 'file:' || (LOCAL_HOST && location.port === '8765');
+  var API = apiOverride || (standalone ? '/api/signatures' : SHARED_API);
+  var sharedPreview = LOCAL_HOST && !standalone && !apiOverride;
   var FILE_URL = 'design/stamps/custom-signatures.json';
   var PRESETS = [
     { id: 'preset-folder42-blue', kind: 'stamp', preset: true, text: 'Vanök Regular', src: 'design/stamps/folder-42/blue.png', colorName: 'blue', castHex: 0x0c6df4 },
@@ -1407,6 +1406,7 @@
     grid.scrollTop = 0;
     library.scrollTop = 0;
     renderGrid(freshId, from);
+    if (!freshId) loadShared();
   }
   function closeModal(done) {
     clearFlight();
@@ -2072,7 +2072,7 @@
       if (shared && isRemoteSrc(item.src) && !held[item.id]) return;
       seen[item.id] = 1;
       next.push(item);
-      if (shared && !isRemoteSrc(item.src)) {
+      if (shared && !isRemoteSrc(item.src) && (!sharedPreview || held[item.id])) {
         item.localOnly = true;
         upload.push(item);
       }
