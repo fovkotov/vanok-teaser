@@ -117,7 +117,6 @@
   transform: translate(calc(var(--dot-x) + var(--filter-dot-gap, .286em)), calc(var(--dot-y) - var(--filter-dot-size, 16px) / 2));
 }
 .index-filter-dot[data-positioned] { visibility: visible; }
-.index-filters [aria-current="page"] { text-decoration: underline; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .index-page :is(.index-list-nav a:not(.email-copy), .index-back, .index-filters a):hover {
     animation: intro-link-blink 1s step-end infinite;
@@ -275,8 +274,14 @@
 }
 .index-grid a > :is(video, .index-image) { position: absolute; inset: 0; }
 .index-grid a > :is(video, .index-image), .index-grid .index-image img { width: 100%; height: 100%; object-fit: contain; }
-.index-grid a[data-emphasized] { flex-grow: calc(var(--media-ratio, 1) * 1.45); }
-.index-grid[data-lettering] a[data-emphasized] { flex-grow: calc(var(--media-ratio, 1) * 1.65); }
+.index-grid[data-packed] {
+  --packed-gap: 8px;
+  grid-template-columns: repeat(var(--packed-columns, 2), minmax(0, 1fr));
+  grid-auto-rows: 4px;
+  grid-auto-flow: row dense;
+  gap: 0 var(--packed-gap);
+  align-items: start;
+}
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .index-grid a > * { transition: transform 160ms ease; }
   .index-grid a:hover { z-index: 1; }
@@ -299,7 +304,7 @@
 .index-grid .index-image:has(> .index-full-image) > img:first-child { visibility: hidden; }
 .index-grid canvas[data-paper] { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 @media (prefers-reduced-motion: no-preference) {
-  .index-vinyl { animation: case-vinyl-spin 1.8s linear infinite; }
+  .index-vinyl { animation: case-vinyl-spin 3.6s linear infinite; }
 }
 .index-image { display: block; position: relative; overflow: hidden; }
 .index-grid a:has(> video[data-loading])::after {
@@ -416,10 +421,9 @@
 .index-related-strip > button { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 .index-related-strip > button:focus-visible { outline: 1px solid currentColor; outline-offset: -1px; }
 .index-related-strip .index-image { height: 100%; }
-.index-related-strip .index-image[data-state="loading"] { background: none; animation: none; }
 .index-related-strip .index-image img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; object-position: center top; }
 @media (prefers-reduced-motion: no-preference) {
-  .index-related-strip > [data-selected] .index-image {
+  .index-related-strip > [data-selected] .index-image[data-state="ready"] {
     animation: index-active-thumbnail 1.2s steps(1, end) infinite;
   }
 }
@@ -623,7 +627,6 @@
   }
   .index-services-dialog .index-filters a { display: flex; align-items: center; gap: calc(4 * var(--mobile-unit)); width: max-content; }
   .index-services-dialog .index-filters a::before { inset: -1px 0; }
-  .index-services-dialog .index-filters [aria-current="page"] { text-decoration: none; }
   .index-services-dialog .index-filter-dot {
     --filter-dot-gap: 4px;
     background: url("./assets/index-ui/active-filter.svg") center / contain no-repeat;
@@ -676,6 +679,7 @@
   }
   .index-grid { margin-inline: calc(4 * var(--mobile-unit)); }
   .index-grid, .index-grid-row { gap: calc(4 * var(--mobile-unit)); }
+  .index-grid[data-packed] { --packed-gap: calc(4 * var(--mobile-unit)); }
   .index-swipe-preview {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);

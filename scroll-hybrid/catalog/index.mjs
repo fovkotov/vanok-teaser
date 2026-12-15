@@ -2,8 +2,8 @@ import { thumbs } from './thumbs.mjs';
 import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=art-direction';
 import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
 import { boardPin, mountDarts } from './index-darts.mjs?v=board-insets';
-import { mountDartThrow } from './index-dart-throw.mjs?v=board-pin';
-import { mountIndexZoom } from './index-zoom.mjs?v=scrollable-viewer';
+import { mountDartThrow } from './index-dart-throw.mjs?v=packed-grid';
+import { mountIndexZoom } from './index-zoom.mjs?v=packed-grid';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
 const vinylDiscs = new Set([
@@ -249,6 +249,10 @@ export function mountIndex(page, initialCatalog) {
     for (const label of order) filters.insertBefore(filterLinks.get(label), filterDot);
   }
   function clearContent() {
+    if (packedGrid) {
+      packedGridObserver.disconnect();
+      packedGrid = null;
+    }
     root.replaceChildren(...(mobile.matches ? [header, sidebar] : []));
   }
   placeSidebar();
@@ -256,6 +260,15 @@ export function mountIndex(page, initialCatalog) {
   const snapshot = document.querySelector('meta[name="catalog-snapshot"]')?.content;
   let catalog, request, current;
   let orderedWorks;
+  let packedGrid;
+  let packedOrder;
+  let packedLayoutFrame;
+  const measuredGridRatios = new Map();
+  const packedGridObserver = new ResizeObserver(() => {
+    if (packedGrid?.grid.isConnected && packedGrid.grid.clientWidth !== packedGrid.width) {
+      layoutPackedGrid(packedGrid.grid, packedGrid.entries, packedGrid.columns);
+    }
+  });
   let relatedStrip;
   let pendingRelatedSlide;
   let previewType;
@@ -433,7 +446,7 @@ export function mountIndex(page, initialCatalog) {
     const {identifier, clientX, clientY} = event.touches[0];
     const parts = [...view.querySelectorAll('.index-viewer-media, .index-detail-rail')];
     if (zoom.surface) parts.push(zoom.surface);
-    const works = gridWorks(current.filter);
+    const works = viewerWorks(current.filter);
     const index = works.findIndex(work => work.id === current.id);
     const neighbors = index < 0 ? {} : {[-1]:works[index - 1], 1:works[index + 1]};
     viewerSwipe = {
@@ -513,10 +526,17 @@ export function mountIndex(page, initialCatalog) {
     return orderedWorks.filter(work => visibleInFilter(work, filter));
   }
 
+  function viewerWorks(filter) {
+    const works = gridWorks(filter);
+    if (packedOrder?.filter !== filter) return works;
+    const indexes = packedOrder.indexes;
+    return works.sort((a, b) => (indexes.get(a.id) ?? Infinity) - (indexes.get(b.id) ?? Infinity));
+  }
+
   function stepGrid(direction, wrap = false) {
     if (!catalog) return false;
     const {id, filter} = current;
-    const works = wrap ? (orderedWorks ?? catalog.works).filter(work => visibleInFilter(work, filter)) : gridWorks(filter);
+    const works = wrap && !orderedWorks ? catalog.works.filter(work => visibleInFilter(work, filter)) : viewerWorks(filter);
     const index = works.findIndex(work => work.id === id);
     const next = wrap
       ? index < 0 ? works.at(direction > 0 ? 0 : -1) : works[(index + direction + works.length) % works.length]
@@ -824,6 +844,91 @@ export function mountIndex(page, initialCatalog) {
     }
   }
 
+  function layoutPackedGrid(grid, entries, columns) {
+    grid.style.setProperty('--packed-columns', columns);
+    const styles = getComputedStyle(grid);
+    const width = grid.clientWidth;
+    const gap = parseFloat(styles.columnGap);
+    const rowHeight = parseFloat(styles.gridAutoRows);
+    const trackWidth = Math.max(1, (width - (columns - 1) * gap) / columns);
+    if (packedGrid?.grid !== grid) {
+      packedGridObserver.disconnect();
+      packedGridObserver.observe(grid);
+    }
+    packedGrid = {grid, entries, columns, width};
+    const heights = Array(columns).fill(0);
+    entries.forEach(({span}, index) => {
+      const tile = grid.children[index];
+      const top = Math.min(...heights);
+      let start = heights.indexOf(top);
+      let size = Math.min(columns, Math.ceil(span / 2));
+      // Only widen across neighboring columns when doing so leaves at most two empty rows.
+      while (size > 1) {
+        const fit = heights.findIndex((height, column) => height === top && column + size <= columns &&
+          heights.slice(column, column + size).every(neighbor => neighbor <= top + 2));
+        if (fit >= 0) {
+          start = fit;
+          break;
+        }
+        size--;
+      }
+      const row = Math.max(...heights.slice(start, start + size));
+      const ratio = Number(tile.style.getPropertyValue('--media-ratio'));
+      const artWidth = (trackWidth + gap) * size - gap;
+      const rows = Math.max(1, Math.ceil((artWidth / ratio + gap) / rowHeight));
+      tile.style.gridColumn = `${start + 1} / span ${size}`;
+      tile.style.gridRow = `${row + 1} / span ${rows}`;
+      heights.fill(row + rows, start, start + size);
+    });
+  }
+
+  function queuePackedGridLayout() {
+    if (packedLayoutFrame) return;
+    packedLayoutFrame = requestAnimationFrame(() => {
+      packedLayoutFrame = undefined;
+      if (packedGrid?.grid.isConnected && !current?.id) {
+        layoutPackedGrid(packedGrid.grid, packedGrid.entries, packedGrid.columns);
+      }
+    });
+  }
+
+  function gridTile(item, suffix, priority, packed = false) {
+    const tile = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix);
+    tile.dataset.workId = item.id;
+    tile.setAttribute('aria-label', workLabel(item));
+    const file = item.media[item.previewIndex || 0];
+    if (file?.kind === 'font') tile.dataset.fontTester = '';
+    const source = file?.kind === 'video' ? file.src : artworkPreview(file);
+    const path = catalogAssetPath(source);
+    const ratio = (packed ? measuredGridRatios.get(path) : undefined) ?? mediaRatios[path] ?? 1;
+    tile.style.setProperty('--media-ratio', ratio);
+
+    function updateRatio(width, height) {
+      if (!packed || !width || !height) return;
+      const measured = width / height;
+      if (Math.abs(measured - Number(tile.style.getPropertyValue('--media-ratio'))) < .001) return;
+      measuredGridRatios.set(path, measured);
+      tile.style.setProperty('--media-ratio', measured);
+      if (tile.parentElement === packedGrid?.grid) queuePackedGridLayout();
+    }
+
+    if (file?.kind === 'video') {
+      const clip = video(file, tile, false, true);
+      if (packed) clip.addEventListener('loadedmetadata', () => updateRatio(clip.videoWidth, clip.videoHeight), {once:true});
+      videoObserver.observe(clip);
+    } else if (source && (file?.preview || file?.kind === 'image')) {
+      const poster = image(source, tile, '', 480, priority);
+      if (packed) poster.addEventListener('load', () => updateRatio(poster.naturalWidth, poster.naturalHeight), {once:true});
+      if (item.types.includes('Posters') && !isSvg(source)) {
+        poster.dataset.posterArtwork = '';
+        posterObserver.observe(poster);
+      }
+    } else {
+      element('span', item.primary || 'Work', tile);
+    }
+    return tile;
+  }
+
   let viewerVideoEvents;
   function watchViewerVideo(clip, media) {
     const status = element('span', '', media);
@@ -1051,29 +1156,35 @@ export function mountIndex(page, initialCatalog) {
       const items = gridWorks(filter);
       const compact = mobile.matches;
       const lettering = filter === 'Letterings';
-      const emphasisInterval = lettering ? 2 : filter === 'Logotypes' ? 3 : 0;
+      const packed = lettering || filter === 'Logotypes';
       const largestTiles = scale.value === scale.max;
       const columns = 28 - Math.floor(scale.valueAsNumber * 1.5);
       const compactColumns = largestTiles ? 1 : Math.max(2, Math.ceil(columns / 8));
-      const letteringColumns = largestTiles ? 1 : Math.max(2, Math.round(columns / 4));
       const grid = existingGrid || element('div', '', root);
       grid.className = 'index-grid';
-      grid.toggleAttribute('data-lettering', lettering);
+      grid.toggleAttribute('data-packed', packed);
+      if (packed && items.length) {
+        const packedColumns = compact ? compactColumns : Math.max(2, Math.round(columns / (lettering ? 3.5 : 2)));
+        const planned = plan(items, catalog.settings, packedColumns * 2);
+        if (!existingGrid) grid.append(...planned.map(({item}, index) => gridTile(item, suffix, index < 8, true)));
+        layoutPackedGrid(grid, planned, packedColumns);
+        root.scrollTop = positions.get(filter) || 0;
+        return;
+      }
       const rows = [];
       let row = [];
       let spans = 0;
-      for (const [index, entry] of plan(items, catalog.settings, columns).entries()) {
-        const emphasized = emphasisInterval > 0 && (index + 1) % emphasisInterval === 0;
-        row.push({...entry, emphasized});
-        spans += entry.span + (emphasized ? 1 : 0);
-        if (compact ? row.length === compactColumns : spans >= columns || (lettering && row.length === letteringColumns)) {
+      for (const entry of plan(items, catalog.settings, columns)) {
+        row.push(entry);
+        spans += entry.span;
+        if (compact ? row.length === compactColumns : spans >= columns) {
           rows.push(row);
           row = [];
           spans = 0;
         }
       }
       if (row.length) {
-        if (!compact && !lettering && rows.length && spans < columns / 2) rows.at(-1).push(...row);
+        if (!compact && rows.length && spans < columns / 2) rows.at(-1).push(...row);
         else rows.push(row);
       }
 
@@ -1103,27 +1214,7 @@ export function mountIndex(page, initialCatalog) {
       for (const [rowIndex, entries] of rows.entries()) {
         const line = element('div', '', grid);
         line.className = 'index-grid-row';
-        for (const {item, emphasized} of entries) {
-          const a = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix, line);
-          a.dataset.workId = item.id;
-          a.toggleAttribute('data-emphasized', emphasized);
-          a.setAttribute('aria-label', workLabel(item));
-          const file = item.media[item.previewIndex || 0];
-          if (file?.kind === 'font') a.dataset.fontTester = '';
-          const source = file?.kind === 'video' ? file.src : artworkPreview(file);
-          const path = catalogAssetPath(source);
-          a.style.setProperty('--media-ratio', mediaRatios[path] ?? 1);
-          if (file?.kind === 'video') {
-            const clip = video(file, a, false, true);
-            videoObserver.observe(clip);
-          } else if (source && (file?.preview || file?.kind === 'image')) {
-            const poster = image(source, a, '', 480, rowIndex < 2);
-            if (item.types.includes('Posters') && !isSvg(source)) {
-              poster.dataset.posterArtwork = '';
-              posterObserver.observe(poster);
-            }
-          } else element('span', item.primary || 'Work', a);
-        }
+        line.append(...entries.map(({item}) => gridTile(item, suffix, rowIndex < 2)));
       }
       if (!items.length) element('p', 'No works in this category yet.', root);
     }
@@ -1156,6 +1247,9 @@ export function mountIndex(page, initialCatalog) {
       for (const clip of root.querySelectorAll('video')) clip.pause();
       hidePreview();
       orderedWorks = null;
+      packedOrder = null;
+      packedGrid = null;
+      packedGridObserver.disconnect();
       positions.clear();
       current = null;
       return;
@@ -1178,6 +1272,17 @@ export function mountIndex(page, initialCatalog) {
     }
     if (mobile.matches && !sidebar.hidden && next.id) {
       sidebar.style.setProperty('--index-mobile-sidebar-height', sidebar.offsetHeight + 'px');
+    }
+    if (!current?.id && next.id) {
+      const grid = root.querySelector('.index-grid[data-packed]');
+      if (grid && current?.filter === next.filter) {
+        const tiles = [...grid.children].filter(tile => tile.dataset.workId);
+        const ordered = tiles.map(tile => ({id:tile.dataset.workId, top:tile.offsetTop, left:tile.offsetLeft}))
+          .sort((a, b) => a.top - b.top || a.left - b.left);
+        packedOrder = {filter:next.filter, indexes:new Map(ordered.map(({id}, index) => [id, index]))};
+      } else {
+        packedOrder = null;
+      }
     }
     const transition = !sameView && catalog ? zoom.capture(current, next) : null;
     const flyFilterDot = Boolean(current && !current.id && !next.id && current.filter !== next.filter);
@@ -1202,6 +1307,7 @@ export function mountIndex(page, initialCatalog) {
       if (!sameView) {
         render(false, transition);
         zoom.play(transition, clip => videoObserver.observe(clip), () => {
+          if (packedGrid?.grid.isConnected) queuePackedGridLayout();
           if (!printOnReturn) return;
           posterObserver.disconnect();
           for (const poster of root.querySelectorAll('[data-poster-artwork]')) posterObserver.observe(poster);

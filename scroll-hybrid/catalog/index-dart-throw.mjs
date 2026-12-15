@@ -141,7 +141,7 @@ function firstContact(page, flight) {
     if (!aimedAtThumb) surfaces.push({anchor:slider, rect, test:p =>
       Math.abs(vertical ? p.x-cx : p.y-cy) <= .55});
   }
-  const media = headerShot ? [] : page.querySelectorAll('.index-grid-row > a, .index-viewer-media, .index-related a, .index-file-thumbnails button, .index-theme, .index-category-preview :is(img,video), .index-darts-fallback');
+  const media = headerShot ? [] : page.querySelectorAll('.index-grid a[data-work-id], .index-viewer-media, .index-related a, .index-file-thumbnails button, .index-theme, .index-category-preview :is(img,video), .index-darts-fallback');
   for (const anchor of media) {
     if (page.hasAttribute('data-index-work') && anchor.closest('.index-grid')) continue;
     const rect = anchor.getBoundingClientRect();

@@ -1,12 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" data-palette="portfolio" data-theme="0" class="page-ready">
+<html lang="en" data-palette="portfolio" data-theme="0" data-case-scroll class="page-ready">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
   const isProductionRoot = location.pathname === '/' &&
     ['vanokregular.com', 'www.vanokregular.com'].includes(location.hostname);
   const isIndexPath = /^\/index\/?$/.test(location.pathname);
   const isMainPath = /^\/main\/?$/.test(location.pathname);
+  const startsInIndex = isIndexPath || /^#\/?index(?:[/?]|$)/.test(location.hash);
+  const mobileLayout = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)');
   if (isProductionRoot || isMainPath || isIndexPath) {
     const base = document.createElement('base');
     base.href = '/scroll-hybrid/';
@@ -15,9 +18,9 @@
 </script>
 <meta name="catalog-api" content="https://vanok-index.fovkotov.workers.dev/">
 <script>
-  const indexEntry = new URL('catalog/index.mjs?v=grid-video-stripes', document.baseURI);
+  const indexEntry = new URL('catalog/index.mjs?v=packed-type-grid', document.baseURI);
   let initialCatalog;
-  if (isIndexPath || /^#\/?index(?:[/?]|$)/.test(location.hash)) {
+  if (startsInIndex) {
     const api = document.querySelector('meta[name="catalog-api"]')?.content;
     const snapshot = document.querySelector('meta[name="catalog-snapshot"]')?.content;
     if (api || snapshot) {
@@ -33,13 +36,8 @@
       document.head.append(preload);
     }
     import(indexEntry.href).catch(() => {});
-    const styles = document.createElement('link');
-    styles.rel = 'preload';
-    styles.as = 'style';
-    styles.href = 'catalog/index.css?v=grid-video-stripes';
-    document.head.append(styles);
   } else {
-    const mobile = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)').matches;
+    const mobile = mobileLayout.matches;
     const hero = document.createElement('link');
     hero.rel = 'preload';
     hero.as = mobile ? 'fetch' : 'image';
@@ -52,7 +50,6 @@
     document.head.append(cases);
   }
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="design/assets/mobile-typography.css">
 <meta name="theme-color" content="#0A1AE9" media="(max-width: 700px)">
 <title>Vanök Regular — graphic designer and art director</title>
@@ -436,9 +433,6 @@
      Каждая полоса 4087×800 листается горизонтально, страница — вертикально. */
   html:has(body[data-route="board"]),
   body[data-route="board"] {
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
     background: #E9E9E9;
     overscroll-behavior: none;
   }
@@ -1619,7 +1613,7 @@
     height: auto;
     aspect-ratio: 1;
     translate: -50% -50%;
-    animation: case-vinyl-spin 7s linear infinite;
+    animation: case-vinyl-spin 14s linear infinite;
   }
   @media (prefers-reduced-motion: reduce) {
     .case-cover .case-hover-art.case-hover-vinyl { animation: none; }
@@ -1657,7 +1651,7 @@
       animation: case-preview-appear 140ms ease-out;
     }
     .case-cover .case-hover-preview img.case-hover-vinyl {
-      animation: case-preview-appear 140ms ease-out, case-vinyl-spin 7s linear infinite;
+      animation: case-preview-appear 140ms ease-out, case-vinyl-spin 14s linear infinite;
     }
   }
   .mobile-case[data-case="ooes"] .mobile-preview-media img[src$="/789d5-white.svg"] { object-fit: contain; }
@@ -2052,13 +2046,9 @@
   .portfolio-loader-error { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); background: #e9e9e9; color: #0a1ae9; padding: .75em; text-align: center; }
   .portfolio-loader-error button { color: inherit; font: inherit; cursor: pointer; }
 
-  html[data-case-scroll]:has(body[data-route="board"]) {
-    height: auto;
-    overflow: hidden auto;
-  }
-  html[data-case-scroll] body[data-route="board"] {
-    height: auto;
-    overflow: visible;
+  html[data-case-scroll] {
+    overflow-x: hidden;
+    overflow-y: auto;
   }
   .flat-intro { height: 100dvh; }
   .flat-cases {
@@ -2165,6 +2155,7 @@
   layoutSheet.href = 'scroll-hybrid.css?v=mobile-thumb-spacing';
   document.head.append(layoutSheet);
 </script>
+<link rel="stylesheet" href="catalog/index.css?v=index-shell">
 <style>
 @media (min-width: 701px) and (not ((max-width: 1024px) and (orientation: portrait) and (pointer: coarse))) {
   .index-startup .index-image { display: none; }
@@ -2202,7 +2193,8 @@
     loader.hidden = false;
     startupTimeout = setTimeout(showError, 30000);
   };
-  if (isIndexPath || /^#\/?index(?:[/?]|$)/.test(location.hash)) document.body.dataset.route = 'index';
+  document.body.dataset.layout = mobileLayout.matches ? 'mobile' : 'board';
+  if (startsInIndex) document.body.dataset.route = 'index';
   else start();
   addEventListener('portfolio-load-start', start);
   error.querySelector('button').addEventListener('click', () => location.reload());
@@ -2222,9 +2214,6 @@
     }));
   });
 })();
-</script>
-<script>
-  if (matchMedia('(max-width: 700px)').matches) document.body.dataset.layout = 'mobile';
 </script>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
@@ -2256,6 +2245,44 @@
   <img class="mobile-theme-icon" data-art="design/assets/intro-theme-crosshair-mobile.svg" alt="">
 </button>
 <div id="app"></div>
+<main id="index-page" class="index-page" aria-labelledby="index-page-title" hidden>
+<header class="route-dialog-head">
+  <h1 id="index-page-title" tabindex="-1">Index</h1>
+  <a class="index-back" href="#/board" aria-label="Vanök Regular — Board">Vanök Regular</a>
+  <nav class="index-list-nav" aria-label="Portfolio">
+    <span class="index-bio">Art Director and Graphic Designer based in Belgrade</span>
+    <a class="index-email email-copy" href="mailto:vanokregular@gmail.com" aria-label="Copy email address"><span class="email-copy-address">vanokregular@gmail.com</span><span class="email-copy-action" aria-live="polite">Copy Email</span></a>
+    <a class="index-all" href="#/index">Index</a>
+    <a class="index-about" href="#/about">About</a>
+    <button class="index-theme crosshair" type="button" aria-label="Cycle theme">
+      <picture>
+        <source media="(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)" srcset="design/assets/intro-theme-crosshair-mobile.svg">
+        <img src="design/assets/intro-theme-crosshair.svg" alt="">
+      </picture>
+    </button>
+  </nav>
+</header>
+<div class="index-startup" role="status" aria-label="Loading Index">
+  <div class="index-image" data-state="loading" aria-hidden="true"></div>
+</div>
+<p class="index-startup-error" role="alert" hidden></p>
+</main>
+<nav id="mobile-portfolio-nav" class="mobile-site-nav" aria-label="Portfolio">
+  <a href="#/index">Index</a>
+  <a class="email-copy" href="mailto:vanokregular@gmail.com" aria-label="Copy email address"><span class="email-copy-address">vanokregular@gmail.com</span><span class="email-copy-action" aria-live="polite">Copy Email</span></a>
+  <a href="#/about">About</a>
+</nav>
+<script>
+  if (startsInIndex) {
+    document.getElementById('app').hidden = true;
+    document.getElementById('index-page').hidden = false;
+  }
+  if (isIndexPath || isMainPath || isProductionRoot) {
+    document.querySelector('.index-back').href = '/main';
+    for (const link of document.querySelectorAll('.index-all, #mobile-portfolio-nav a:first-child')) link.href = '/index';
+    for (const link of document.querySelectorAll('.index-about, #mobile-portfolio-nav a:last-child')) link.href = '/main#/about';
+  }
+</script>
 <dialog class="gallery-settings" aria-labelledby="gallery-settings-title">
   <div class="gallery-settings-heading">
     <h2 id="gallery-settings-title">Gallery layout</h2>
@@ -2308,9 +2335,7 @@ document.querySelector('.intro-name').addEventListener('click', event => {
   event.preventDefault();
   scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 });
-document.documentElement.setAttribute('data-case-scroll', '');
 const portfolioLoader = document.getElementById('portfolio-loader');
-const mobileLayout = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)');
 function mountEmailCopy(link) {
   const action = link.querySelector('.email-copy-action');
   let reset;
@@ -2814,55 +2839,21 @@ routeDialog.innerHTML = `<header class="route-dialog-head">
 </div>`;
 document.body.append(routeDialog);
 const routeStampFrames = new Map();
-const indexPage = document.createElement('main');
-indexPage.className = 'index-page';
-indexPage.hidden = true;
-indexPage.setAttribute('aria-labelledby', 'index-page-title');
-indexPage.innerHTML = `<header class="route-dialog-head">
-  <h1 id="index-page-title" tabindex="-1">Index</h1>
-  <a class="index-back" href="#/board">Board</a>
-  <nav class="index-list-nav" aria-label="Portfolio" hidden>
-    <span class="index-bio">Art Director and Graphic Designer based in Belgrade</span>
-    <a class="index-email email-copy" href="mailto:vanokregular@gmail.com" aria-label="Copy email address"><span class="email-copy-address">vanokregular@gmail.com</span><span class="email-copy-action" aria-live="polite">Copy Email</span></a>
-    <a class="index-all">Index</a>
-    <a class="index-about">About</a>
-    <button class="index-theme crosshair" type="button" aria-label="Cycle theme">
-      <picture>
-        <source media="(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)" srcset="design/assets/intro-theme-crosshair-mobile.svg">
-        <img src="design/assets/intro-theme-crosshair.svg" alt="">
-      </picture>
-    </button>
-  </nav>
-</header>
-<div class="index-startup" role="status" aria-label="Loading Index">
-  <div class="index-image" data-state="loading" aria-hidden="true"></div>
-</div>
-<p class="index-startup-error" role="alert" hidden></p>`;
-app.after(indexPage);
+const indexPage = document.getElementById('index-page');
 const indexHeading = indexPage.querySelector('h1');
 const indexBack = indexPage.querySelector('.index-back');
 indexBack.href = usesPortfolioPaths ? '/main' : new URL('#/board', location.href).href;
 indexPage.querySelector('.index-about').href = new URL('#/about', indexBack.href).href;
 mountEmailCopy(indexPage.querySelector('.index-email'));
-const mobileNav = document.createElement('nav');
-mobileNav.className = 'mobile-site-nav';
-mobileNav.setAttribute('aria-label', 'Portfolio');
-for (const link of [indexLink, indexPage.querySelector('.index-email'), indexPage.querySelector('.index-about')]) {
-  const item = link.cloneNode(true);
-  if (item.classList.contains('email-copy')) {
-    item.className = 'email-copy';
-    mountEmailCopy(item);
-  } else item.className = '';
-  mobileNav.append(item);
-}
+const mobileNav = document.getElementById('mobile-portfolio-nav');
+mountEmailCopy(mobileNav.querySelector('.email-copy'));
 const mobileDialogNav = mobileNav.cloneNode(true);
+mobileDialogNav.removeAttribute('id');
 mountEmailCopy(mobileDialogNav.querySelector('.email-copy'));
-document.body.append(mobileNav);
 routeDialog.append(mobileDialogNav);
 
 let showIndex;
 let indexLoading;
-let indexStyles;
 
 function openIndexPage() {
   if (showIndex) {
@@ -2874,12 +2865,6 @@ function openIndexPage() {
   const errorMessage = indexPage.querySelector('.index-startup-error');
   startup.hidden = false;
   errorMessage.hidden = true;
-  if (!indexStyles) {
-    indexStyles = document.createElement('link');
-    indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=grid-video-stripes';
-    document.head.append(indexStyles);
-  }
   indexLoading = import(indexEntry.href).then(({ mountIndex }) => {
     showIndex = mountIndex(indexPage, initialCatalog);
     initialCatalog = undefined;
@@ -3382,6 +3367,17 @@ async function loadCaseModule(file) {
   }
 }
 
+function loadBoardCases(layout) {
+  if (layout === 'mobile') {
+    return mobileCases ||= loadCaseModule('mobile-cases.js')
+      .then(data => { MOBILE_CASES = data.MOBILE_CASES; })
+      .catch(error => { mobileCases = null; throw error; });
+  }
+  return desktopCases ||= loadCaseModule('cases.js')
+    .then(data => { CASE_COVERS = data.CASE_COVERS; })
+    .catch(error => { desktopCases = null; throw error; });
+}
+
 async function preloadMountedPortfolio(mobile) {
   const loadId = ++portfolioLoadId;
   const intro = document.querySelectorAll(mobile
@@ -3418,6 +3414,18 @@ function paint(name) {
   const isIndex = name === 'index';
   const wasIndex = !indexPage.hidden;
   const layout = mobileLayout.matches ? 'mobile' : 'board';
+  if (!isIndex && (layout === 'mobile' ? !MOBILE_CASES : !CASE_COVERS)) {
+    loadBoardCases(layout).then(updateLayout).catch(error => {
+      if (parseRoute() === 'index') return;
+      console.error(error);
+      document.body.dataset.route = 'board';
+      indexPage.hidden = true;
+      showIndex?.(false);
+      dispatchEvent(new Event('portfolio-load-start'));
+      dispatchEvent(new Event('portfolio-load-error'));
+    });
+    return;
+  }
   document.body.dataset.route = isIndex ? 'index' : 'board';
   document.body.dataset.layout = layout;
   app.hidden = isIndex;
@@ -3426,6 +3434,7 @@ function paint(name) {
     if (routeDialog.open) routeDialog.close();
     if (gallerySettings.open) gallerySettings.close();
     openIndexPage();
+    loadBoardCases(layout).catch(() => {});
     if (!wasIndex) {
       scrollTo(0, 0);
       indexHeading.focus({ preventScroll: true });
@@ -3433,17 +3442,6 @@ function paint(name) {
     return;
   }
   if (wasIndex) showIndex?.(false);
-  if (layout === 'mobile' ? !MOBILE_CASES : !CASE_COVERS) {
-    const pending = layout === 'mobile'
-      ? mobileCases ||= loadCaseModule('mobile-cases.js').then(data => { MOBILE_CASES = data.MOBILE_CASES; })
-      : desktopCases ||= loadCaseModule('cases.js').then(data => { CASE_COVERS = data.CASE_COVERS; });
-    pending.then(updateLayout).catch(error => {
-      console.error(error);
-      dispatchEvent(new Event('portfolio-load-start'));
-      dispatchEvent(new Event('portfolio-load-error'));
-    });
-    return;
-  }
   if (!unmountBoard || mountedBoardLayout !== layout) {
     if (!unmountBoard && layout === 'mobile') dispatchEvent(new Event('portfolio-load-start'));
     unmountBoard?.();

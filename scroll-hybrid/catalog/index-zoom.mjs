@@ -96,7 +96,7 @@ export function mountIndexZoom(page, root) {
     const others = [];
     if (!reduced.matches && (opening || closing)) {
       const viewport = root.getBoundingClientRect();
-      for (const link of grid.querySelectorAll('.index-grid-row > a')) {
+      for (const link of grid.querySelectorAll('a[data-work-id]')) {
         if (link === tile) continue;
         const rect = link.getBoundingClientRect();
         if (rect.bottom > viewport.top && rect.top < viewport.bottom) others.push({link, rect});
