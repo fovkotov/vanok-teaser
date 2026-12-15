@@ -390,8 +390,8 @@ export function mountIndex(page, initialCatalog) {
     preview.replaceChildren();
   }
 
-  function renderDetailsTable(aside, project) {
-    const fields = Object.entries({Client:'client', Team:'team', Services:'services', Date:'date'})
+  function renderDetailsTable(aside, project, labels) {
+    const fields = Object.entries(labels)
       .map(([label, key]) => ({label, key, value:project?.[key]?.trim()}))
       .filter(({value}) => value && value !== '—');
     if (!fields.length) return;
@@ -459,14 +459,31 @@ export function mountIndex(page, initialCatalog) {
       media.className = 'index-viewer-media';
       const rail = element('div', '', view);
       rail.className = 'index-detail-rail';
-      rail.append(dartStation);
       const aside = element('aside', '', rail);
       aside.className = 'index-viewer-info';
       const project = catalog.cases.find(item => item.id === work.caseId);
       if (project) aside.dataset.caseId = project.id;
       aside.setAttribute('aria-label', project?.title || work.title?.trim() || 'Work details');
-      renderDetailsTable(aside, project);
-      if (project?.indexDescription?.trim()) element('p', project.indexDescription, aside);
+      const projectName = project?.title?.trim();
+      const description = project?.indexDescription?.trim();
+      if (projectName || description) {
+        const intro = element('header', '', aside);
+        intro.className = 'index-project-intro';
+        if (projectName) element('h2', projectName, intro);
+        if (description) {
+          const disclosure = element('button', '', intro);
+          disclosure.className = 'index-project-description';
+          disclosure.type = 'button';
+          disclosure.setAttribute('aria-expanded', 'false');
+          const copy = element('span', description, disclosure);
+          disclosure.onclick = () => {
+            const expanded = disclosure.getAttribute('aria-expanded') === 'true';
+            if (!expanded && copy.scrollHeight <= copy.clientHeight) return;
+            disclosure.setAttribute('aria-expanded', String(!expanded));
+          };
+        }
+      }
+      renderDetailsTable(aside, project, {Client:'client'});
       let activeFile = work.previewIndex || 0;
       function showMedia() {
         media.querySelector('video')?.pause();
@@ -568,7 +585,7 @@ export function mountIndex(page, initialCatalog) {
             else a.removeAttribute('aria-current');
           }
           const {nav} = relatedStrip;
-          aside.prepend(nav);
+          aside.append(nav);
           const active = nav.querySelector('[aria-current="true"]');
           if (active) {
             const bounds = nav.getBoundingClientRect();
@@ -578,6 +595,7 @@ export function mountIndex(page, initialCatalog) {
           }
         }
       }
+      renderDetailsTable(aside, project, {Team:'team', Services:'services', Date:'date'});
       if (project?.id && previousCase === project.id) rail.scrollTop = asideScroll;
     } else {
       if (dartStation.parentElement !== sidebar) sidebar.prepend(dartStation);

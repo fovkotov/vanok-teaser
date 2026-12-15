@@ -15,7 +15,7 @@
 </script>
 <meta name="catalog-api" content="https://vanok-index.fovkotov.workers.dev/">
 <script>
-  const indexEntry = new URL('catalog/index.mjs?v=first-screen', document.baseURI);
+  const indexEntry = new URL('catalog/index.mjs?v=project-panel', document.baseURI);
   let initialCatalog;
   if (isIndexPath || /^#\/?index(?:[/?]|$)/.test(location.hash)) {
     const api = document.querySelector('meta[name="catalog-api"]')?.content;
@@ -36,7 +36,7 @@
     const styles = document.createElement('link');
     styles.rel = 'preload';
     styles.as = 'style';
-    styles.href = 'catalog/index.css?v=detail-rail';
+    styles.href = 'catalog/index.css?v=project-panel';
     document.head.append(styles);
   }
 </script>
@@ -2692,7 +2692,7 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=detail-rail';
+    indexStyles.href = 'catalog/index.css?v=project-panel';
     document.head.append(indexStyles);
   }
   indexLoading = import(indexEntry.href).then(({ mountIndex }) => {
