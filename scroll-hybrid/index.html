@@ -2979,6 +2979,7 @@ function mountFlatScroll(root, mobile) {
   const introArt = document.querySelector('.hybrid-intro-art');
   const header = document.querySelector('.hybrid-header');
   const themeToggle = document.querySelector('.intro-theme-toggle');
+  const bio = header.querySelector('.bio');
   const headerItems = [...header.querySelectorAll(
     ':scope > :is(.intro-name, .bio, .ig-link, .index-link, .soon)'
   )];
@@ -3003,7 +3004,6 @@ function mountFlatScroll(root, mobile) {
     if (offset !== themeOffset) {
       themeOffset = offset;
       themeToggle.style.setProperty('--theme-scroll-y', `${offset}px`);
-      if (mobile) header.style.setProperty('--mobile-controls-y', `${offset}px`);
     }
     themeToggle.toggleAttribute('data-over-cover', !enteringSignoff && overCover);
     themeToggle.toggleAttribute('data-out-of-view', restBottom + offset <= 0 || restTop + offset >= height);
@@ -3016,6 +3016,9 @@ function mountFlatScroll(root, mobile) {
     const visible = bottom > 0 && top < height;
     const themeBounds = themeToggle.getBoundingClientRect();
     const themeLine = themeBounds.bottom - themeOffset;
+    const bioBottom = bio.offsetTop + bio.offsetHeight;
+    const bioOffset = Math.max(-bioBottom, Math.min(0, top - bioBottom));
+    header.style.setProperty('--mobile-controls-y', `${bioOffset}px`);
     const secondCoverTop = covers[1]?.getBoundingClientRect().top ?? Infinity;
     updateThemeToggle(secondCoverTop, themeLine, themeBounds, themeBounds.top - themeOffset,
       Infinity, height, visible && top < themeBounds.bottom);
