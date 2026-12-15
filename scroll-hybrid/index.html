@@ -2793,6 +2793,7 @@ let portfolioLoadId = 0;
 let headerAppleLoading;
 let mobileApple;
 let skipAppleEntry = false;
+let desktopAppleCaseTop = Infinity;
 const appleStage = document.createElement('div');
 appleStage.className = 'apple-view hybrid-apple-stage';
 appleStage.setAttribute('aria-hidden', 'true');
@@ -2825,11 +2826,12 @@ async function prepareMobileApple() {
 
 function startHeaderApple() {
   if (headerAppleLoading) return headerAppleLoading;
-  const appleModule = new URL('design/assets/header-apple.js?v=desktop-entry', document.baseURI);
+  const appleModule = new URL('design/assets/header-apple.js?v=apple-case-contact', document.baseURI);
   headerAppleLoading = import(appleModule.href).then(({ mountHeaderApple }) => new Promise(resolve => {
     const scrollDistance = () => Math.max(0, Math.min(scrollY, appleStage.clientHeight * 1.6));
     mountHeaderApple(() => mobileLayout.matches ? 0 : scrollDistance() / Math.max(1, appleStage.clientHeight), {
       hostParent: appleStage,
+      getCaseTop: () => desktopAppleCaseTop,
       getPlacement: () => {
         const height = appleStage.clientHeight || innerHeight;
         if (mobileLayout.matches) {
@@ -2960,15 +2962,19 @@ function mountFlatScroll(root, mobile) {
   let headerBounce;
   let mobileWidth;
   let themeOffset = 0;
-  function updateThemeToggle(coverTop, releaseLine, bounds, overCover = false) {
+  function updateThemeToggle(coverTop, releaseLine, bounds, restingTop, signoffTop, height, overCover = false) {
+    const restTop = bounds.top - themeOffset;
     const restBottom = bounds.bottom - themeOffset;
-    const offset = Math.max(-restBottom, Math.min(0, coverTop - releaseLine));
+    const enteringSignoff = signoffTop < height;
+    const offset = enteringSignoff
+      ? Math.max(restingTop, signoffTop + 8) - restTop
+      : Math.max(-restBottom, Math.min(0, coverTop - releaseLine));
     if (offset !== themeOffset) {
       themeOffset = offset;
       themeToggle.style.setProperty('--theme-scroll-y', `${offset}px`);
     }
-    themeToggle.toggleAttribute('data-over-cover', overCover);
-    themeToggle.toggleAttribute('data-out-of-view', restBottom + offset <= 0);
+    themeToggle.toggleAttribute('data-over-cover', !enteringSignoff && overCover);
+    themeToggle.toggleAttribute('data-out-of-view', restBottom + offset <= 0 || restTop + offset >= height);
   }
 
   function updateMobileScroll() {
@@ -2978,7 +2984,8 @@ function mountFlatScroll(root, mobile) {
     const visible = bottom > 0 && top < height;
     const themeBounds = themeToggle.getBoundingClientRect();
     const themeLine = themeBounds.bottom - themeOffset;
-    updateThemeToggle(top, themeLine, themeBounds, top < themeLine);
+    updateThemeToggle(top, themeLine, themeBounds, themeBounds.top - themeOffset,
+      signoff.getBoundingClientRect().top, height, top < themeLine);
     const overlaps = headerItems.map(item => {
       if (!visible || coversScreen) return coversScreen;
       const bounds = item.getBoundingClientRect();
@@ -3006,7 +3013,9 @@ function mountFlatScroll(root, mobile) {
     const touching = listTop <= restTop + headerBounds.height;
     const shift = headerTop - headerBounds.top;
     const coverBounds = covers.map(cover => cover.getBoundingClientRect());
-    const appleCutouts = [...coverBounds, signoff.getBoundingClientRect()]
+    desktopAppleCaseTop = coverBounds[0]?.top ?? Infinity;
+    const signoffBounds = signoff.getBoundingClientRect();
+    const appleCutouts = [...coverBounds, signoffBounds]
       .filter(bounds => bounds.bottom > 0 && bounds.top < viewportHeight)
       .map(({left, top, right, bottom}) => {
         const upper = Math.max(0, top);
@@ -3019,7 +3028,9 @@ function mountFlatScroll(root, mobile) {
       return coverBounds.some(cover => centerX >= cover.left && centerX < cover.right &&
         bounds.bottom + shift > cover.top && bounds.top + shift < cover.bottom);
     });
-    updateThemeToggle(listTop, restTop + headerBounds.height, themeToggle.getBoundingClientRect());
+    const themeBounds = themeToggle.getBoundingClientRect();
+    updateThemeToggle(listTop, restTop + headerBounds.height, themeBounds,
+      themeBounds.top - themeOffset - restTop, signoffBounds.top, viewportHeight);
     const offsets = rails.map((rail, index) => {
       if (reducedMotion.matches) return 0;
       const {top, height} = coverBounds[index];
@@ -3157,6 +3168,7 @@ function mountFlatScroll(root, mobile) {
     removeEventListener('message', onSignoffMessage);
     for (const item of headerItems) item.removeAttribute('data-over-cover');
     document.body.style.removeProperty('--apple-cover-clip');
+    desktopAppleCaseTop = Infinity;
     themeToggle.style.removeProperty('--theme-scroll-y');
     themeToggle.removeAttribute('data-over-cover');
     themeToggle.removeAttribute('data-out-of-view');
