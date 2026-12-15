@@ -80,7 +80,7 @@
   display: grid;
   min-height: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr) min(35%, calc(160 * var(--k)));
+  grid-template-rows: minmax(0, 1fr) min(calc(35% * 2 / 3), calc(160 * var(--k) * 2 / 3));
   grid-template-areas: "filters preview" "scale scale";
   gap: var(--index-gutter);
 }
@@ -208,7 +208,7 @@
   display: flex;
   align-items: end;
   gap: .45em;
-  height: min(100%, calc(160 * var(--k)));
+  height: min(100%, calc(160 * var(--k) * 2 / 3));
   min-height: 44px;
   white-space: nowrap;
 }

@@ -66,7 +66,7 @@ export function mountIndex(page, initialCatalog) {
   </div>
   <div class="index-sidebar-controls">
     <div class="index-category-preview" aria-hidden="true"></div>
-    <label class="index-scale"><input type="range" min="7" max="28" value="25"><span>Grid size</span></label>
+    <label class="index-scale"><input type="range" min="0" max="15" value="12"><span>Grid size</span></label>
   </div>`;
   const preview = sidebar.querySelector('.index-category-preview');
   const dartStation = sidebar.querySelector('.index-dart-station');
@@ -484,7 +484,7 @@ export function mountIndex(page, initialCatalog) {
       const project = catalog.cases.find(item => item.id === work.caseId);
       if (project) aside.dataset.caseId = project.id;
       aside.setAttribute('aria-label', project?.title || work.title?.trim() || 'Work details');
-      const projectName = project?.title?.trim();
+      const projectName = project?.title?.trim() || work.title?.trim();
       const description = project?.indexDescription?.trim();
       if (projectName || description) {
         const intro = element('header', '', aside);
@@ -678,9 +678,10 @@ export function mountIndex(page, initialCatalog) {
       const compact = mobile.matches;
       const lettering = filter === 'Letterings';
       const emphasisInterval = lettering ? 2 : filter === 'Logotypes' ? 3 : 0;
-      const columns = Number(scale.min) + Number(scale.max) - Number(scale.value);
-      const compactColumns = Math.ceil(columns / 8);
-      const letteringColumns = Math.max(2, Math.round(columns / 4));
+      const largestTiles = scale.value === scale.max;
+      const columns = 28 - Math.floor(scale.valueAsNumber * 1.5);
+      const compactColumns = largestTiles ? 1 : Math.max(2, Math.ceil(columns / 8));
+      const letteringColumns = largestTiles ? 1 : Math.max(2, Math.round(columns / 4));
       const grid = existingGrid || element('div', '', root);
       grid.className = 'index-grid';
       grid.toggleAttribute('data-lettering', lettering);
