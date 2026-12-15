@@ -302,6 +302,13 @@
   .index-vinyl { animation: case-vinyl-spin 1.8s linear infinite; }
 }
 .index-image { display: block; position: relative; overflow: hidden; }
+.index-grid a:has(> video[data-loading])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.index-grid a:has(> video[data-loading])::after,
 :is(.index-image, .index-viewer-status)[data-state="loading"] {
   background: repeating-linear-gradient(90deg, var(--blue) 0 2px, var(--board-bg) 2px 6px);
 }
