@@ -2669,7 +2669,7 @@ function openIndexPage() {
     indexStyles.href = 'catalog/index.css?v=detail-rail';
     document.head.append(indexStyles);
   }
-  const indexModule = new URL('catalog/index.mjs?v=vector-art', document.baseURI);
+  const indexModule = new URL('catalog/index.mjs?v=light-media', document.baseURI);
   indexLoading = import(indexModule.href).then(({ mountIndex }) => {
     showIndex = mountIndex(indexPage);
     if (!indexPage.hidden) showIndex(true);

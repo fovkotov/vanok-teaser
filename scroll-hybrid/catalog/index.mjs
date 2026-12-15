@@ -217,13 +217,45 @@ export function mountIndex(page) {
   function visibleInFilter(work, filter) {
     return filter === 'All' || work.types.includes(filter);
   }
+  const visibleVideos = new Set();
+  const playingVideos = new Set();
+  function updateGridPlayback() {
+    const center = root.getBoundingClientRect().top + root.clientHeight / 2;
+    const distance = clip => {
+      const row = clip.getBoundingClientRect();
+      return Math.abs(row.top + row.height / 2 - center);
+    };
+    const next = new Set(current?.id || document.hidden || reducedMotion.matches ? [] :
+      [...visibleVideos].filter(clip => clip.isConnected && clip !== zoom.surface)
+        .sort((a, b) => distance(a) - distance(b)).slice(0, 2));
+    for (const clip of playingVideos) {
+      if (next.has(clip)) continue;
+      if (clip !== zoom.surface) clip.pause();
+      playingVideos.delete(clip);
+    }
+    for (const clip of next) {
+      if (playingVideos.has(clip)) continue;
+      playingVideos.add(clip);
+      activateGridVideo(clip);
+      clip.play().catch(() => {});
+    }
+  }
   const videoObserver = new IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
-      if (target === zoom.surface) continue;
-      if (isIntersecting && !current?.id) target.play().catch(() => {});
-      else target.pause();
+      if (isIntersecting) {
+        if (target.dataset.poster && !target.poster) target.poster = target.dataset.poster;
+        visibleVideos.add(target);
+      } else visibleVideos.delete(target);
     }
+    updateGridPlayback();
   }, {root, threshold: 0.1});
+  function resetGridPlayback() {
+    videoObserver.disconnect();
+    visibleVideos.clear();
+    updateGridPlayback();
+  }
+  document.addEventListener('visibilitychange', updateGridPlayback);
+  reducedMotion.addEventListener('change', updateGridPlayback);
   let nextPosterPrint = 0;
   let stopPosterPrint;
   const posterObserver = new IntersectionObserver(entries => {
@@ -233,7 +265,7 @@ export function mountIndex(page) {
       if (reducedMotion.matches || Date.now() < nextPosterPrint || Math.random() >= 1 / 5) continue;
       nextPosterPrint = Date.now() + (5 + Math.random() * 3) * 1000;
       stopPosterPrint?.();
-      stopPosterPrint = revealPoster(target, target.src, {restoreOnEnd: true});
+      stopPosterPrint = revealPoster(target, target.currentSrc || target.src, {restoreOnEnd: true});
     }
   }, {root, threshold: .6});
 
@@ -250,32 +282,67 @@ export function mountIndex(page) {
     return node;
   }
 
-  function image(src, parent, alt = '') {
+  function previewUrl(source, width) {
+    if (!/^(?:www\.)?vanokregular\.com$/.test(location.hostname)) return source;
+    const url = new URL(source, document.baseURI);
+    if (url.origin !== location.origin && url.origin !== 'https://vanokregular.com') return source;
+    if (!/^\/scroll-hybrid\/(?:catalog\/assets|design\/case-covers)\//.test(url.pathname) ||
+        !/\.(?:jpe?g|webp)$/i.test(url.pathname)) return source;
+    const params = new URLSearchParams({url:url.pathname + url.search, w:String(width), fm:'webp', q:'82'});
+    return '/.netlify/images?' + params;
+  }
+
+  function image(src, parent, alt = '', previewWidth) {
     const frame = element('span', '', parent);
     frame.className = 'index-image';
     frame.dataset.state = 'loading';
     const img = element('img', '', frame);
     img.alt = alt;
     img.loading = 'lazy';
-    img.addEventListener('load', () => { frame.dataset.state = 'ready'; }, {once: true});
-    img.addEventListener('error', () => {
-      frame.dataset.state = 'error';
-      element('span', 'Image unavailable', frame).className = 'index-image-error';
-    }, {once: true});
+    img.decoding = 'async';
     const asset = catalogAssetPath(src);
     img.classList.toggle('index-vinyl', vinylDiscs.has(asset));
     const source = originalArtwork(src);
     img.toggleAttribute('data-vector', isSvg(source));
-    img.src = source;
+    const optimized = previewWidth ? previewUrl(source, previewWidth) : source;
+    img.addEventListener('load', () => { frame.dataset.state = 'ready'; });
+    img.addEventListener('error', () => {
+      if (img.getAttribute('src') === optimized && optimized !== source) {
+        img.removeAttribute('srcset');
+        img.removeAttribute('sizes');
+        img.src = source;
+        return;
+      }
+      frame.dataset.state = 'error';
+      if (!frame.querySelector('.index-image-error')) {
+        element('span', 'Image unavailable', frame).className = 'index-image-error';
+      }
+    });
+    if (previewWidth === 480 && optimized !== source) {
+      img.sizes = 'auto, (max-width: 700px) 48vw, 32vw';
+      img.srcset = [240, 480, 800].map(width => `${previewUrl(source, width)} ${width}w`).join(', ');
+    }
+    img.src = optimized;
     return img;
   }
 
-  function video(file, parent, autoplay) {
+  function activateGridVideo(node) {
+    if (!node.getAttribute('src') && node.dataset.source) node.src = node.dataset.source;
+  }
+
+  function video(file, parent, autoplay, grid = false) {
     const node = element('video', '', parent);
     node.muted = node.defaultMuted = node.playsInline = node.loop = true;
     node.preload = autoplay ? 'auto' : 'none';
-    if (file.preview) node.poster = file.preview;
-    node.src = file.src;
+    const source = file.webSrc || file.src;
+    const poster = file.preview && previewUrl(file.preview, grid ? 480 : 800);
+    if (grid) {
+      node.dataset.source = source;
+      if (poster) node.dataset.poster = poster;
+    } else {
+      if (poster) node.poster = poster;
+      node.src = source;
+    }
     node.autoplay = autoplay;
     return node;
   }
@@ -301,7 +368,7 @@ export function mountIndex(page) {
       if (clip.poster) clip.dataset.state = 'ready';
       else clip.addEventListener('loadeddata', () => { clip.dataset.state = 'ready'; }, {once: true});
     } else {
-      image(artworkPreview(file), preview).loading = 'eager';
+      image(artworkPreview(file), preview, '', 320).loading = 'eager';
     }
   }
 
@@ -356,10 +423,11 @@ export function mountIndex(page) {
       for (const clip of root.querySelectorAll('video')) {
         if (clip !== zoom.surface) clip.pause();
       }
+      playingVideos.clear();
     }
     const existingGrid = reuseTiles && root.querySelector('.index-grid');
     if (!existingGrid && !transition) {
-      videoObserver.disconnect();
+      resetGridPlayback();
       posterObserver.disconnect();
       stopPosterPrint?.();
       stopPosterPrint = undefined;
@@ -396,10 +464,30 @@ export function mountIndex(page) {
           const preview = activeFile === (work.previewIndex || 0);
           zoom.surface.toggleAttribute('data-alternate', !preview);
           if (zoom.surface.tagName === 'VIDEO') {
-            if (preview) zoom.surface.play().catch(() => {});
+            if (preview) {
+              activateGridVideo(zoom.surface);
+              zoom.surface.play().catch(() => {});
+            }
             else zoom.surface.pause();
           }
-          if (preview) return;
+          if (preview) {
+            const img = zoom.surface.querySelector('img');
+            if (img && file?.kind === 'image') {
+              const source = originalArtwork(file.webSrc || file.src);
+              if (img.currentSrc !== new URL(source, document.baseURI).href) {
+                const full = new Image();
+                full.onload = () => {
+                  if (zoom.surface?.contains(img) && current?.id === work.id) {
+                    img.removeAttribute('srcset');
+                    img.removeAttribute('sizes');
+                    img.src = source;
+                  }
+                };
+                full.src = source;
+              }
+            }
+            return;
+          }
         }
         if (!file) {
           element('p', 'Media unavailable.', media);
@@ -417,7 +505,7 @@ export function mountIndex(page) {
             tester.style.fontFamily = family;
           }).catch(() => { tester.disabled = true; tester.value = 'Typeface unavailable.'; });
         } else {
-          const img = image(file.src, media, work.title);
+          const img = image(file.webSrc || file.src, media, work.title);
           img.loading = 'eager';
         }
       }
@@ -431,7 +519,7 @@ export function mountIndex(page) {
         work.media.forEach((file, index) => {
           const preview = showThumbnails && artworkPreview(file);
           const button = element('button', preview ? '' : String(index + 1), controls);
-          if (preview) image(preview, button);
+          if (preview) image(preview, button, '', 240);
           button.setAttribute('aria-label', `File ${index + 1} of ${work.media.length}`);
           button.setAttribute('aria-pressed', String(index === activeFile));
           button.onclick = () => {
@@ -457,7 +545,7 @@ export function mountIndex(page) {
             const preview = artworkPreview(file);
             if (preview) {
               a.style.setProperty('--related-ratio', mediaRatios[catalogAssetPath(preview)] ?? 1);
-              image(preview, a);
+              image(preview, a, '', 240);
             } else a.textContent = item.title || '—';
           }
           relatedStrip = {key,nav};
@@ -553,10 +641,10 @@ export function mountIndex(page) {
           const path = catalogAssetPath(source);
           a.style.setProperty('--media-ratio', mediaRatios[path] ?? 1);
           if (file?.kind === 'video') {
-            const clip = video(file, a, false);
+            const clip = video(file, a, false, true);
             videoObserver.observe(clip);
           } else if (source && (file?.preview || file?.kind === 'image')) {
-            const poster = image(source, a, item.title);
+            const poster = image(source, a, item.title, 480);
             if (item.types.includes('Posters') && !isSvg(source)) posterObserver.observe(poster);
           } else element('span', item.title || '—', a);
         }
@@ -580,7 +668,7 @@ export function mountIndex(page) {
       chrome.hidden = sidebar.hidden = filters.hidden = true;
       page.removeAttribute('data-index-work');
       resetDartThrow();
-      videoObserver.disconnect();
+      resetGridPlayback();
       posterObserver.disconnect();
       stopPosterPrint?.();
       stopPosterPrint = undefined;
