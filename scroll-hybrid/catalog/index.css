@@ -85,11 +85,7 @@
   gap: var(--index-gutter);
 }
 @media (min-width: 701px) {
-  .index-sidebar > @keyframes index-preview-appear {
-  from { transform: scale(.94); }
-  to { transform: scale(1); }
-}
-.index-dart-station {
+  .index-sidebar > .index-dart-station {
     align-self: stretch;
     margin-top: calc(var(--index-header-height) - var(--index-filter-top));
     grid-template-rows: minmax(0, auto) auto;
@@ -129,6 +125,10 @@
 .index-category-preview .index-image { height: 100%; }
 @media (prefers-reduced-motion: no-preference) {
   .index-category-preview > [data-state="ready"] { animation: index-preview-appear 170ms ease-out; }
+}
+@keyframes index-preview-appear {
+  from { transform: scale(.94); }
+  to { transform: scale(1); }
 }
 .index-dart-station {
   grid-area: darts;

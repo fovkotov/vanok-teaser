@@ -36,7 +36,7 @@
     const styles = document.createElement('link');
     styles.rel = 'preload';
     styles.as = 'style';
-    styles.href = 'catalog/index.css?v=steady-viewer';
+    styles.href = 'catalog/index.css?v=preview-scale';
     document.head.append(styles);
   }
 </script>
@@ -2692,7 +2692,7 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=steady-viewer';
+    indexStyles.href = 'catalog/index.css?v=preview-scale';
     document.head.append(indexStyles);
   }
   indexLoading = import(indexEntry.href).then(({ mountIndex }) => {
