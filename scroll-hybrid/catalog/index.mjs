@@ -374,14 +374,8 @@ export function mountIndex(page, initialCatalog) {
     }, 140);
   }, {passive:true});
   function updateGridPlayback() {
-    const center = root.getBoundingClientRect().top + root.clientHeight / 2;
-    const distance = clip => {
-      const row = clip.getBoundingClientRect();
-      return Math.abs(row.top + row.height / 2 - center);
-    };
     const next = new Set(current?.id || document.hidden || reducedMotion.matches ? [] :
-      [...visibleVideos].filter(clip => clip.isConnected && clip !== zoom.surface)
-        .sort((a, b) => distance(a) - distance(b)).slice(0, mobile.matches ? 1 : 2));
+      [...visibleVideos].filter(clip => clip.isConnected && clip !== zoom.surface));
     for (const clip of playingVideos) {
       if (next.has(clip)) continue;
       if (clip !== zoom.surface) clip.pause();
@@ -395,14 +389,14 @@ export function mountIndex(page, initialCatalog) {
     }
   }
   const videoObserver = new IntersectionObserver(entries => {
-    for (const {target, isIntersecting} of entries) {
-      if (isIntersecting) {
+    for (const {target, isIntersecting, intersectionRatio} of entries) {
+      if (isIntersecting && intersectionRatio >= 0.001) {
         if (target.dataset.poster && !target.poster) target.poster = target.dataset.poster;
         visibleVideos.add(target);
       } else visibleVideos.delete(target);
     }
     updateGridPlayback();
-  }, {root, threshold: 0.1});
+  }, {root, threshold: 0.001});
   function resetGridPlayback() {
     videoObserver.disconnect();
     visibleVideos.clear();
