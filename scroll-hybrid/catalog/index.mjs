@@ -819,10 +819,12 @@ export function mountIndex(page, initialCatalog) {
         aside.append(nav);
         selectFile(activeFile, originals[activeFile], false);
       }
-      if (project) {
-        const key = project.id + suffix;
+      if (project || work.seriesId) {
+        const key = (project ? 'case:' + project.id : 'series:' + work.seriesId) + suffix;
         if (relatedStrip?.key !== key) {
-          const projectWorks = catalog.works.filter(item => item.caseId === project.id);
+          const projectWorks = project ? catalog.works.filter(item => item.caseId === project.id) :
+            catalog.works.filter(item => item.seriesId === work.seriesId)
+              .sort((a, b) => a.seriesPosition - b.seriesPosition);
           const strip = createRelatedStrip(projectWorks, 'Related works', (nav, item) => {
             const a = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix);
             a.dataset.slideId = a.dataset.workId = item.id;
