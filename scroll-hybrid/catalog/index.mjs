@@ -195,8 +195,8 @@ export function mountIndex(page) {
     for (const {target, isIntersecting} of entries) {
       if (!isIntersecting) continue;
       posterObserver.unobserve(target);
-      if (reducedMotion.matches || Date.now() < nextPosterPrint || Math.random() >= 2 / 35) continue;
-      nextPosterPrint = Date.now() + (45 + Math.random() * 30) * 1000;
+      if (reducedMotion.matches || Date.now() < nextPosterPrint || Math.random() >= 1 / 5) continue;
+      nextPosterPrint = Date.now() + (5 + Math.random() * 3) * 1000;
       stopPosterPrint?.();
       stopPosterPrint = revealPoster(target, target.src, {restoreOnEnd: true});
     }

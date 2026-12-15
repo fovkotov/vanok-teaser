@@ -2669,7 +2669,7 @@ function openIndexPage() {
     indexStyles.href = 'catalog/index.css?v=index-hover-preview';
     document.head.append(indexStyles);
   }
-  const indexModule = new URL('catalog/index.mjs?v=index-hover-preview', document.baseURI);
+  const indexModule = new URL('catalog/index.mjs?v=frequent-poster-print', document.baseURI);
   indexLoading = import(indexModule.href).then(({ mountIndex }) => {
     showIndex = mountIndex(indexPage);
     if (!indexPage.hidden) showIndex(true);
