@@ -478,8 +478,8 @@
   }
   .index-page .index-theme {
     position: absolute;
-    top: env(safe-area-inset-top);
-    right: env(safe-area-inset-right);
+    top: calc(env(safe-area-inset-top) + var(--mobile-theme-inset));
+    right: calc(env(safe-area-inset-right) + var(--mobile-theme-inset));
     display: grid;
     place-items: center;
     width: var(--mobile-theme-size);

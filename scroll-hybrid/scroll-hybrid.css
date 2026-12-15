@@ -20,21 +20,10 @@ body[data-route="index"] .hybrid-apple-stage {
 }
 
 body[data-layout="mobile"] .hybrid-apple-stage {
-  position: absolute;
+  z-index: 1;
   bottom: auto;
   height: 100svh;
   clip-path: none;
-}
-
-body:not([data-layout="mobile"]) .mobile-apple-image { display: none; }
-
-.mobile-apple-image {
-  position: absolute;
-  left: calc(37.5% - 37.01 * var(--intro-unit));
-  top: calc(50% - 248.42 * var(--intro-unit));
-  width: calc(248 * var(--intro-unit));
-  height: calc(216 * var(--intro-unit));
-  translate: -50%;
 }
 
 body[data-route="board"] .chrome.hybrid-header {
@@ -102,8 +91,8 @@ body[data-layout="mobile"] .hybrid-header .intro-name {
   width: var(--mobile-name-width);
 }
 body[data-layout="mobile"] .intro-theme-toggle {
-  top: env(safe-area-inset-top);
-  right: env(safe-area-inset-right);
+  top: calc(env(safe-area-inset-top) + var(--mobile-theme-inset));
+  right: calc(env(safe-area-inset-right) + var(--mobile-theme-inset));
   display: grid;
   place-items: center;
   width: var(--mobile-theme-size);
@@ -143,14 +132,9 @@ body[data-layout="mobile"]::after { bottom: 0; height: env(safe-area-inset-botto
 
 [data-layout="mobile"] .flat-caption-track {
   inset: 0;
-  display: grid;
-  place-items: center;
-  grid-template-columns: minmax(0, 1fr);
 }
 
 [data-layout="mobile"] .flat-cases .flat-caption {
-  position: static;
-  translate: none;
   width: fit-content;
   max-width: calc(100% - var(--mobile-grid-left) - var(--mobile-grid-right));
 }
@@ -216,6 +200,9 @@ body[data-route="board"] .chrome.hybrid-header > [data-over-cover] {
   overflow: auto hidden;
   overscroll-behavior-x: contain;
   contain: layout paint;
+  -webkit-overflow-scrolling: touch;
+  -webkit-touch-callout: none;
+  user-select: none;
   scrollbar-width: none;
   pointer-events: auto;
   translate: none;

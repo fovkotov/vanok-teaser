@@ -36,14 +36,15 @@
     const styles = document.createElement('link');
     styles.rel = 'preload';
     styles.as = 'style';
-    styles.href = 'catalog/index.css?v=fullscreen-services';
+    styles.href = 'catalog/index.css?v=mobile-rail';
     document.head.append(styles);
   } else {
     const mobile = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)').matches;
     const hero = document.createElement('link');
     hero.rel = 'preload';
-    hero.as = 'image';
-    hero.href = mobile ? 'design/assets/mobile-apple-intro.webp' : 'design/case-covers/scroll/euphoria.1600.webp';
+    hero.as = mobile ? 'fetch' : 'image';
+    if (mobile) hero.crossOrigin = 'anonymous';
+    hero.href = mobile ? 'design/stub/models/apple-corner.glb' : 'design/case-covers/scroll/euphoria.1600.webp';
     document.head.append(hero);
     const cases = document.createElement('link');
     cases.rel = 'modulepreload';
@@ -1787,7 +1788,8 @@
     --mobile-name-width: min(8ch, var(--mobile-grid-column));
     --mobile-bio-left: calc(var(--mobile-grid-left) + var(--mobile-grid-column) + var(--mobile-grid-gap));
     --mobile-bio-width: calc(2 * var(--mobile-grid-column) + var(--mobile-grid-gap));
-    --mobile-theme-size: 56px;
+    --mobile-theme-size: 44px;
+    --mobile-theme-inset: 6px;
     --mobile-theme-icon: 25.2px;
     --mobile-nav-height: calc(44px + env(safe-area-inset-bottom));
   }
@@ -2160,7 +2162,7 @@
 <script>
   const layoutSheet = document.createElement('link');
   layoutSheet.rel = 'stylesheet';
-  layoutSheet.href = 'scroll-hybrid.css?v=fixed-mobile-icons';
+  layoutSheet.href = 'scroll-hybrid.css?v=mobile-rail';
   document.head.append(layoutSheet);
 </script>
 <style>
@@ -2342,6 +2344,7 @@ function mountMobileThumbnailRail(rail, thumbs, select) {
   if (!thumbs.length) return () => {};
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const slots = thumbs.map(thumb => thumb.parentElement);
+  const hasScrollEnd = 'onscrollend' in rail;
   let pitch = slots[0].getBoundingClientRect().width;
   const sizeObserver = new ResizeObserver(() => { pitch = slots[0].getBoundingClientRect().width; });
   sizeObserver.observe(slots[0]);
@@ -2352,23 +2355,25 @@ function mountMobileThumbnailRail(rail, thumbs, select) {
   let drag = null;
   let dragged = false;
   let touchStart = null;
-  let frame = 0;
+  let settleTimer;
   thumbs.forEach(thumb => thumb.setAttribute('aria-pressed', 'false'));
 
   function updateSelection() {
-    frame = 0;
-    if (!pitch || (!started && Math.abs(rail.scrollLeft - initialOffset) < 1)) return;
+    clearTimeout(settleTimer);
+    if (drag || !pitch || (!started && Math.abs(rail.scrollLeft - initialOffset) < 1)) return;
     started = true;
     if (destination !== null) {
-      if (Math.abs(rail.scrollLeft - destination) < 1) destination = null;
-      return;
+      const reachedDestination = Math.abs(rail.scrollLeft - destination) < 1;
+      destination = null;
+      if (reachedDestination) return;
     }
     const index = Math.max(0, Math.min(thumbs.length - 1, Math.round(rail.scrollLeft / pitch)));
     select(thumbs[index]);
   }
 
-  function onScroll() {
-    if (!frame) frame = requestAnimationFrame(updateSelection);
+  function scheduleSelection() {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(updateSelection, 120);
   }
 
   function onClick(event) {
@@ -2386,6 +2391,7 @@ function mountMobileThumbnailRail(rail, thumbs, select) {
 
   const cancelDestination = () => { destination = null; };
   function onPointerDown(event) {
+    clearTimeout(settleTimer);
     cancelDestination();
     dragged = false;
     if (event.pointerType === 'touch') touchStart = { x: event.clientX, y: event.clientY };
@@ -2408,9 +2414,13 @@ function mountMobileThumbnailRail(rail, thumbs, select) {
       if (event.type === 'pointercancel') dragged = true;
       touchStart = null;
     }
-    if (event.pointerId === drag?.id) drag = null;
+    if (event.pointerId === drag?.id) {
+      drag = null;
+      if (dragged) scheduleSelection();
+    }
   }
-  rail.addEventListener('scroll', onScroll, { passive: true });
+  if (hasScrollEnd) rail.addEventListener('scrollend', updateSelection);
+  else rail.addEventListener('scroll', scheduleSelection, { passive: true });
   rail.addEventListener('click', onClick);
   rail.addEventListener('pointerdown', onPointerDown, { passive: true });
   rail.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -2419,9 +2429,10 @@ function mountMobileThumbnailRail(rail, thumbs, select) {
   rail.addEventListener('pointerleave', onPointerEnd);
   rail.addEventListener('wheel', cancelDestination, { passive: true });
   return () => {
-    cancelAnimationFrame(frame);
+    clearTimeout(settleTimer);
     sizeObserver.disconnect();
-    rail.removeEventListener('scroll', onScroll);
+    rail.removeEventListener('scrollend', updateSelection);
+    rail.removeEventListener('scroll', scheduleSelection);
     rail.removeEventListener('click', onClick);
     rail.removeEventListener('pointerdown', onPointerDown);
     rail.removeEventListener('pointermove', onPointerMove);
@@ -2775,7 +2786,7 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=fullscreen-services';
+    indexStyles.href = 'catalog/index.css?v=mobile-rail';
     document.head.append(indexStyles);
   }
   indexLoading = import(indexEntry.href).then(({ mountIndex }) => {
@@ -2903,26 +2914,10 @@ let boardScroll = 0;
 let restoringBoardScroll = false;
 let portfolioLoadId = 0;
 let headerAppleLoading;
-let mobileApple;
-let skipAppleEntry = false;
 const appleStage = document.createElement('div');
 appleStage.className = 'apple-view hybrid-apple-stage';
 appleStage.setAttribute('aria-hidden', 'true');
 document.body.append(appleStage);
-
-async function prepareMobileApple() {
-  if (document.querySelector('.header-apple.apple-shown canvas')) return;
-  if (!mobileApple) {
-    mobileApple = new Image();
-    mobileApple.alt = '';
-    mobileApple.fetchPriority = 'high';
-    mobileApple.className = 'mobile-apple-image';
-    appleStage.append(mobileApple);
-    mobileApple.src = 'design/assets/mobile-apple-intro.webp';
-  }
-  skipAppleEntry = true;
-  await mobileApple.decode().catch(() => {});
-}
 
 function startHeaderApple() {
   if (headerAppleLoading) return headerAppleLoading;
@@ -2940,11 +2935,9 @@ function startHeaderApple() {
         const unit = innerWidth / 1440;
         return { x: innerWidth * .54, y: height * .5 - 53 * unit, unit };
       },
-      getScrollRollDistance: scrollDistance,
-      getEntryState: () => !portfolioLoader.hidden ? 'wait' : skipAppleEntry || scrollY > 8 ? 'skip' : 'play',
+      getScrollRollDistance: () => mobileLayout.matches ? 0 : scrollDistance(),
+      getEntryState: () => !portfolioLoader.hidden ? 'wait' : scrollY > 8 ? 'skip' : 'play',
       onFirstFrame: () => {
-        mobileApple?.remove();
-        mobileApple = null;
         dispatchEvent(new Event('header-apple-mounted'));
         resolve(true);
       },
@@ -3085,13 +3078,11 @@ function mountFlatScroll(root, mobile) {
     const navLabelCenter = (navLabel.top + navLabel.bottom) / 2;
     mobileNav.toggleAttribute('data-over-cover', visible && top <= navLabelCenter && bottom > navLabelCenter);
     const themeBounds = themeToggle.getBoundingClientRect();
-    const themeLine = themeBounds.bottom - themeOffset;
     const bioBottom = bio.offsetTop + bio.offsetHeight;
-    const bioOffset = Math.max(-bioBottom, Math.min(0, top - bioBottom));
+    const releaseEdge = top - 12;
+    const bioOffset = Math.max(-bioBottom, Math.min(0, releaseEdge - bioBottom));
     header.style.setProperty('--mobile-controls-y', `${bioOffset}px`);
-    const secondCoverTop = covers[1]?.getBoundingClientRect().top ?? Infinity;
-    updateThemeToggle(secondCoverTop, themeLine, themeBounds, themeBounds.top - themeOffset,
-      Infinity, height, visible && top < themeBounds.bottom);
+    updateThemeToggle(releaseEdge, bioBottom, themeBounds, themeBounds.top - themeOffset, Infinity, height);
     const overlaps = headerItems.map(item => {
       if (!visible || coversScreen) return coversScreen;
       const bounds = item.getBoundingClientRect();
@@ -3306,18 +3297,18 @@ async function preloadMountedPortfolio(mobile) {
         detail: Math.floor(done * 100 / (total + Number(mobile))),
       }));
     });
-    // The gallery is mounted. A stalled or undecodable image must not trap visitors.
+    // Let visitors continue if the intro media or first 3D frame stalls.
     let timeout;
     try {
       await Promise.race([
-        Promise.all([media, mobile ? prepareMobileApple() : null]),
+        Promise.all([media, mobile ? startHeaderApple() : null]),
         new Promise(resolve => { timeout = setTimeout(resolve, 1800); }),
       ]);
     } finally {
       clearTimeout(timeout);
     }
   } catch (error) {
-    console.warn('Intro image unavailable', error);
+    console.warn('Intro media unavailable', error);
   }
   if (loadId !== portfolioLoadId || portfolioLoader.hidden) return;
   ++portfolioLoadId;
