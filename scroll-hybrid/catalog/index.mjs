@@ -1,6 +1,6 @@
 import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=art-direction';
 import { makeSeed } from './seed.mjs?v=board-previews';
-import { mediaRatios } from './media-ratios.mjs';
+import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
 import { mountDarts } from './index-darts.mjs?v=tracked-board';
 import { mountDartThrow } from './index-dart-throw.mjs?v=soft-pull';
 import { mountIndexZoom } from './index-zoom.mjs?v=live-grid';
@@ -18,6 +18,12 @@ const indexImages = new Map([
   ['catalog/assets/figma-1054-21049.webp', 'catalog/assets/figma-1054-21049.svg'],
 ]);
 
+
+function catalogAssetPath(source) {
+  if (!source) return '';
+  const path = source.split(/[?#]/, 1)[0];
+  return path.replace(/^(?:https?:\/\/(?:www\.)?vanokregular\.com)?\/scroll-hybrid\//, '');
+}
 
 export function mountIndex(page) {
   const back = page.querySelector('.index-back');
@@ -240,9 +246,9 @@ export function mountIndex(page) {
       frame.dataset.state = 'error';
       element('span', 'Image unavailable', frame).className = 'index-image-error';
     }, {once: true});
-    const asset = src.split(/[?#]/, 1)[0];
+    const asset = catalogAssetPath(src);
     img.classList.toggle('index-vinyl', vinylDiscs.has(asset));
-    img.src = indexImages.get(asset) ?? src;
+    img.src = indexImages.get(src.split(/[?#]/, 1)[0]) ?? src;
     return img;
   }
 
@@ -516,8 +522,9 @@ export function mountIndex(page) {
           const file = item.media[item.previewIndex || 0];
           if (file?.kind === 'font') a.dataset.fontTester = '';
           const source = file?.kind === 'video' ? file.src : file?.preview || file?.src;
-          const path = source?.split(/[?#]/, 1)[0];
-          a.style.setProperty('--media-ratio', mediaRatios[indexImages.get(path) ?? path] ?? 1);
+          const asset = source?.split(/[?#]/, 1)[0];
+          const path = indexImages.get(asset) ?? catalogAssetPath(asset);
+          a.style.setProperty('--media-ratio', mediaRatios[path] ?? 1);
           if (file?.kind === 'video') {
             const clip = video(file, a, false);
             videoObserver.observe(clip);
