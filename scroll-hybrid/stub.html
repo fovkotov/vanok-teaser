@@ -1838,6 +1838,11 @@ html.signoff-stamps[data-sign-layout="mobile"] {
   --sign-unit: calc(100vw / 375);
   --sign-font: 16;
 }
+html.signoff-stamps[data-sign-layout="mobile"] .frame .sign {
+  left: calc(50% + .5 * var(--sign-unit));
+  top: calc(50% - 116.93 * var(--sign-unit));
+  width: min(calc(142.608 * var(--sign-unit)), 52svh);
+}
 html.signoff-stamps[data-sign-layout="mobile"] .draw-sig-btn {
   display: block;
   left: 50%;
@@ -1869,6 +1874,11 @@ html.signoff-stamps .sign .sign-line {
   aspect-ratio: 200 / 310.146;
   -webkit-mask: url("design/stub/signoff-ornament.svg") center / contain no-repeat;
   mask: url("design/stub/signoff-ornament.svg") center / contain no-repeat;
+}
+html.signoff-stamps[data-sign-layout="mobile"] .sign .sign-line {
+  aspect-ratio: 142.608 / 221.146;
+  -webkit-mask-image: url("design/stub/signoff-ornament-mobile.svg");
+  mask-image: url("design/stub/signoff-ornament-mobile.svg");
 }
 html.signoff-stamps .sign p {
   position: static;
