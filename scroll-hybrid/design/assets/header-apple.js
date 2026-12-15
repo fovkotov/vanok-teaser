@@ -118,7 +118,6 @@ export function mountHeaderApple(getIntroScrollProgress, {
   hostParent = document.body,
   onFirstFrame,
   getEntryState,
-  getCaseTop,
 } = {}) {
   const pose = {
     xPx: 1513,
@@ -245,9 +244,6 @@ export function mountHeaderApple(getIntroScrollProgress, {
   let appleEnter = null;
   let entryPath;
   let waitingForEntry = Boolean(getEntryState);
-  let touchingCase = false;
-  let caseImpact = null;
-  const CASE_IMPACT_MS = 320;
   let appleRoll = null;
   let nextRollSide = 1;
 
@@ -595,35 +591,6 @@ export function mountHeaderApple(getIntroScrollProgress, {
     followPointer(entryProgress, roll);
     tilt.updateMatrixWorld(true);
     shadowBox.setFromObject(tilt);
-    if (getCaseTop && !isMobile() && entryProgress === 1 && !shadowBox.isEmpty()) {
-      const caseTop = getCaseTop();
-      if (caseTop < h && (shadowBox.max.z / viewH + .5) * h >= caseTop - 1) {
-        shadowBox.setFromObject(tilt, true);
-      }
-      const bottom = (shadowBox.max.z / viewH + .5) * h;
-      const overlap = caseTop < h ? Math.max(0, bottom - caseTop) : 0;
-      const now = performance.now();
-      if (overlap > .5 && !touchingCase) {
-        touchingCase = true;
-        if (!reducedMotion.matches) caseImpact = now;
-      } else if (bottom < caseTop - 1) {
-        touchingCase = false;
-      }
-      const elapsed = caseImpact === null ? 1 : (now - caseImpact) / CASE_IMPACT_MS;
-      if (elapsed >= 1) caseImpact = null;
-      const bounce = elapsed < 1 ? Math.min(42, appleScreenRadius() * .35)
-        * Math.sin(Math.PI * elapsed ** .58) * (1 - elapsed) : 0;
-      if (overlap || bounce) {
-        const lift = -(overlap + bounce) * viewH / h;
-        tilt.position.z += lift;
-        shadowBox.min.z += lift;
-        shadowBox.max.z += lift;
-        tilt.updateMatrixWorld(true);
-      }
-    } else {
-      touchingCase = false;
-      caseImpact = null;
-    }
     const az = pose.azimuth * Math.PI / 180;
     const el = Math.max(pose.elevation * Math.PI / 180, 0.087);
     let reach = 1.4;
@@ -800,7 +767,6 @@ export function mountHeaderApple(getIntroScrollProgress, {
   let lastIntroProgress = -1;
   let lastScrollY = window.scrollY;
   let lastRollDistance = getScrollRollDistance?.();
-  let lastCaseTop = getCaseTop?.();
   let wasFlying = false;
   let firstFrameRendered = false;
   renderer.setAnimationLoop(() => {
@@ -821,16 +787,13 @@ export function mountHeaderApple(getIntroScrollProgress, {
     const placementChanged = getPlacement && lastScrollY !== window.scrollY;
     const rollDistance = getScrollRollDistance?.();
     const rollChanged = rollDistance !== lastRollDistance;
-    const caseTop = getCaseTop?.();
-    const caseMoved = caseTop !== lastCaseTop;
     lastIntroProgress = progress;
     lastScrollY = window.scrollY;
     lastRollDistance = rollDistance;
-    lastCaseTop = caseTop;
     if (progress > 1.5 && !introChanged) return;
     const landed = wasFlying && !flying;
     wasFlying = flying;
-    if (introChanged || placementChanged || rollChanged || caseMoved || !appleModel || flying || landed || caseImpact !== null || appleRolling() || drag.active || Math.abs(drag.yaw) > 0.0004 || Math.abs(drag.pitch) > 0.0004 || Math.abs(gaze.x - gaze.sx) > 0.002 || Math.abs(gaze.y - gaze.sy) > 0.002) {
+    if (introChanged || placementChanged || rollChanged || !appleModel || flying || landed || appleRolling() || drag.active || Math.abs(drag.yaw) > 0.0004 || Math.abs(drag.pitch) > 0.0004 || Math.abs(gaze.x - gaze.sx) > 0.002 || Math.abs(gaze.y - gaze.sy) > 0.002) {
       placeApple();
     } else if (appleRoll && !appleRolling()) {
       appleRoll = null;

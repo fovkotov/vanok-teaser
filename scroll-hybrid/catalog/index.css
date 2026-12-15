@@ -241,6 +241,12 @@
 }
 .index-page:is(:not([data-index-work]), [data-live-grid]) .index-content::-webkit-scrollbar { display: none; }
 .index-content a { color: inherit; }
+.index-page :is(.index-content, .index-detail-rail, .index-filters, .index-related-strip) {
+  scrollbar-width: none;
+}
+.index-page :is(.index-content, .index-detail-rail, .index-filters, .index-related-strip)::-webkit-scrollbar {
+  display: none;
+}
 .index-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .index-grid-row { display: flex; min-width: 0; gap: 8px; }
 .index-grid a {

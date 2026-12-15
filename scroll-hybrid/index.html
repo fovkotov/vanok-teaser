@@ -2183,7 +2183,7 @@
 </div>
 <header class="chrome hybrid-header">
   <a class="index-link" href="#/index">Index</a>
-  <a class="intro-name" href="/">Vanök Regular</a>
+  <a class="intro-name" href="#/board">Vanök Regular</a>
   <p class="bio">Art Director and Graphic Designer based in Belgrade</p>
   <a class="ig-link email-copy" href="mailto:vanokregular@gmail.com" aria-label="Copy email address"><span class="email-copy-address">vanokregular@gmail.com</span><span class="email-copy-action" aria-live="polite">Copy Email</span></a>
   <button type="button" class="catalog-entry">Custom signature</button>
@@ -2238,6 +2238,12 @@ if (document.querySelector('base')) {
 const usesPortfolioPaths = isProductionRoot || isMainPath || isIndexPath;
 const indexLink = document.querySelector('.hybrid-header .index-link');
 if (usesPortfolioPaths) indexLink.href = '/index';
+document.querySelector('.intro-name').addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+});
 document.documentElement.setAttribute('data-case-scroll', '');
 const portfolioLoader = document.getElementById('portfolio-loader');
 const mobileLayout = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)');
@@ -2692,7 +2698,7 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=preview-scale';
+    indexStyles.href = 'catalog/index.css?v=preview-scale-scrollbarless';
     document.head.append(indexStyles);
   }
   indexLoading = import(indexEntry.href).then(({ mountIndex }) => {
@@ -2822,7 +2828,6 @@ let portfolioLoadId = 0;
 let headerAppleLoading;
 let mobileApple;
 let skipAppleEntry = false;
-let desktopAppleCaseTop = Infinity;
 const appleStage = document.createElement('div');
 appleStage.className = 'apple-view hybrid-apple-stage';
 appleStage.setAttribute('aria-hidden', 'true');
@@ -2855,12 +2860,11 @@ async function prepareMobileApple() {
 
 function startHeaderApple() {
   if (headerAppleLoading) return headerAppleLoading;
-  const appleModule = new URL('design/assets/header-apple.js?v=apple-case-contact', document.baseURI);
+  const appleModule = new URL('design/assets/header-apple.js?v=rolling-arc', document.baseURI);
   headerAppleLoading = import(appleModule.href).then(({ mountHeaderApple }) => new Promise(resolve => {
     const scrollDistance = () => Math.max(0, Math.min(scrollY, appleStage.clientHeight * 1.6));
     mountHeaderApple(() => mobileLayout.matches ? 0 : scrollDistance() / Math.max(1, appleStage.clientHeight), {
       hostParent: appleStage,
-      getCaseTop: () => desktopAppleCaseTop,
       getPlacement: () => {
         const height = appleStage.clientHeight || innerHeight;
         if (mobileLayout.matches) {
@@ -2903,7 +2907,7 @@ function mountFlatScroll(root, mobile) {
         </section>`).join('')}
     </main>
     <section class="signoff flat-signoff" aria-label="Leave a stamp">
-      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=library-scale" title="Sign Here" loading="lazy"></iframe>
+      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=signoff-ornament" title="Sign Here" loading="lazy"></iframe>
     </section>`;
   const list = root.querySelector('.flat-cases');
   for (const card of list.querySelectorAll('.case')) {
@@ -3042,7 +3046,6 @@ function mountFlatScroll(root, mobile) {
     const touching = listTop <= restTop + headerBounds.height;
     const shift = headerTop - headerBounds.top;
     const coverBounds = covers.map(cover => cover.getBoundingClientRect());
-    desktopAppleCaseTop = coverBounds[0]?.top ?? Infinity;
     const signoffBounds = signoff.getBoundingClientRect();
     const appleCutouts = [...coverBounds, signoffBounds]
       .filter(bounds => bounds.bottom > 0 && bounds.top < viewportHeight)
@@ -3197,7 +3200,6 @@ function mountFlatScroll(root, mobile) {
     removeEventListener('message', onSignoffMessage);
     for (const item of headerItems) item.removeAttribute('data-over-cover');
     document.body.style.removeProperty('--apple-cover-clip');
-    desktopAppleCaseTop = Infinity;
     themeToggle.style.removeProperty('--theme-scroll-y');
     themeToggle.removeAttribute('data-over-cover');
     themeToggle.removeAttribute('data-out-of-view');

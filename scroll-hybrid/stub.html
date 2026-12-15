@@ -1821,19 +1821,19 @@ html.stamps-embed .stamp-panel { display: none !important; }
 html.signoff-stamps .frame { height: 100dvh; }
 html.signoff-stamps .frame .sign {
   --sign-unit: calc(100vw / 1440);
-  --sign-width: 304;
-  --sign-gap: 8;
   --sign-font: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(15 * var(--sign-unit));
   left: 50%;
   top: 50%;
-  width: calc(var(--sign-width) * var(--sign-unit));
-  height: calc((var(--sign-gap) + var(--sign-font)) * var(--sign-unit));
+  width: min(calc(200 * var(--sign-unit)), 52svh);
+  height: auto;
   transform: translate(-50%, -50%);
 }
 html.signoff-stamps[data-sign-layout="mobile"] .frame .sign {
   --sign-unit: calc(100vw / 375);
-  --sign-width: 226.492;
-  --sign-gap: 6.625;
   --sign-font: 12;
 }
 html.signoff-stamps[data-sign-layout="mobile"] .draw-sig-btn {
@@ -1855,11 +1855,19 @@ html.signoff-stamps[data-sign-layout="desktop"] .draw-sig-btn {
     animation: signature-entry-spin 12s linear infinite;
   }
 }
-html.signoff-stamps .sign .sign-line { width: 100%; height: var(--sign-unit); }
+html.signoff-stamps .sign .sign-line {
+  position: static;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 200 / 310.146;
+  -webkit-mask: url("design/stub/signoff-ornament.svg") center / contain no-repeat;
+  mask: url("design/stub/signoff-ornament.svg") center / contain no-repeat;
+}
 html.signoff-stamps .sign p {
-  top: calc(var(--sign-gap) * var(--sign-unit));
+  position: static;
+  margin: 0;
   font-size: calc(var(--sign-font) * var(--sign-unit));
-  line-height: 1;
+  line-height: normal;
 }
 html.dialog-stamps .frame .sign { display: none; }
 html.signoff-stamps,
