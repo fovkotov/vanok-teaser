@@ -27,6 +27,7 @@ export function mountIndexZoom(page, root) {
     const {tile, surface, grid} = active;
     tile.removeAttribute('data-featured');
     surface.removeAttribute('data-alternate');
+    surface.querySelector('.index-full-image')?.remove();
     for (const key of ['left','top','width','height']) surface.style.removeProperty(key);
     grid.inert = false;
     page.removeAttribute('data-live-grid');
@@ -59,7 +60,7 @@ export function mountIndexZoom(page, root) {
     return {start, opening:!previous.id};
   }
 
-  function play(transition, observe, afterClose) {
+  function play(transition, observe, afterClose, afterOpen) {
     if (!transition || !active) return;
     const {grid, tile, surface} = active;
     const {closing, opening} = transition;
@@ -112,6 +113,7 @@ export function mountIndexZoom(page, root) {
     }
     if (reduced.matches || !(opening || closing) || !isFinite(scale) || !scale) {
       if (closing) restore();
+      else afterOpen?.();
       return;
     }
     const frames = (start, end) => closing ? [end, start] : [start, end];
@@ -133,6 +135,7 @@ export function mountIndexZoom(page, root) {
     onFinish = closing ? restore : () => {
       for (const animation of animations) animation.cancel();
       animations = [];
+      afterOpen?.();
     };
     motion.finished.then(() => {
       if (animations.includes(motion)) onFinish();

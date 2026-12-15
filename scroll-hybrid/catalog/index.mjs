@@ -2,7 +2,7 @@ import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=ar
 import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
 import { mountDarts } from './index-darts.mjs?v=tracked-board';
 import { mountDartThrow } from './index-dart-throw.mjs?v=detail-rail';
-import { mountIndexZoom } from './index-zoom.mjs?v=poster-return';
+import { mountIndexZoom } from './index-zoom.mjs?v=steady-image';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
 const vinylDiscs = new Set([
@@ -98,8 +98,9 @@ export function mountIndex(page, initialCatalog) {
   let catalog, request, current;
   let orderedWorks;
   let relatedStrip;
+  let pendingRelatedSlide;
   let previewType;
-  let previewWork;
+  const filterPreviews = new Map();
   let resizeFrame;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   page.addEventListener('wheel', event => {
@@ -208,7 +209,9 @@ export function mountIndex(page, initialCatalog) {
     const links = [...root.querySelectorAll('.index-related a[data-work-id]:not([data-loop-copy])')];
     if (links.length > 1) {
       const index = links.findIndex(a => a.dataset.workId === current.id);
-      location.hash = links[(index + direction + links.length) % links.length].hash;
+      const destination = links[(index + direction + links.length) % links.length];
+      pendingRelatedSlide = {id:destination.dataset.workId, direction, left:destination.parentElement.scrollLeft};
+      location.hash = destination.hash;
       return true;
     }
     if (!catalog) return false;
@@ -366,24 +369,38 @@ export function mountIndex(page, initialCatalog) {
     if (sidebar.hidden) return;
     previewType = type;
     if (!catalog) return;
-    const choices = catalog.works
-      .filter(work => visibleInFilter(work, type))
-      .map(work => ({work, file: work.media[work.previewIndex || 0]}))
-      .filter(({file}) => file && (file.kind === 'video' || file.kind === 'image' || file.preview));
-    const alternatives = choices.filter(({work}) => work.id !== previewWork);
-    const pool = alternatives.length ? alternatives : choices;
-    const choice = pool[Math.floor(Math.random() * pool.length)];
+    let cached = filterPreviews.get(type);
+    if (!cached || !catalog.works.some(work => work.id === cached.id && visibleInFilter(work, type))) {
+      const choices = catalog.works
+        .filter(work => visibleInFilter(work, type))
+        .map(work => ({work, file: work.media[work.previewIndex || 0]}))
+        .filter(({file}) => file && (file.kind === 'video' || file.kind === 'image' || file.preview));
+      const choice = choices[Math.floor(Math.random() * choices.length)];
+      if (!choice) {
+        preview.querySelector('video')?.pause();
+        preview.replaceChildren();
+        filterPreviews.delete(type);
+        return;
+      }
+
+      const {work, file} = choice;
+      const staging = document.createDocumentFragment();
+      if (file.kind === 'video' && (!reducedMotion.matches || !file.preview)) {
+        const clip = video(file, staging, !reducedMotion.matches);
+        if (clip.poster) clip.dataset.state = 'ready';
+        else clip.addEventListener('loadeddata', () => { clip.dataset.state = 'ready'; }, {once: true});
+      } else {
+        image(artworkPreview(file), staging, '', 320).loading = 'eager';
+      }
+      cached = {id:work.id, element:staging.firstElementChild};
+      filterPreviews.set(type, cached);
+    }
+
+    if (preview.firstElementChild === cached.element) return;
     preview.querySelector('video')?.pause();
-    preview.replaceChildren();
-    previewWork = choice?.work.id;
-    if (!choice) return;
-    const {file} = choice;
-    if (file.kind === 'video' && (!reducedMotion.matches || !file.preview)) {
-      const clip = video(file, preview, !reducedMotion.matches);
-      if (clip.poster) clip.dataset.state = 'ready';
-      else clip.addEventListener('loadeddata', () => { clip.dataset.state = 'ready'; }, {once: true});
-    } else {
-      image(artworkPreview(file), preview, '', 320).loading = 'eager';
+    preview.replaceChildren(cached.element);
+    if (cached.element.tagName === 'VIDEO' && !reducedMotion.matches) {
+      cached.element.play().catch(() => {});
     }
   }
 
@@ -502,24 +519,7 @@ export function mountIndex(page, initialCatalog) {
             }
             else zoom.surface.pause();
           }
-          if (preview) {
-            const img = zoom.surface.querySelector('img');
-            if (img && file?.kind === 'image') {
-              const source = originalArtwork(file.webSrc || file.src);
-              if (img.currentSrc !== new URL(source, document.baseURI).href) {
-                const full = new Image();
-                full.onload = () => {
-                  if (zoom.surface?.contains(img) && current?.id === work.id) {
-                    img.removeAttribute('srcset');
-                    img.removeAttribute('sizes');
-                    img.src = source;
-                  }
-                };
-                full.src = source;
-              }
-            }
-            return;
-          }
+          if (preview) return;
         }
         if (!file) {
           element('p', 'Media unavailable.', media);
@@ -620,7 +620,7 @@ export function mountIndex(page, initialCatalog) {
             let settleTimer;
             nav.addEventListener('scroll', () => {
               clearTimeout(settleTimer);
-              for (const tile of nav.querySelectorAll('[data-edge-clipped]')) tile.removeAttribute('data-edge-clipped');
+              markEdges();
               settleTimer = setTimeout(() => {
                 if (!nav.isConnected) return;
                 const first = originals[0];
@@ -646,10 +646,23 @@ export function mountIndex(page, initialCatalog) {
           }
           aside.append(nav);
           const active = originals.find(tile => tile.dataset.workId === id);
-          if (active) nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+          if (active) {
+            const centered = tile => tile.offsetLeft - (nav.clientWidth - tile.offsetWidth) / 2;
+            const slide = pendingRelatedSlide?.id === id && pendingRelatedSlide;
+            if (slide && !reducedMotion.matches) {
+              nav.scrollLeft = slide.left;
+              const destinations = [...nav.children].filter(tile => tile.dataset.workId === id)
+                .map(centered).filter(left => (left - slide.left) * slide.direction > 1);
+              const left = destinations.length ? (slide.direction > 0 ? Math.min(...destinations) : Math.max(...destinations)) : centered(active);
+              nav.scrollTo({left, behavior:'smooth'});
+            } else {
+              nav.scrollLeft = centered(active);
+            }
+          }
           markEdges();
         }
       }
+      pendingRelatedSlide = undefined;
       renderDetailsTable(aside, project, {Team:'team', Services:'services', Date:'date'});
       if (project?.id && previousCase === project.id) rail.scrollTop = asideScroll;
     } else {
@@ -778,6 +791,10 @@ export function mountIndex(page, initialCatalog) {
       printOnReturn = !next.id && next.filter === 'Posters';
       if (printOnReturn) nextPosterPrint = 0;
     }
+    if (!sameView && !current?.id && next.id) {
+      stopPosterPrint?.();
+      stopPosterPrint = undefined;
+    }
     const transition = !sameView && catalog ? zoom.capture(current, next) : null;
     current = next;
     page.toggleAttribute('data-index-work', Boolean(next.id));
@@ -801,6 +818,23 @@ export function mountIndex(page, initialCatalog) {
           if (!printOnReturn) return;
           posterObserver.disconnect();
           for (const poster of root.querySelectorAll('[data-poster-artwork]')) posterObserver.observe(poster);
+        }, () => {
+          const surface = zoom.surface;
+          const preview = surface?.querySelector('img');
+          const work = catalog.works.find(item => item.id === next.id);
+          const file = work?.media[work.previewIndex || 0];
+          if (!preview || file?.kind !== 'image') return;
+          const source = originalArtwork(file.webSrc || file.src);
+          if (preview.currentSrc === new URL(source, document.baseURI).href) return;
+
+          const full = new Image();
+          full.alt = '';
+          full.className = preview.className;
+          full.classList.add('index-full-image');
+          full.src = source;
+          full.decode().then(() => {
+            if (zoom.surface === surface && current?.id === next.id) surface.append(full);
+          }).catch(() => {});
         });
       }
       refreshCatalog();
