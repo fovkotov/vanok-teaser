@@ -131,10 +131,13 @@ body[data-layout="mobile"]::before { top: 0; height: env(safe-area-inset-top); }
 body[data-layout="mobile"]::after { bottom: 0; height: env(safe-area-inset-bottom); }
 
 [data-layout="mobile"] .flat-caption-track {
-  inset: 0;
+  /* The cover clips the caption as its lower edge crosses the viewport center. */
+  inset: 12px 0 -50dvh;
 }
 
 [data-layout="mobile"] .flat-cases .flat-caption {
+  top: calc(50dvh - var(--caption-half-height, 0px));
+  translate: none;
   width: fit-content;
   max-width: calc(100% - var(--mobile-grid-left) - var(--mobile-grid-right));
 }

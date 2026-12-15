@@ -16,23 +16,32 @@ export function preparePreviewVideos(plane, eager = true) {
     video.load();
   }
 
-  return (thumb, overlay, className = '') => {
+  return (thumb, overlay, className = '', still = null) => {
     const preloaded = warm.get(thumb);
     const source = thumb.dataset.previewVideo;
     const video = preloaded || makeVideo(source);
     video.className = className;
-    const reveal = () => video.style.removeProperty('visibility');
-    if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+    const readyEvent = still ? 'playing' : 'loadeddata';
+    const reveal = () => {
+      video.style.removeProperty('visibility');
+      still?.remove();
+    };
+    if (still || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
       video.style.visibility = 'hidden';
-      video.addEventListener('loadeddata', reveal, {once: true});
+      video.addEventListener(readyEvent, reveal, {once: true});
     } else {
       reveal();
     }
-    overlay.replaceChildren(video);
+    if (still) overlay.replaceChildren(still, video);
+    else overlay.replaceChildren(video);
     video.play().catch(() => {});
     return () => {
-      video.removeEventListener('loadeddata', reveal);
+      video.removeEventListener(readyEvent, reveal);
       video.pause();
+      if (still && !preloaded) {
+        video.removeAttribute('src');
+        video.load();
+      }
     };
   };
 }

@@ -2162,7 +2162,7 @@
 <script>
   const layoutSheet = document.createElement('link');
   layoutSheet.rel = 'stylesheet';
-  layoutSheet.href = 'scroll-hybrid.css?v=mobile-rail';
+  layoutSheet.href = 'scroll-hybrid.css?v=mobile-caption-handoff';
   document.head.append(layoutSheet);
 </script>
 <style>
@@ -2288,7 +2288,7 @@
 <script type="module">
 let CASE_COVERS, MOBILE_CASES;
 let desktopCases, mobileCases;
-import { preparePreviewVideos } from './design/case-covers/video-preview.js?v=cold-start';
+import { preparePreviewVideos } from './design/case-covers/video-preview.js?v=preview-still';
 import { loadPortfolioMedia } from './design/case-covers/preload.js?v=mobile-intro';
 
 
@@ -2355,37 +2355,52 @@ function mountMobileThumbnailRail(rail, thumbs, select) {
   let drag = null;
   let dragged = false;
   let touchStart = null;
+  let frame = 0;
   let settleTimer;
   thumbs.forEach(thumb => thumb.setAttribute('aria-pressed', 'false'));
 
-  function updateSelection() {
-    clearTimeout(settleTimer);
-    if (drag || !pitch || (!started && Math.abs(rail.scrollLeft - initialOffset) < 1)) return;
+  function updateSelection(settled) {
+    if ((settled && drag) || !pitch || (!started && Math.abs(rail.scrollLeft - initialOffset) < 1)) return;
     started = true;
     if (destination !== null) {
-      const reachedDestination = Math.abs(rail.scrollLeft - destination) < 1;
+      if (!settled) return;
       destination = null;
-      if (reachedDestination) return;
     }
     const index = Math.max(0, Math.min(thumbs.length - 1, Math.round(rail.scrollLeft / pitch)));
-    select(thumbs[index]);
+    select(thumbs[index], settled);
+  }
+
+  function settle() {
+    clearTimeout(settleTimer);
+    updateSelection(true);
   }
 
   function scheduleSelection() {
     clearTimeout(settleTimer);
-    settleTimer = setTimeout(updateSelection, 120);
+    settleTimer = setTimeout(settle, 120);
+  }
+
+  function onScroll() {
+    if (!frame) {
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        updateSelection(false);
+      });
+    }
+    if (!hasScrollEnd && !drag) scheduleSelection();
   }
 
   function onClick(event) {
     const index = thumbs.indexOf(event.target.closest('button'));
     if (index < 0 || (dragged && (event.detail !== 0 || event.pointerType === 'touch'))) return;
     started = true;
-    select(thumbs[index]);
     destination = Math.min(index * pitch, rail.scrollWidth - rail.clientWidth);
     if (Math.abs(rail.scrollLeft - destination) < 1) {
       destination = null;
+      select(thumbs[index], true);
       return;
     }
+    select(thumbs[index], false);
     rail.scrollTo({ left: destination, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
   }
 
@@ -2419,8 +2434,8 @@ function mountMobileThumbnailRail(rail, thumbs, select) {
       if (dragged) scheduleSelection();
     }
   }
-  if (hasScrollEnd) rail.addEventListener('scrollend', updateSelection);
-  else rail.addEventListener('scroll', scheduleSelection, { passive: true });
+  if (hasScrollEnd) rail.addEventListener('scrollend', settle);
+  rail.addEventListener('scroll', onScroll, { passive: true });
   rail.addEventListener('click', onClick);
   rail.addEventListener('pointerdown', onPointerDown, { passive: true });
   rail.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -2430,9 +2445,10 @@ function mountMobileThumbnailRail(rail, thumbs, select) {
   rail.addEventListener('wheel', cancelDestination, { passive: true });
   return () => {
     clearTimeout(settleTimer);
+    cancelAnimationFrame(frame);
     sizeObserver.disconnect();
-    rail.removeEventListener('scrollend', updateSelection);
-    rail.removeEventListener('scroll', scheduleSelection);
+    rail.removeEventListener('scrollend', settle);
+    rail.removeEventListener('scroll', onScroll);
     rail.removeEventListener('click', onClick);
     rail.removeEventListener('pointerdown', onPointerDown);
     rail.removeEventListener('pointermove', onPointerMove);
@@ -2471,11 +2487,13 @@ function mountCaseCovers(root, tapOnly = false) {
     const tileFor = thumb => thumb?.closest('[data-work-kind]');
     const showVideo = preparePreviewVideos(thumbBand, false);
     let active = null;
+    let requested = null;
+    let requestedSettled = false;
+    let upgraded = false;
     let stopVideo = null;
-    let previewUpgrade;
     const hide = () => {
       const wasOpen = !overlay.hidden;
-      clearTimeout(previewUpgrade);
+      requested = null;
       stopVideo?.();
       stopVideo = null;
       if (tapOnly) active?.setAttribute('aria-pressed', 'false');
@@ -2487,9 +2505,8 @@ function mountCaseCovers(root, tapOnly = false) {
       media.replaceChildren();
       if (cover === kaikCover && wasOpen && kaikVideoVisible) kaikVideo.play().catch(() => {});
     };
-    const show = thumb => {
+    const show = (thumb, still) => {
       if (cover === kaikCover && overlay.hidden) kaikVideo.pause();
-      clearTimeout(previewUpgrade);
       stopVideo?.();
       stopVideo = null;
       if (tapOnly) {
@@ -2498,6 +2515,7 @@ function mountCaseCovers(root, tapOnly = false) {
       }
       tileFor(active)?.removeAttribute('data-thumb-active');
       active = thumb;
+      upgraded = false;
       const tile = tileFor(thumb);
       tile?.setAttribute('data-thumb-active', '');
       if (label) label.textContent = tile?.dataset.workKind ?? '';
@@ -2520,7 +2538,14 @@ function mountCaseCovers(root, tapOnly = false) {
       root.dataset.previewHover = '';
       cover.dataset.previewOpen = '';
       overlay.hidden = false;
-      if (thumb.hasAttribute('data-preview-group')) {
+      if (still) {
+        const thumbnail = thumb.querySelector('img');
+        still.alt = '';
+        still.className = 'case-hover-art';
+        still.classList.toggle('case-hover-vinyl', !!thumbnail?.classList.contains('case-vinyl'));
+        still.toggleAttribute('data-square-preview', still.naturalWidth === still.naturalHeight);
+        media.replaceChildren(still);
+      } else if (thumb.hasAttribute('data-preview-group')) {
         const composite = document.createElement('div');
         if (thumb.dataset.previewGroup === 'self') {
           composite.className = 'case-hover-art';
@@ -2551,36 +2576,87 @@ function mountCaseCovers(root, tapOnly = false) {
         const art = new Image();
         art.alt = '';
         art.className = 'case-hover-art';
-        const fullSize = new URL(thumb.dataset.preview, document.baseURI).href;
         const thumbnail = thumb instanceof HTMLImageElement ? thumb : thumb.querySelector('img');
         if (thumbnail?.classList.contains('case-vinyl')) art.classList.add('case-hover-vinyl');
-        if (tapOnly) {
-          const useSquareFit = image => art.toggleAttribute('data-square-preview',
-            image.naturalWidth > 0 && image.naturalWidth === image.naturalHeight);
-          if (thumbnail) useSquareFit(thumbnail);
-          art.addEventListener('load', () => useSquareFit(art));
-        }
-        art.src = tapOnly ? thumbnail?.currentSrc || thumbnail?.src || fullSize : fullSize;
+        art.src = thumb.dataset.preview;
         media.replaceChildren(art);
-        if (art.src !== fullSize) {
-          previewUpgrade = setTimeout(() => {
-            const highRes = new Image();
-            highRes.src = fullSize;
-            highRes.decode().then(() => {
-              if (active === thumb && art.parentElement === media) art.src = fullSize;
-            }).catch(() => {});
-          }, 210);
-        }
       }
     };
-    const entry = { card, thumbs, hide, show: thumb => {
-      if (active !== thumb) show(thumb);
+
+    function upgradeMobilePreview() {
+      const thumb = active;
+      const still = media.firstElementChild;
+      if (!thumb || thumb !== requested || !requestedSettled || upgraded || !(still instanceof HTMLImageElement)) return;
+      upgraded = true;
+      if (thumb.dataset.previewVideo) {
+        stopVideo = showVideo(thumb, media, 'case-hover-art', still);
+        return;
+      }
+      const fullSize = new URL(thumb.dataset.preview, document.baseURI).href;
+      if (still.src === fullSize) return;
+      const image = new Image();
+      image.alt = '';
+      image.className = still.className;
+      image.src = fullSize;
+      image.decode().then(() => {
+        if (still.parentElement !== media || active !== thumb) return;
+        image.toggleAttribute('data-square-preview', image.naturalWidth === image.naturalHeight);
+        still.replaceWith(image);
+      }).catch(() => {});
+    }
+
+    async function showMobilePreview(thumb, settled) {
+      if (requested === thumb) {
+        if (settled) {
+          requestedSettled = true;
+          upgradeMobilePreview();
+        }
+        return;
+      }
+      requested = thumb;
+      requestedSettled = settled;
+      if (active === thumb) {
+        upgradeMobilePreview();
+        return;
+      }
+      if (thumb.hasAttribute('data-preview-group')) {
+        show(thumb);
+        return;
+      }
+      const thumbnail = thumb.querySelector('img');
+      const small = thumbnail?.currentSrc || thumbnail?.getAttribute('src') || thumbnail?.dataset.src;
+      if (!small && !settled) {
+        requested = null;
+        return;
+      }
+      const fullSize = new URL(thumb.dataset.preview, document.baseURI).href;
+      const still = new Image();
+      still.src = small || fullSize;
+      try {
+        await still.decode().catch(error => {
+          if (requested !== thumb || !requestedSettled || still.src === fullSize) throw error;
+          still.src = fullSize;
+          return still.decode();
+        });
+      } catch {
+        if (requested !== thumb) return;
+        requested = null;
+        return;
+      }
+      if (requested !== thumb) return;
+      show(thumb, still);
+      upgradeMobilePreview();
+    }
+
+    const entry = { card, thumbs, hide, show: (thumb, settled = true) => {
+      if (tapOnly) showMobilePreview(thumb, settled);
+      else if (active !== thumb) show(thumb);
     }};
     hoverTargets.push(entry);
-    const select = thumb => {
+    const select = (thumb, settled) => {
       if (hoveredCover !== entry) clearHover();
       hoveredCover = entry;
-      entry.show(thumb);
+      entry.show(thumb, settled);
     };
     if (tapOnly) {
       stopRails.push(mountMobileThumbnailRail(thumbBand, thumbs, select));
@@ -2967,6 +3043,11 @@ function mountFlatScroll(root, mobile) {
       <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=fixed-mobile-icons" title="Sign Here" loading="lazy"></iframe>
     </section>`;
   const list = root.querySelector('.flat-cases');
+  const captionObserver = mobile ? new ResizeObserver(entries => {
+    for (const { target, contentRect } of entries) {
+      target.style.setProperty('--caption-half-height', `${contentRect.height / 2}px`);
+    }
+  }) : null;
   for (const card of list.querySelectorAll('.case')) {
     const cover = card.querySelector('.case-cover');
     if (mobile) card.replaceChildren(cover);
@@ -2996,6 +3077,7 @@ function mountFlatScroll(root, mobile) {
     const caption = cover.querySelector('.case-cover-caption');
     caption.className = 'flat-caption';
     caption.removeAttribute('style');
+    captionObserver?.observe(caption);
     const thumbBand = document.createElement('div');
     thumbBand.className = 'flat-thumb-band';
     const thumbTrack = mobile ? document.createElement('div') : thumbBand;
@@ -3250,6 +3332,7 @@ function mountFlatScroll(root, mobile) {
   addEventListener('message', onSignoffMessage);
   if (mobile) addEventListener('touchstart', stopSignoffScroll, { passive: true });
   return () => {
+    captionObserver?.disconnect();
     stopCovers();
     stopSignoffScroll();
     removeEventListener('touchstart', stopSignoffScroll);
