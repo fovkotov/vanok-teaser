@@ -1,20 +1,24 @@
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const dartShape = 'M0 0 -12 -3 -10 -1 -26 -1 -32 -5 -29 0 -32 5 -26 1 -10 1 -12 3Z';
 const textTargets = '.index-filters a, .index-list-nav a, .index-bio, .index-back, .index-scale span, .index-grid a > span:not(.index-image)';
+const textHitRadius = 5;
+const maskSize = 2 * textHitRadius + 1;
+const maskCenter = textHitRadius + .5;
 
-function contains(rect, point) {
-  return point.x >= rect.left && point.x < rect.right && point.y >= rect.top && point.y < rect.bottom;
+function contains(rect, point, margin = 0) {
+  return point.x >= rect.left - margin && point.x < rect.right + margin &&
+    point.y >= rect.top - margin && point.y < rect.bottom + margin;
 }
 
 function textLine(node, point) {
   const range = document.createRange();
   range.selectNodeContents(node);
   const rects = [...range.getClientRects()];
-  if (!rects.some(rect => contains(rect, point))) return null;
+  const line = rects.find(rect => contains(rect, point)) ?? rects.find(rect => contains(rect, point, textHitRadius));
+  if (!line) return null;
   if (rects.length === 1) return range;
 
   // Find the wrapped line at the point without treating a line's box as ink.
-  const line = rects.find(rect => contains(rect, point));
   let start = -1;
   let end = -1;
   for (let i = 0; i < node.length; i++) {
@@ -31,8 +35,10 @@ function textLine(node, point) {
 }
 
 function findTextHit(page, point, pixel) {
+  let closest;
+  let nearestDistance = textHitRadius ** 2 + 1;
   for (const element of page.querySelectorAll(textTargets)) {
-    if (!contains(element.getBoundingClientRect(), point)) continue;
+    if (!contains(element.getBoundingClientRect(), point, textHitRadius)) continue;
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (!node.textContent.trim()) continue;
@@ -42,19 +48,29 @@ function findTextHit(page, point, pixel) {
       if (!line) continue;
       const rect = line.getBoundingClientRect();
       const text = line.toString();
-      pixel.clearRect(0, 0, 3, 3);
+      pixel.clearRect(0, 0, maskSize, maskSize);
       pixel.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       const metrics = pixel.measureText(text);
       const ascent = metrics.fontBoundingBoxAscent ?? parseFloat(style.fontSize) * .85;
       const descent = metrics.fontBoundingBoxDescent ?? parseFloat(style.fontSize) * .2;
       const baseline = (rect.height + ascent - descent) / 2;
-      pixel.fillText(text, rect.left - point.x + 1.5, rect.top - point.y + baseline + 1.5);
-      if (pixel.getImageData(1, 1, 1, 1).data[3] > 100) {
-        return {anchor: element, bounds: () => line.getBoundingClientRect()};
+      pixel.fillText(text, rect.left - point.x + maskCenter, rect.top - point.y + baseline + maskCenter);
+      const {data} = pixel.getImageData(0, 0, maskSize, maskSize);
+      for (let y = 0; y < maskSize; y++) {
+        for (let x = 0; x < maskSize; x++) {
+          if (data[(y * maskSize + x) * 4 + 3] < 100) continue;
+          const dx = x - textHitRadius;
+          const dy = y - textHitRadius;
+          const distance = dx * dx + dy * dy;
+          if (distance > textHitRadius ** 2 || distance >= nearestDistance) continue;
+          nearestDistance = distance;
+          closest = {anchor: element, bounds: () => line.getBoundingClientRect(),
+            position: {x: point.x + dx, y: point.y + dy}};
+        }
       }
     }
   }
-  return null;
+  return closest;
 }
 
 function mediaHit(media, point, pixel) {
@@ -74,7 +90,7 @@ function mediaHit(media, point, pixel) {
     return pixel.getImageData(1, 1, 1, 1).data[3] > 100;
   } catch {
     // A cross-origin image can still be hit within its visible bounds.
-    pixel.canvas.width = 3;
+    pixel.canvas.width = maskSize;
     return true;
   }
 }
@@ -133,7 +149,7 @@ export function mountDartThrow(page, button) {
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const mask = document.createElement('canvas');
-  mask.width = mask.height = 3;
+  mask.width = mask.height = maskSize;
   const pixel = mask.getContext('2d', {willReadFrequently: true});
   const pins = [];
   let drag;
@@ -202,13 +218,14 @@ export function mountDartThrow(page, button) {
       }
     }
     if (!targetHit) return;
-    const {anchor, bounds = () => anchor.getBoundingClientRect()} = targetHit;
+    const {anchor, bounds = () => anchor.getBoundingClientRect(), position = point} = targetHit;
     const rect = bounds();
     const shape = path(layer, 'index-dart-pin');
     shape.setAttribute('d', dartShape);
     shape.toggleAttribute('data-bullseye', Boolean(bullseye));
     status.textContent = bullseye ? 'Bullseye!' : '';
-    pins.push({shape, anchor, bounds, angle, x: (point.x - rect.x) / rect.width, y: (point.y - rect.y) / rect.height});
+    pins.push({shape, anchor, bounds, angle,
+      x: (position.x - rect.x) / rect.width, y: (position.y - rect.y) / rect.height});
     if (pins.length > 24) pins.shift().shape.remove();
     updatePins();
   }

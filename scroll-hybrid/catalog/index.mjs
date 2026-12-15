@@ -2,7 +2,7 @@ import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=tr
 import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs';
 import { mountDarts } from './index-darts.mjs?v=precise-darts';
-import { mountDartThrow } from './index-dart-throw.mjs?v=precise-darts';
+import { mountDartThrow } from './index-dart-throw.mjs?v=filter-aim';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
 const vinylDiscs = new Set([
@@ -77,6 +77,14 @@ export function mountIndex(page) {
   let previewWork;
   let resizeFrame;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  page.addEventListener('wheel', event => {
+    if (!current || current.id || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+        root.contains(event.target) || !event.deltaY) return;
+    const pixelsPerUnit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 :
+      event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? root.clientHeight : 1;
+    if (event.cancelable) event.preventDefault();
+    root.scrollTop += event.deltaY * pixelsPerUnit;
+  }, {passive: false});
   const resetDartThrow = mountDartThrow(page, sidebar.querySelector('.index-dart-launch'));
   mountDarts(sidebar.querySelector('.index-darts'), root).catch(error => {
     console.warn('Could not animate the darts artwork.', error);
@@ -187,8 +195,8 @@ export function mountIndex(page) {
     for (const {target, isIntersecting} of entries) {
       if (!isIntersecting) continue;
       posterObserver.unobserve(target);
-      if (reducedMotion.matches || Date.now() < nextPosterPrint || Math.random() >= 1 / 35) continue;
-      nextPosterPrint = Date.now() + (90 + Math.random() * 60) * 1000;
+      if (reducedMotion.matches || Date.now() < nextPosterPrint || Math.random() >= 2 / 35) continue;
+      nextPosterPrint = Date.now() + (45 + Math.random() * 30) * 1000;
       stopPosterPrint?.();
       stopPosterPrint = revealPoster(target, target.src, {restoreOnEnd: true});
     }
@@ -252,7 +260,9 @@ export function mountIndex(page) {
     if (!choice) return;
     const {file} = choice;
     if (file.kind === 'video' && (!reducedMotion.matches || !file.preview)) {
-      video(file, preview, !reducedMotion.matches);
+      const clip = video(file, preview, !reducedMotion.matches);
+      if (clip.poster) clip.dataset.state = 'ready';
+      else clip.addEventListener('loadeddata', () => { clip.dataset.state = 'ready'; }, {once: true});
     } else {
       image(file.preview || file.src, preview).loading = 'eager';
     }
