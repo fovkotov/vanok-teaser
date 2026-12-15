@@ -91,6 +91,38 @@ export function mountIndex(page, initialCatalog) {
     filterLink.addEventListener('blur', hidePreview);
     filterLinks.set(type, filterLink);
   }
+  const filterDot = element('span', '', filters);
+  filterDot.className = 'index-filter-dot';
+  filterDot.setAttribute('aria-hidden', 'true');
+  const labelRange = document.createRange();
+  let dotAnimation;
+
+  function positionFilterDot(animate = false) {
+    const active = filters.querySelector('[aria-current="page"]');
+    if (!active || filters.hidden) return;
+    labelRange.selectNodeContents(active);
+    const label = labelRange.getBoundingClientRect();
+    const bounds = filters.getBoundingClientRect();
+    const x = label.right - bounds.left + filters.scrollLeft + 'px';
+    const y = label.top + label.height / 2 - bounds.top + filters.scrollTop + 'px';
+    if (filterDot.style.getPropertyValue('--dot-x') === x &&
+        filterDot.style.getPropertyValue('--dot-y') === y) return;
+
+    const fly = animate && filterDot.hasAttribute('data-positioned') && !reducedMotion.matches;
+    const from = fly ? getComputedStyle(filterDot).transform : null;
+    dotAnimation?.cancel();
+    filterDot.style.setProperty('--dot-x', x);
+    filterDot.style.setProperty('--dot-y', y);
+    filterDot.setAttribute('data-positioned', '');
+    if (fly) {
+      dotAnimation = filterDot.animate(
+        [from, getComputedStyle(filterDot).transform].map(transform => ({transform})),
+        {duration:280, easing:'cubic-bezier(.22, 1, .36, 1)'},
+      );
+    }
+  }
+
+  new ResizeObserver(() => positionFilterDot()).observe(filters);
   const positions = new Map();
   const mobile = matchMedia('(max-width: 700px)');
   const endpoint = document.querySelector('meta[name="catalog-api"]')?.content;
@@ -797,6 +829,7 @@ export function mountIndex(page, initialCatalog) {
       stopPosterPrint = undefined;
     }
     const transition = !sameView && catalog ? zoom.capture(current, next) : null;
+    const flyFilterDot = Boolean(current && !current.id && !next.id && current.filter !== next.filter);
     current = next;
     page.toggleAttribute('data-index-work', Boolean(next.id));
     const filterQuery = next.filter === 'All' ? '' : '?type=' + encodeURIComponent(next.filter);
@@ -812,6 +845,7 @@ export function mountIndex(page, initialCatalog) {
       if (label === current.filter) filterLink.setAttribute('aria-current', 'page');
       else filterLink.removeAttribute('aria-current');
     }
+    positionFilterDot(flyFilterDot);
     if (catalog) {
       if (!sameView) {
         render(false, transition);
