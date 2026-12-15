@@ -1,8 +1,8 @@
-import { types, plan, desktopColumns, duplicateWorks, withoutDuplicates } from './model.mjs?v=trash';
+import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=trash';
 import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs';
-import { mountDarts } from './index-darts.mjs?v=pointer-drag';
-import { mountDartThrow } from './index-dart-throw.mjs?v=pointer-drag';
+import { mountDarts } from './index-darts.mjs?v=precise-darts';
+import { mountDartThrow } from './index-dart-throw.mjs?v=precise-darts';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
 const vinylDiscs = new Set([
@@ -43,7 +43,7 @@ export function mountIndex(page) {
     </button>
   </div>
   <div class="index-category-preview" aria-hidden="true"></div>
-  <label class="index-scale"><input type="range" min="7" max="28" value="21">Grid size</label>`;
+  <label class="index-scale"><input type="range" min="7" max="28" value="25"><span>Grid size</span></label>`;
   const preview = sidebar.querySelector('.index-category-preview');
   const scale = sidebar.querySelector('input');
   const filters = element('nav', '', sidebar);
@@ -150,10 +150,26 @@ export function mountIndex(page) {
 
   function stepRelated(direction) {
     const links = [...root.querySelectorAll('.index-related a[data-work-id]')];
-    if (links.length < 2) return false;
-    const index = links.findIndex(a => a.dataset.workId === current.id);
-    location.hash = links[(index + direction + links.length) % links.length].hash;
+    if (links.length > 1) {
+      const index = links.findIndex(a => a.dataset.workId === current.id);
+      location.hash = links[(index + direction + links.length) % links.length].hash;
+      return true;
+    }
+    if (!catalog) return false;
+    const {id, filter} = current;
+    const works = (orderedWorks ?? catalog.works).filter(work => visibleInFilter(work, filter));
+    if (works.length < 2) return false;
+    const index = works.findIndex(work => work.id === id);
+    const next = index < 0 ? works.at(direction > 0 ? 0 : -1) :
+      works[(index + direction + works.length) % works.length];
+    const suffix = filter === 'All' ? '' : '?type=' + encodeURIComponent(filter);
+    location.hash = '#/index/work/' + encodeURIComponent(next.id) + suffix;
     return true;
+  }
+
+  function visibleInFilter(work, filter) {
+    return (filter !== 'Video' || work.id !== 'case-965-1652') &&
+      (filter === 'All' || work.types.includes(filter));
   }
   const videoObserver = new IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
@@ -275,7 +291,7 @@ export function mountIndex(page) {
       const project = catalog.cases.find(item => item.id === work.caseId);
       if (project) aside.dataset.caseId = project.id;
       aside.setAttribute('aria-label', project?.title || work.title?.trim() || 'Work details');
-      if (project?.indexDescription) element('p', project.indexDescription, aside);
+      if (project?.indexDescription?.trim()) element('p', project.indexDescription, aside);
       let activeFile = work.previewIndex || 0;
       function showMedia() {
         media.querySelector('video')?.pause();
@@ -362,31 +378,31 @@ export function mountIndex(page) {
           [orderedWorks[index], orderedWorks[other]] = [orderedWorks[other], orderedWorks[index]];
         }
       }
-      const items = orderedWorks.filter(item => {
-        if (filter === 'Video' && item.id === 'case-965-1652') return false;
-        return filter === 'All' || item.types.includes(filter);
-      });
+      const items = orderedWorks.filter(item => visibleInFilter(item, filter));
       const compact = mobile.matches;
-      const featureEveryThird = filter === 'Logotypes' || filter === 'Letterings';
-      const columns = desktopColumns + Number(scale.defaultValue) - Number(scale.value);
-      const compactColumns = Math.max(1, Math.round(columns / 7));
+      const lettering = filter === 'Letterings';
+      const emphasisInterval = lettering ? 2 : filter === 'Logotypes' ? 3 : 0;
+      const columns = Number(scale.min) + Number(scale.max) - Number(scale.value);
+      const compactColumns = Math.ceil(columns / 8);
+      const letteringColumns = Math.max(2, Math.round(columns / 4));
       const grid = existingGrid || element('div', '', root);
       grid.className = 'index-grid';
+      grid.toggleAttribute('data-lettering', lettering);
       const rows = [];
       let row = [];
       let spans = 0;
       for (const [index, entry] of plan(items, catalog.settings, columns).entries()) {
-        const emphasized = featureEveryThird && (index + 1) % 3 === 0;
+        const emphasized = emphasisInterval > 0 && (index + 1) % emphasisInterval === 0;
         row.push({...entry, emphasized});
         spans += entry.span + (emphasized ? 1 : 0);
-        if (compact ? row.length === compactColumns : spans >= columns) {
+        if (compact ? row.length === compactColumns : spans >= columns || (lettering && row.length === letteringColumns)) {
           rows.push(row);
           row = [];
           spans = 0;
         }
       }
       if (row.length) {
-        if (!compact && rows.length && spans < columns / 2) rows.at(-1).push(...row);
+        if (!compact && !lettering && rows.length && spans < columns / 2) rows.at(-1).push(...row);
         else rows.push(row);
       }
 

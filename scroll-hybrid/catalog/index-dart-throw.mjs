@@ -1,5 +1,83 @@
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const dartShape = 'M0 0 -12 -3 -10 -1 -26 -1 -32 -5 -29 0 -32 5 -26 1 -10 1 -12 3Z';
+const textTargets = '.index-filters a, .index-list-nav a, .index-bio, .index-back, .index-scale span, .index-grid a > span:not(.index-image)';
+
+function contains(rect, point) {
+  return point.x >= rect.left && point.x < rect.right && point.y >= rect.top && point.y < rect.bottom;
+}
+
+function textLine(node, point) {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  const rects = [...range.getClientRects()];
+  if (!rects.some(rect => contains(rect, point))) return null;
+  if (rects.length === 1) return range;
+
+  // Find the wrapped line at the point without treating a line's box as ink.
+  const line = rects.find(rect => contains(rect, point));
+  let start = -1;
+  let end = -1;
+  for (let i = 0; i < node.length; i++) {
+    range.setStart(node, i);
+    range.setEnd(node, i + 1);
+    if (Math.abs(range.getBoundingClientRect().top - line.top) > .5) continue;
+    if (start < 0) start = i;
+    end = i + 1;
+  }
+  if (start < 0) return null;
+  range.setStart(node, start);
+  range.setEnd(node, end);
+  return range;
+}
+
+function findTextHit(page, point, pixel) {
+  for (const element of page.querySelectorAll(textTargets)) {
+    if (!contains(element.getBoundingClientRect(), point)) continue;
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent.trim()) continue;
+      const style = getComputedStyle(node.parentElement);
+      if (style.visibility !== 'visible') continue;
+      const line = textLine(node, point);
+      if (!line) continue;
+      const rect = line.getBoundingClientRect();
+      const text = line.toString();
+      pixel.clearRect(0, 0, 3, 3);
+      pixel.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const metrics = pixel.measureText(text);
+      const ascent = metrics.fontBoundingBoxAscent ?? parseFloat(style.fontSize) * .85;
+      const descent = metrics.fontBoundingBoxDescent ?? parseFloat(style.fontSize) * .2;
+      const baseline = (rect.height + ascent - descent) / 2;
+      pixel.fillText(text, rect.left - point.x + 1.5, rect.top - point.y + baseline + 1.5);
+      if (pixel.getImageData(1, 1, 1, 1).data[3] > 100) {
+        return {anchor: element, bounds: () => line.getBoundingClientRect()};
+      }
+    }
+  }
+  return null;
+}
+
+function mediaHit(media, point, pixel) {
+  const rect = media.getBoundingClientRect();
+  const width = media.naturalWidth || media.videoWidth || (media instanceof HTMLCanvasElement ? media.width : 0);
+  const height = media.naturalHeight || media.videoHeight || (media instanceof HTMLCanvasElement ? media.height : 0);
+  if (!width || !height) return Boolean(media.poster) && contains(rect, point);
+  const scale = Math.min(rect.width / width, rect.height / height);
+  const left = rect.left + (rect.width - width * scale) / 2;
+  const top = rect.top + (rect.height - height * scale) / 2;
+  if (point.x < left || point.x >= left + width * scale ||
+      point.y < top || point.y >= top + height * scale) return false;
+  if (media instanceof HTMLVideoElement && media.readyState < 2) return Boolean(media.poster);
+  pixel.clearRect(0, 0, 3, 3);
+  pixel.drawImage(media, left - point.x + 1.5, top - point.y + 1.5, width * scale, height * scale);
+  try {
+    return pixel.getImageData(1, 1, 1, 1).data[3] > 100;
+  } catch {
+    // A cross-origin image can still be hit within its visible bounds.
+    pixel.canvas.width = 3;
+    return true;
+  }
+}
 
 function path(parent, className) {
   const shape = document.createElementNS(svgNamespace, 'path');
@@ -40,6 +118,11 @@ export function mountDartThrow(page, button) {
   layer.setAttribute('aria-hidden', 'true');
   page.append(layer);
   const guide = path(layer, 'index-dart-guide');
+  const aimPoint = document.createElementNS(svgNamespace, 'circle');
+  aimPoint.setAttribute('class', 'index-dart-aim-point');
+  aimPoint.setAttribute('r', '2');
+  aimPoint.style.display = 'none';
+  layer.append(aimPoint);
   const projectile = path(layer, 'index-dart-projectile');
   projectile.setAttribute('d', dartShape);
   projectile.style.display = 'none';
@@ -49,6 +132,9 @@ export function mountDartThrow(page, button) {
   button.after(status);
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const mask = document.createElement('canvas');
+  mask.width = mask.height = 3;
+  const pixel = mask.getContext('2d', {willReadFrequently: true});
   const pins = [];
   let drag;
   let flightFrame;
@@ -64,9 +150,14 @@ export function mountDartThrow(page, button) {
     shape.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
   }
 
+  function clearGuide() {
+    guide.removeAttribute('d');
+    aimPoint.style.display = 'none';
+  }
+
   function showGuide(flight) {
     if (flight.distance < 36) {
-      guide.removeAttribute('d');
+      clearGuide();
       return;
     }
     const start = flight.point(0);
@@ -74,16 +165,19 @@ export function mountDartThrow(page, button) {
     const end = flight.point(flight.end);
     const control = {x: 2 * middle.x - (start.x + end.x) / 2, y: 2 * middle.y - (start.y + end.y) / 2};
     guide.setAttribute('d', `M${start.x} ${start.y} Q${control.x} ${control.y} ${end.x} ${end.y}`);
+    aimPoint.setAttribute('cx', end.x);
+    aimPoint.setAttribute('cy', end.y);
+    aimPoint.style.display = '';
   }
 
   function updatePins() {
     pinFrame = undefined;
-    for (const {shape, angle, anchor, x, y} of pins) {
+    for (const {shape, angle, anchor, bounds, x, y} of pins) {
       if (!anchor.isConnected) {
         shape.style.display = 'none';
         continue;
       }
-      const rect = anchor.getBoundingClientRect();
+      const rect = bounds();
       const position = {x: rect.x + x * rect.width, y: rect.y + y * rect.height};
       const clipped = anchor.closest('.index-content')?.getBoundingClientRect();
       shape.style.display = clipped && (position.y < clipped.top || position.y > clipped.bottom) ? 'none' : '';
@@ -93,22 +187,34 @@ export function mountDartThrow(page, button) {
 
   function land(point, angle) {
     const target = document.elementFromPoint(point.x, point.y);
-    const anchor = target?.closest('.index-grid a, .index-darts, .index-filters a, .index-category-preview, .index-list-nav a, .index-back, .index-theme, .index-scale') || page;
-    const rect = anchor.getBoundingClientRect();
-    const shape = path(layer, 'index-dart-pin');
-    shape.setAttribute('d', dartShape);
-    const bull = anchor.querySelector('.index-darts-bull');
+    const dartboard = target?.closest('.index-darts');
+    const bull = dartboard?.querySelector('.index-darts-bull');
     const hit = bull?.getBoundingClientRect();
     const bullseye = hit && Math.hypot(point.x - hit.x - hit.width / 2, point.y - hit.y - hit.height / 2) <= hit.width / 2;
+    let targetHit;
+    if (bullseye || (dartboard && target.closest('.index-darts-board path, .index-darts-fallback'))) {
+      targetHit = {anchor: dartboard};
+    } else if (pixel) {
+      targetHit = findTextHit(page, point, pixel);
+      const media = target?.closest('.index-grid :is(img, video, canvas), .index-category-preview :is(img, video), .index-theme img');
+      if (!targetHit && media && mediaHit(media, point, pixel)) {
+        targetHit = {anchor: media.closest('.index-grid a, .index-theme') || media};
+      }
+    }
+    if (!targetHit) return;
+    const {anchor, bounds = () => anchor.getBoundingClientRect()} = targetHit;
+    const rect = bounds();
+    const shape = path(layer, 'index-dart-pin');
+    shape.setAttribute('d', dartShape);
     shape.toggleAttribute('data-bullseye', Boolean(bullseye));
     status.textContent = bullseye ? 'Bullseye!' : '';
-    pins.push({shape, anchor, angle, x: (point.x - rect.x) / rect.width, y: (point.y - rect.y) / rect.height});
+    pins.push({shape, anchor, bounds, angle, x: (point.x - rect.x) / rect.width, y: (point.y - rect.y) / rect.height});
     if (pins.length > 24) pins.shift().shape.remove();
     updatePins();
   }
 
   function throwDart(flight) {
-    guide.removeAttribute('d');
+    clearGuide();
     if (flight.distance < 36) return;
     cancelAnimationFrame(flightFrame);
     projectile.style.display = '';
@@ -154,7 +260,7 @@ export function mountDartThrow(page, button) {
   button.addEventListener('lostpointercapture', event => {
     if (drag?.id !== event.pointerId) return;
     drag = undefined;
-    guide.removeAttribute('d');
+    clearGuide();
   });
   button.addEventListener('keydown', event => {
     const directions = {ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2]};
@@ -172,7 +278,7 @@ export function mountDartThrow(page, button) {
   });
   button.addEventListener('blur', () => {
     keyboardPull = undefined;
-    if (!drag) guide.removeAttribute('d');
+    if (!drag) clearGuide();
   });
   function queuePins() {
     if (pins.length) pinFrame ??= requestAnimationFrame(updatePins);
@@ -186,7 +292,7 @@ export function mountDartThrow(page, button) {
     pinFrame = undefined;
     flightFrame = undefined;
     drag = keyboardPull = undefined;
-    guide.removeAttribute('d');
+    clearGuide();
     projectile.style.display = 'none';
     for (const {shape} of pins.splice(0)) shape.remove();
     status.textContent = '';

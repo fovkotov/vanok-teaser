@@ -2215,24 +2215,26 @@ if (usesPortfolioPaths) indexLink.href = '/index';
 document.documentElement.setAttribute('data-case-scroll', '');
 const portfolioLoader = document.getElementById('portfolio-loader');
 const mobileLayout = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)');
-const emailLink = document.querySelector('.email-copy');
-const emailAction = emailLink.querySelector('.email-copy-action');
-let emailReset;
-emailLink.addEventListener('click', async event => {
-  event.preventDefault();
-  try {
-    await navigator.clipboard.writeText(emailLink.getAttribute('href').slice(7));
-    emailAction.textContent = 'Copied';
-  } catch {
-    emailAction.textContent = 'Copy failed';
-  }
-  emailLink.dataset.copied = '';
-  clearTimeout(emailReset);
-  emailReset = setTimeout(() => {
-    delete emailLink.dataset.copied;
-    emailAction.textContent = 'Copy Email';
-  }, 1500);
-});
+function mountEmailCopy(link) {
+  const action = link.querySelector('.email-copy-action');
+  let reset;
+  link.addEventListener('click', async event => {
+    event.preventDefault();
+    try {
+      await navigator.clipboard.writeText(link.getAttribute('href').slice(7));
+      action.textContent = 'Copied';
+    } catch {
+      action.textContent = 'Copy failed';
+    }
+    link.dataset.copied = '';
+    clearTimeout(reset);
+    reset = setTimeout(() => {
+      delete link.dataset.copied;
+      action.textContent = 'Copy Email';
+    }, 1500);
+  });
+}
+mountEmailCopy(document.querySelector('.email-copy'));
 
 // Load the next covers before they reach the viewport. Every image remains a separate DOM layer.
 function loadCoverImages(cover) {
@@ -2629,7 +2631,7 @@ indexPage.innerHTML = `<header class="route-dialog-head">
   <a class="index-back" href="#/board">Board</a>
   <nav class="index-list-nav" aria-label="Portfolio" hidden>
     <span class="index-bio">Art Director and Graphic Designer based in Belgrade</span>
-    <a class="index-email" href="mailto:vanokregular@gmail.com">vanokregular@gmail.com</a>
+    <a class="index-email email-copy" href="mailto:vanokregular@gmail.com" aria-label="Copy email address"><span class="email-copy-address">vanokregular@gmail.com</span><span class="email-copy-action" aria-live="polite">Copy Email</span></a>
     <a class="index-all">Index</a>
     <a class="index-about">About</a>
     <button class="index-theme crosshair" type="button" aria-label="Cycle theme">
@@ -2646,6 +2648,7 @@ const indexHeading = indexPage.querySelector('h1');
 const indexBack = indexPage.querySelector('.index-back');
 indexBack.href = usesPortfolioPaths ? '/main' : new URL('#/board', location.href).href;
 indexPage.querySelector('.index-about').href = new URL('#/about', indexBack.href).href;
+mountEmailCopy(indexPage.querySelector('.index-email'));
 let showIndex;
 let indexLoading;
 let indexStyles;
@@ -2663,10 +2666,10 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=pointer-drag';
+    indexStyles.href = 'catalog/index.css?v=index-polish';
     document.head.append(indexStyles);
   }
-  const indexModule = new URL('catalog/index.mjs?v=pointer-drag', document.baseURI);
+  const indexModule = new URL('catalog/index.mjs?v=index-polish', document.baseURI);
   indexLoading = import(indexModule.href).then(({ mountIndex }) => {
     showIndex = mountIndex(indexPage);
     if (!indexPage.hidden) showIndex(true);

@@ -8,6 +8,12 @@ const patch = 0.78 * 0.85;
 const tilt = 47 * degrees;
 const yaw = 25 * degrees;
 const roll = 95 * degrees;
+const sinLatitude = Math.sin(latitude);
+const cosLatitude = Math.cos(latitude);
+const sinYaw = Math.sin(yaw);
+const cosYaw = Math.cos(yaw);
+const sinRoll = Math.sin(roll);
+const cosRoll = Math.cos(roll);
 
 function sample(path) {
   const length = path.getTotalLength();
@@ -18,24 +24,36 @@ function sample(path) {
   });
 }
 
-function axisRotation(x, y, angle) {
-  return [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
+function spherePoint(x, y) {
+  const lat = -y * patch * Math.PI / 2;
+  const lon = x * patch * Math.PI;
+  const y0 = Math.sin(lat);
+  const z0 = Math.cos(lat) * Math.cos(lon);
+  return {
+    x: Math.cos(lat) * Math.sin(lon),
+    y: y0 * cosLatitude - z0 * sinLatitude,
+    z: y0 * sinLatitude + z0 * cosLatitude,
+  };
 }
 
-function project(point, longitude, tiltOffset) {
-  const lat = -point.y * patch * Math.PI / 2;
-  const lon = point.x * patch * Math.PI;
-  let x = Math.cos(lat) * Math.sin(lon);
-  let y = Math.sin(lat);
-  let z = Math.cos(lat) * Math.cos(lon);
-  [y, z] = axisRotation(y, z, latitude);
-  [z, x] = axisRotation(z, x, longitude);
-  [y, z] = axisRotation(y, z, tilt + tiltOffset);
-  [z, x] = axisRotation(z, x, yaw);
-  [x, y] = axisRotation(x, y, roll);
-  const radius = Math.hypot(x, y);
-  const scale = radius ? Math.pow(radius, 1 / 1.1) / radius : 1;
-  return [x * scale * 59, -y * scale * 59];
+function projector(longitude, tiltOffset) {
+  const sinLongitude = Math.sin(longitude);
+  const cosLongitude = Math.cos(longitude);
+  const sinTilt = Math.sin(tilt + tiltOffset);
+  const cosTilt = Math.cos(tilt + tiltOffset);
+  const bulgeExponent = (1 / 1.1 - 1) / 2;
+  return point => {
+    const x0 = point.z * sinLongitude + point.x * cosLongitude;
+    const z0 = point.z * cosLongitude - point.x * sinLongitude;
+    const y1 = point.y * cosTilt - z0 * sinTilt;
+    const z1 = point.y * sinTilt + z0 * cosTilt;
+    const x1 = z1 * sinYaw + x0 * cosYaw;
+    const x = x1 * cosRoll - y1 * sinRoll;
+    const y = x1 * sinRoll + y1 * cosRoll;
+    const r2 = x * x + y * y;
+    const scale = r2 ? 59 * r2 ** bulgeExponent : 59;
+    return [x * scale, -y * scale];
+  };
 }
 
 export async function mountDarts(host, scroller) {
@@ -63,16 +81,14 @@ export async function mountDarts(host, scroller) {
   const centerX = (bounds[0] + bounds[2]) / 2;
   const centerY = (bounds[1] + bounds[3]) / 2;
   const radius = Math.max(bounds[2] - bounds[0], bounds[3] - bounds[1]) / 2;
-  for (const {contours} of paths) {
-    for (const contour of contours) {
-      for (const point of contour) {
-        point.x = (point.x - centerX) / radius;
-        point.y = (point.y - centerY) / radius;
-      }
-    }
+  for (const entry of paths) {
+    entry.contours = entry.contours.map(contour => contour.map(point =>
+      spherePoint((point.x - centerX) / radius, (point.y - centerY) / radius)));
   }
+  const center = spherePoint(0, 0);
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let scrollHeight = Math.max(scroller.clientHeight, 1);
   let frame;
   let lastLongitude;
   let lastTilt;
@@ -81,17 +97,20 @@ export async function mountDarts(host, scroller) {
   let drag;
   function paint() {
     frame = undefined;
-    const turn = reducedMotion.matches ? 0 : (scroller.scrollTop / (2 * Math.max(scroller.clientHeight, 1))) % 1;
+    const turn = reducedMotion.matches ? 0 : (scroller.scrollTop / (2 * scrollHeight)) % 1;
     const longitude = initialLongitude + turn * 2 * Math.PI + longitudeOffset;
     if (longitude === lastLongitude && tiltOffset === lastTilt) return;
     lastLongitude = longitude;
     lastTilt = tiltOffset;
+    const project = projector(longitude, tiltOffset);
     for (const {path, contours} of paths) {
-      const shape = contours.map(contour => 'M' + contour.map(point =>
-        project(point, longitude, tiltOffset).map(value => value.toFixed(2)).join(',')).join('L') + 'Z').join(' ');
+      const shape = contours.map(contour => 'M' + contour.map(point => {
+        const [x, y] = project(point);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join('L') + 'Z').join(' ');
       path.setAttribute('d', shape);
     }
-    const [x, y] = project({x: 0, y: 0}, longitude, tiltOffset);
+    const [x, y] = project(center);
     bull.setAttribute('cx', x);
     bull.setAttribute('cy', y);
   }
@@ -99,6 +118,10 @@ export async function mountDarts(host, scroller) {
     frame ??= requestAnimationFrame(paint);
   }
   scroller.addEventListener('scroll', queuePaint, {passive: true});
+  new ResizeObserver(() => {
+    scrollHeight = Math.max(scroller.clientHeight, 1);
+    queuePaint();
+  }).observe(scroller);
   reducedMotion.addEventListener('change', queuePaint);
   host.addEventListener('pointerdown', event => {
     if (event.button !== 0 || drag) return;
