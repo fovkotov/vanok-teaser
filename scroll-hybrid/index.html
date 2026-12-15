@@ -53,7 +53,7 @@
      Хедер и палитра — классический тизер (vanok-teaser/index.html): один синий вордмарк в 12px от верха. */
   :root {
     --bg: #E9E9E9;
-    --board-bg: #d7d7d7;
+    --board-bg: var(--bg);
     --blue: #0A1AE9;
     --blue-fill: #0A1AE9;
     --blue-on: #e1e1e1;
@@ -1698,7 +1698,6 @@
     color: var(--blue);
     background: var(--board-bg);
   }
-  html[data-theme="0"] .index-page { --board-bg: #E9E9E9; }
   body[data-route="index"] :is(.chrome, .header-apple) { display: none; }
   .route-dialog .stamp-teaser { position: absolute; inset: 0; }
   .route-dialog .stamp-teaser[hidden] { display: none; }
