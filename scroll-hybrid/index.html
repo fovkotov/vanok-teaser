@@ -3276,6 +3276,18 @@ function mountFlatScroll(root, mobile) {
   };
 }
 
+// WebKit can resolve relative dynamic imports against /main instead of the document base.
+async function loadCaseModule(file) {
+  const url = new URL('design/case-covers/' + file + '?v=freestyle-grain', document.baseURI);
+  try {
+    return await import(url.href);
+  } catch (error) {
+    console.warn('Retrying gallery module', error);
+    url.searchParams.set('retry', '1');
+    return import(url.href);
+  }
+}
+
 async function preloadMountedPortfolio(mobile) {
   const loadId = ++portfolioLoadId;
   const intro = document.querySelectorAll(mobile
@@ -3289,17 +3301,23 @@ async function preloadMountedPortfolio(mobile) {
         detail: Math.floor(done * 100 / (total + Number(mobile))),
       }));
     });
-    await Promise.all([media, mobile ? prepareMobileApple() : null]);
-    if (loadId !== portfolioLoadId) return;
-    if (!portfolioLoader.hidden) {
-      dispatchEvent(new CustomEvent('portfolio-progress', { detail: 100 }));
-      dispatchEvent(new Event('portfolio-ready'));
+    // The gallery is mounted. A stalled or undecodable image must not trap visitors.
+    let timeout;
+    try {
+      await Promise.race([
+        Promise.all([media, mobile ? prepareMobileApple() : null]),
+        new Promise(resolve => { timeout = setTimeout(resolve, 1800); }),
+      ]);
+    } finally {
+      clearTimeout(timeout);
     }
   } catch (error) {
-    if (loadId !== portfolioLoadId) return;
-    console.error('Portfolio media could not load.', error);
-    if (!portfolioLoader.hidden) dispatchEvent(new Event('portfolio-load-error'));
+    console.warn('Intro image unavailable', error);
   }
+  if (loadId !== portfolioLoadId || portfolioLoader.hidden) return;
+  ++portfolioLoadId;
+  dispatchEvent(new CustomEvent('portfolio-progress', { detail: 100 }));
+  dispatchEvent(new Event('portfolio-ready'));
 }
 
 function paint(name) {
@@ -3323,8 +3341,8 @@ function paint(name) {
   if (wasIndex) showIndex?.(false);
   if (layout === 'mobile' ? !MOBILE_CASES : !CASE_COVERS) {
     const pending = layout === 'mobile'
-      ? mobileCases ||= import('./design/case-covers/mobile-cases.js?v=freestyle-grain').then(data => { MOBILE_CASES = data.MOBILE_CASES; })
-      : desktopCases ||= import('./design/case-covers/cases.js?v=freestyle-grain').then(data => { CASE_COVERS = data.CASE_COVERS; });
+      ? mobileCases ||= loadCaseModule('mobile-cases.js').then(data => { MOBILE_CASES = data.MOBILE_CASES; })
+      : desktopCases ||= loadCaseModule('cases.js').then(data => { CASE_COVERS = data.CASE_COVERS; });
     pending.then(updateLayout).catch(error => {
       console.error(error);
       dispatchEvent(new Event('portfolio-load-start'));
