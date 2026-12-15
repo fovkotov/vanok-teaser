@@ -2158,6 +2158,11 @@
   layoutSheet.href = 'scroll-hybrid.css?v=shared-mobile-scale';
   document.head.append(layoutSheet);
 </script>
+<style>
+@media (min-width: 701px) and (not ((max-width: 1024px) and (orientation: portrait) and (pointer: coarse))) {
+  .index-startup .index-image { display: none; }
+}
+</style>
 </head>
 <body data-route="board">
 <div class="portfolio-loader" id="portfolio-loader" hidden>
