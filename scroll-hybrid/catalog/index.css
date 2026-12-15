@@ -360,7 +360,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: color-mix(in srgb, currentColor 48%, transparent);
+  color: inherit;
   font: inherit;
   line-height: 1.25;
   text-align: start;
@@ -400,8 +400,8 @@
   height: 80px;
 }
 .index-viewer-info > :is(.index-project-intro, .index-related-strip):last-child { border-bottom: 0; }
-.index-related-strip a[data-edge-clipped] { visibility: hidden; }
 .index-related-strip .index-image { height: 100%; }
+.index-related-strip .index-image[data-state="loading"] { background: none; animation: none; }
 .index-related-strip .index-image img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: contain; }
 .index-file-thumbnails button { width: 70px; aspect-ratio: 1; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .index-file-thumbnails button[aria-pressed="true"] { box-shadow: 0 1px currentColor; }
@@ -429,10 +429,8 @@
 }
 .index-detail dl:not(:last-child) dt,
 .index-detail dt:nth-last-child(n + 3) { margin-inline-end: -12px; }
-.index-detail dt { color: color-mix(in srgb, currentColor 48%, transparent); }
 .index-detail dd { line-height: 1.2; }
 .index-team-member + .index-team-member { margin-top: 1em; }
-.index-team-role { color: color-mix(in srgb, currentColor 48%, transparent); }
 @media (max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse) {
   .index-page { --index-text: 12px; }
   .index-content { padding: 0 0 calc(var(--mobile-nav-height, 40px) + 8px); }

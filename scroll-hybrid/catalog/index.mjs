@@ -612,46 +612,45 @@ export function mountIndex(page, initialCatalog) {
           const nav = element('nav');
           nav.className = 'index-related index-related-strip';
           nav.setAttribute('aria-label', 'Related works');
-          for (const item of catalog.works.filter(item => item.caseId === project.id)) {
-            const a = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix, nav);
+          const projectWorks = catalog.works.filter(item => item.caseId === project.id);
+          function relatedTile(item) {
+            const a = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix);
             a.dataset.workId = item.id;
             a.setAttribute('aria-label', item.title || item.primary);
             const file = item.media[item.previewIndex || 0];
             const preview = artworkPreview(file);
-            if (preview) {
-              const ratio = mediaRatios[catalogAssetPath(preview)];
-              if (ratio) a.style.setProperty('--related-ratio', ratio);
-              const img = image(preview, a, '', 240);
-              if (!ratio) img.addEventListener('load', () => {
-                if (!img.naturalHeight) return;
-                const visible = nav.getBoundingClientRect();
-                const center = visible.left + visible.width / 2;
-                const tile = [...nav.children].find(item => {
-                  const rect = item.getBoundingClientRect();
-                  return rect.left <= center && rect.right >= center;
-                });
-                for (const match of nav.children) {
-                  if (match.dataset.workId === item.id) {
-                    match.style.setProperty('--related-ratio', img.naturalWidth / img.naturalHeight);
-                  }
-                }
-                if (tile) nav.scrollLeft = tile.offsetLeft - (nav.clientWidth - tile.offsetWidth) / 2;
-                markEdges();
-              }, {once: true});
-            } else a.textContent = item.title || '—';
-          }
-          function markEdges() {
-            const bounds = nav.getBoundingClientRect();
-            for (const tile of nav.children) {
-              const rect = tile.getBoundingClientRect();
-              tile.toggleAttribute('data-edge-clipped', rect.left < bounds.left - 1 || rect.right > bounds.right + 1);
+            if (!preview) {
+              a.textContent = item.title || '—';
+              return a;
             }
+
+            const ratio = mediaRatios[catalogAssetPath(preview)];
+            if (ratio) a.style.setProperty('--related-ratio', ratio);
+            const img = image(preview, a, '', 240);
+            img.loading = 'eager';
+            if (!ratio) img.addEventListener('load', () => {
+              if (!img.naturalHeight) return;
+              const measured = String(img.naturalWidth / img.naturalHeight);
+              if (a.style.getPropertyValue('--related-ratio') === measured) return;
+              const visible = nav.getBoundingClientRect();
+              const center = visible.left + visible.width / 2;
+              const tile = [...nav.children].find(item => {
+                const rect = item.getBoundingClientRect();
+                return rect.left <= center && rect.right >= center;
+              });
+              for (const match of nav.children) {
+                if (match.dataset.workId === item.id) match.style.setProperty('--related-ratio', measured);
+              }
+              if (tile) nav.scrollLeft = tile.offsetLeft - (nav.clientWidth - tile.offsetWidth) / 2;
+            }, {once: true});
+            return a;
           }
-          const originals = [...nav.children];
+          const originals = projectWorks.map(relatedTile);
+          nav.append(...originals);
           if (originals.length > 1) {
             function copies() {
-              return originals.map(original => {
-                const copy = original.cloneNode(true);
+              return projectWorks.map(item => {
+                const copy = relatedTile(item);
                 copy.dataset.loopCopy = '';
                 copy.setAttribute('aria-hidden', 'true');
                 copy.tabIndex = -1;
@@ -663,7 +662,6 @@ export function mountIndex(page, initialCatalog) {
             let settleTimer;
             nav.addEventListener('scroll', () => {
               clearTimeout(settleTimer);
-              nav.querySelectorAll('[data-edge-clipped]').forEach(tile => tile.removeAttribute('data-edge-clipped'));
               settleTimer = setTimeout(() => {
                 if (!nav.isConnected) return;
                 const first = originals[0];
@@ -673,13 +671,12 @@ export function mountIndex(page, initialCatalog) {
                 const center = nav.scrollLeft + nav.clientWidth / 2;
                 if (center < first.offsetLeft) nav.scrollLeft += width;
                 else if (center >= nextCycle.offsetLeft) nav.scrollLeft -= width;
-                markEdges();
               }, 150);
             }, {passive: true});
           }
-          relatedStrip = {key,nav,originals,markEdges};
+          relatedStrip = {key,nav,originals};
         }
-        const {nav, originals, markEdges} = relatedStrip;
+        const {nav, originals} = relatedStrip;
         if (originals.length > 1) {
           for (const tile of nav.children) {
             const active = tile.dataset.workId === id;
@@ -702,7 +699,6 @@ export function mountIndex(page, initialCatalog) {
               nav.scrollLeft = centered(active);
             }
           }
-          markEdges();
         }
       }
       pendingRelatedSlide = undefined;
