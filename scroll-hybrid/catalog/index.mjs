@@ -1,4 +1,4 @@
-import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=tools';
+import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=catalog-layout';
 import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs';
 import { mountDarts } from './index-darts.mjs?v=tracked-board';
@@ -43,21 +43,22 @@ export function mountIndex(page) {
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 19 14 13 12 13 22 11 22 11 12 5 14Z" /></svg>
     </button>
   </div>
-  <div class="index-category-preview" aria-hidden="true"></div>
-  <label class="index-scale"><input type="range" min="7" max="28" value="25"><span>Grid size</span></label>`;
+  <div class="index-sidebar-controls">
+    <div class="index-category-preview" aria-hidden="true"></div>
+    <label class="index-scale"><input type="range" min="7" max="28" value="25"><span>Grid size</span></label>
+  </div>`;
   const preview = sidebar.querySelector('.index-category-preview');
   const dartStation = sidebar.querySelector('.index-dart-station');
   const zoom = mountIndexZoom(page, root);
   const scale = sidebar.querySelector('input');
-  const filters = element('nav', '', sidebar);
+  const filters = element('nav');
   scale.parentElement.before(filters);
   filters.className = 'index-filters';
   filters.setAttribute('aria-label', 'Work types');
   filters.hidden = true;
   const filterLinks = new Map();
   chrome.querySelector('.index-all').href = new URL('#/index', location.href).href;
-  for (const type of ['All', 'Covers', 'Posters', 'Clothes', 'Letterings',
-    'Typefaces', 'Logotypes', 'Titles', 'Video', 'Objects', 'Tools']) {
+  for (const type of ['All', ...types]) {
     const filterLink = link(type, type === 'All' ? '#/index' : '#/index?type=' + encodeURIComponent(type), filters);
     filterLink.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'touch') showPreview(type);
@@ -117,7 +118,9 @@ export function mountIndex(page) {
     refreshing = true;
     try {
       const data = await fetchCatalog();
-      catalog = {...data, works: withoutDuplicates(data.works)};
+      const updated = {...data, works: withoutDuplicates(data.works)};
+      if (JSON.stringify(updated) === JSON.stringify(catalog)) return;
+      catalog = updated;
       relatedStrip = null;
       if (orderedWorks) {
         const byId = new Map(catalog.works.map(work => [work.id, work]));
@@ -130,6 +133,7 @@ export function mountIndex(page) {
       if (current && !current.id) positions.set(current.filter, root.scrollTop);
       zoom.cancel();
       render();
+      if (!current?.id && previewType) showPreview(previewType);
     } catch (error) {
       console.warn('Could not refresh Index', error);
     } finally {
@@ -142,11 +146,16 @@ export function mountIndex(page) {
     catalogChanged = true;
     refreshCatalog();
   });
-  if (endpoint) document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
-    catalogChanged = true;
-    refreshCatalog();
-  });
+  if (endpoint) {
+    const sync = () => {
+      if (document.hidden || !current || !catalog) return;
+      catalogChanged = true;
+      refreshCatalog();
+    };
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('focus', sync);
+    window.setInterval(sync, 15000);
+  }
   root.addEventListener('click', event => {
     if (!current?.id || event.defaultPrevented ||
         event.target.closest('.index-related, .index-viewer-controls, .index-dart-station, a, button, input, textarea, select, [contenteditable="true"]') ||
@@ -184,8 +193,7 @@ export function mountIndex(page) {
   }
 
   function visibleInFilter(work, filter) {
-    return (filter !== 'Video' || work.id !== 'case-965-1652') &&
-      (filter === 'All' || work.types.includes(filter));
+    return filter === 'All' || work.types.includes(filter);
   }
   const videoObserver = new IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
@@ -253,7 +261,7 @@ export function mountIndex(page) {
     previewType = type;
     if (!catalog) return;
     const choices = catalog.works
-      .filter(work => (type === 'All' || work.types.includes(type)) && (type !== 'Video' || work.id !== 'case-965-1652'))
+      .filter(work => visibleInFilter(work, type))
       .map(work => ({work, file: work.media[work.previewIndex || 0]}))
       .filter(({file}) => file && (file.kind === 'video' || file.kind === 'image' || file.preview));
     const alternatives = choices.filter(({work}) => work.id !== previewWork);
@@ -280,10 +288,13 @@ export function mountIndex(page) {
   }
 
   function renderDetailsTable(aside, project) {
+    const fields = Object.entries({Client:'client', Team:'team', Services:'services', Date:'date'})
+      .map(([label, key]) => ({label, key, value:project?.[key]?.trim()}))
+      .filter(({value}) => value && value !== '—');
+    if (!fields.length) return;
     const table = element('dl', '', aside);
-    for (const [label, key] of Object.entries({Client:'client', Team:'team', Services:'services', Date:'date'})) {
+    for (const {label, key, value} of fields) {
       element('dt', label, table);
-      const value = project?.[key]?.trim() || '—';
       const cell = element('dd', '', table);
       if (key === 'team') {
         for (const person of value.split(/\n\s*\n/)) {

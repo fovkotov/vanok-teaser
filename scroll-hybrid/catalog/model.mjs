@@ -1,4 +1,4 @@
-export const types = ['Covers', 'Posters', 'Clothes', 'Logotypes', 'Letterings', 'Typefaces', 'Titles', 'Video', 'Objects', 'Tools'];
+export const types = ['Covers', 'Posters', 'Clothes', 'Letterings', 'Typefaces', 'Logotypes', 'Titles', 'Video', 'Objects', 'Tools'];
 export const desktopColumns = 14;
 export const defaults = {
   gap: 12, dense: true,
