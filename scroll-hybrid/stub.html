@@ -1818,10 +1818,12 @@ html.stamps-embed:not(.signoff-stamps) .frame > .site-credits,
 html.stamps-embed .apple-view,
 html.stamps-embed .apple-light,
 html.stamps-embed .stamp-panel { display: none !important; }
-html.signoff-stamps .frame { height: 100dvh; }
-html.signoff-stamps .frame .sign {
+html.signoff-stamps {
   --sign-unit: calc(100vw / 1440);
   --sign-font: 14;
+}
+html.signoff-stamps .frame { height: 100dvh; }
+html.signoff-stamps .frame .sign {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1832,12 +1834,17 @@ html.signoff-stamps .frame .sign {
   height: auto;
   transform: translate(-50%, -50%);
 }
-html.signoff-stamps[data-sign-layout="mobile"] .frame .sign {
+html.signoff-stamps[data-sign-layout="mobile"] {
   --sign-unit: calc(100vw / 375);
-  --sign-font: 12;
+  --sign-font: 16;
 }
 html.signoff-stamps[data-sign-layout="mobile"] .draw-sig-btn {
-  bottom: calc(76 * var(--k) + var(--vv-lift) + env(safe-area-inset-bottom, 0px));
+  display: block;
+  left: 50%;
+  bottom: calc(76 * var(--sign-unit) + var(--vv-lift) + env(safe-area-inset-bottom, 0px));
+  width: calc(77 * var(--sign-font) / 12 * var(--sign-unit));
+  height: auto;
+  aspect-ratio: 1;
 }
 html.signoff-stamps[data-sign-layout="desktop"] .draw-sig-btn {
   display: block;
