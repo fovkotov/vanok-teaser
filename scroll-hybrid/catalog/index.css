@@ -285,28 +285,34 @@
 .index-detail {
   --viewer-top: max(12px, env(safe-area-inset-top));
   position: absolute;
-  inset: var(--viewer-top) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  --viewer-right: max(12px, env(safe-area-inset-right));
+  --viewer-bottom: max(12px, env(safe-area-inset-bottom));
+  inset: 0 0 0 max(12px, env(safe-area-inset-left));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--index-sidebar-width);
+  grid-template-columns: minmax(0, 1fr) calc(var(--index-sidebar-width) + var(--viewer-right));
   gap: 12px;
-  overflow: hidden;
 }
-.index-viewer-media { display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; }
+.index-viewer-media { margin-block: var(--viewer-top) var(--viewer-bottom); display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; }
 .index-viewer-media > :is(.index-image, video),
 .index-viewer-media > .index-image > img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; object-position: center; }
 .index-detail-rail {
   display: grid;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 50% auto;
+  align-content: start;
   min-width: 0;
   min-height: 0;
+  padding: var(--viewer-top) var(--viewer-right) var(--viewer-bottom) 0;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
 }
 .index-detail-rail > .index-dart-station { grid-area: 1 / 1; }
 .index-viewer-info {
   grid-area: 2 / 1;
   min-width: 0;
   min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
 }
 .index-viewer-controls { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
 .index-viewer-controls button { min-width: 24px; min-height: 28px; border: 0; background: transparent; padding: 0 4px; color: inherit; font: inherit; cursor: pointer; }
@@ -321,17 +327,37 @@
 .index-related { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid currentColor; padding-top: 12px; }
 .index-related a { width: 70px; }
 .index-related img { aspect-ratio: 1; object-fit: contain; }
+.index-related-strip {
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  border-top: 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  padding: 0 0 8px;
+  margin-bottom: 8px;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+}
+.index-related-strip a {
+  flex: 0 0 auto;
+  width: clamp(60px, calc(80px * var(--related-ratio, .75)), 80px);
+  height: 80px;
+}
+.index-related-strip .index-image { height: 100%; }
+.index-related-strip .index-image img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; }
+.index-related-strip .index-image img[data-vector] { object-fit: contain; }
 .index-file-thumbnails button { width: 70px; aspect-ratio: 1; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .index-file-thumbnails button[aria-pressed="true"] { box-shadow: 0 1px currentColor; }
 .index-file-thumbnails button:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
-  .index-detail:not(:has(.index-file-thumbnails)) .index-related a[aria-current="true"] .index-image,
+  .index-related-strip a[aria-current="true"] .index-image,
   .index-file-thumbnails button[aria-pressed="true"] .index-image {
     animation: index-active-thumbnail 1.2s steps(1, end) infinite;
   }
 }
 @keyframes index-active-thumbnail {
-  50% { opacity: 0; }
+  0%, 62% { opacity: 0; }
+  16%, 78% { opacity: 1; }
 }
 .index-detail dl {
   display: grid;
@@ -395,6 +421,8 @@
     padding-right: var(--index-gutter);
   }
   .index-detail { grid-template-columns: 1fr; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+  .index-viewer-media { margin: var(--viewer-top) var(--viewer-right) 0 0; }
+  .index-detail-rail { padding-top: 0; }
 }
 .index-page[data-index-work] .index-content { overflow: hidden; }
 .index-page[data-index-work] .route-dialog-head { left: 0; width: 100%; transform: none; }

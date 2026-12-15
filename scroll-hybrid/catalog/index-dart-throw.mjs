@@ -14,7 +14,7 @@ function textSurfaces(page) {
   const surfaces = [];
   for (const anchor of page.querySelectorAll(textTargets)) {
     if (!anchor.getClientRects().length) continue;
-    const clip = anchor.closest('.index-viewer-info')?.getBoundingClientRect();
+    const clip = anchor.closest('.index-detail-rail')?.getBoundingClientRect();
     const walker = document.createTreeWalker(anchor, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (!node.data.trim()) continue;
@@ -148,7 +148,7 @@ function firstContact(page, flight) {
     if (page.hasAttribute('data-index-work') && anchor.closest('.index-grid')) continue;
     const rect = anchor.getBoundingClientRect();
     if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight) continue;
-    const clip = anchor.closest('.index-viewer-info')?.getBoundingClientRect();
+    const clip = anchor.closest('.index-detail-rail')?.getBoundingClientRect();
     surfaces.push({anchor, rect, test:p => !clip || contains(clip,p)});
   }
   // Sweep the tip at subpixel intervals even when rendering skips frames.
@@ -275,7 +275,7 @@ export function mountDartThrow(page, button) {
       }
       const rect = bounds();
       const position = track?.() ?? {x: rect.x + x * rect.width, y: rect.y + y * rect.height};
-      const clipped = anchor.closest('.index-content')?.getBoundingClientRect();
+      const clipped = anchor.closest('.index-detail-rail, .index-content')?.getBoundingClientRect();
       shape.style.display = clipped && (position.y < clipped.top || position.y > clipped.bottom) ? 'none' : '';
       place(shape, position, angle);
     }

@@ -1,3 +1,7 @@
+import { animate } from './vendor/motion-one-10.18.0.mjs';
+
+const zoomTiming = {duration: 0.4, easing: [.4, 0, .2, 1], persist: true};
+
 function fit(rect, ratio) {
   const width = Math.min(rect.width, rect.height * ratio);
   const height = width / ratio;
@@ -9,6 +13,7 @@ export function mountIndexZoom(page, root) {
   let active;
   let animations = [];
   let resize;
+  let onFinish;
   function stop() {
     for (const animation of animations) animation.cancel();
     animations = [];
@@ -63,10 +68,7 @@ export function mountIndexZoom(page, root) {
       if (surface.tagName === 'VIDEO') observe(surface);
     }
     if (transition.reverse) {
-      const motion = animations[0];
-      motion.onfinish = () => {
-        if (animations.includes(motion)) restore();
-      };
+      onFinish = restore;
       for (const animation of animations) animation.reverse();
       return;
     }
@@ -111,29 +113,29 @@ export function mountIndexZoom(page, root) {
       if (closing) restore();
       return;
     }
-    const timing = {duration:closing ? 390 : 440, easing:'cubic-bezier(.22,.75,.22,1)',
-      direction:closing ? 'reverse' : 'normal', fill:'both'};
+    const frames = (start, end) => closing ? [end, start] : [start, end];
     const dx = from.x - hero.x - (to.x - hero.x)/scale;
     const dy = from.y - hero.y - (to.y - hero.y)/scale;
-    const motion = surface.animate([
-      {transform:`translate(${dx}px,${dy}px) scale(${1/scale})`}, {transform:'none'}
-    ], timing);
+    const motion = animate(surface, {
+      transform: frames(`translate(${dx}px,${dy}px) scale(${1/scale})`, 'none'),
+    }, zoomTiming);
     animations.push(motion);
     // One shared origin scales both the artwork and all inter-cell gaps.
     for (const {link, rect} of others) {
       const x = to.x + (rect.x-from.x)*scale - rect.x;
       const y = to.y + (rect.y-from.y)*scale - rect.y;
-      animations.push(link.animate([{transform:'none',opacity:1},
-        {transform:`translate(${x}px,${y}px) scale(${scale})`,opacity:0}], timing));
+      animations.push(animate(link, {
+        transform: frames('none', `translate(${x}px,${y}px) scale(${scale})`),
+        opacity: frames(1, 0),
+      }, zoomTiming));
     }
-    motion.onfinish = () => {
-      if (!animations.includes(motion)) return;
-      if (closing) restore();
-      else {
-        for (const animation of animations) animation.cancel();
-        animations = [];
-      }
+    onFinish = closing ? restore : () => {
+      for (const animation of animations) animation.cancel();
+      animations = [];
     };
+    motion.finished.then(() => {
+      if (animations.includes(motion)) onFinish();
+    });
   }
   return {capture, play, cancel:release, get surface() { return active?.surface; }};
 }

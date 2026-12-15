@@ -2,8 +2,8 @@ import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=ar
 import { makeSeed } from './seed.mjs?v=board-previews';
 import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
 import { mountDarts } from './index-darts.mjs?v=tracked-board';
-import { mountDartThrow } from './index-dart-throw.mjs?v=soft-pull';
-import { mountIndexZoom } from './index-zoom.mjs?v=live-grid';
+import { mountDartThrow } from './index-dart-throw.mjs?v=detail-rail';
+import { mountIndexZoom } from './index-zoom.mjs?v=motion-one';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
 const vinylDiscs = new Set([
@@ -11,9 +11,7 @@ const vinylDiscs = new Set([
   'design/case-covers/preview-assets/glukoza/77c21.webp',
 ]);
 
-const indexImages = new Map([
-  ['design/case-covers/current/glukoza/3a6c7.svg', 'catalog/assets/glukoza-mark-black.svg'],
-  ['design/case-covers/current/ooes/789d5-white.svg', 'design/case-covers/current/ooes/789d5.svg'],
+const vectorOriginals = new Map([
   ['catalog/assets/figma-1054-25003.webp', 'catalog/assets/figma-1054-25003.svg'],
   ['catalog/assets/figma-1054-21049.webp', 'catalog/assets/figma-1054-21049.svg'],
 ]);
@@ -23,6 +21,24 @@ function catalogAssetPath(source) {
   if (!source) return '';
   const path = source.split(/[?#]/, 1)[0];
   return path.replace(/^(?:https?:\/\/(?:www\.)?vanokregular\.com)?\/scroll-hybrid\//, '');
+}
+
+function isSvg(source) {
+  return typeof source === 'string' &&
+    (/\.svg(?:$|[?#])/i.test(source) || /^data:image\/svg\+xml[;,]/i.test(source));
+}
+
+function originalArtwork(source) {
+  return vectorOriginals.get(catalogAssetPath(source)) ?? source;
+}
+
+function artworkPreview(file) {
+  if (!file) return '';
+  if (file.kind === 'image') {
+    const original = originalArtwork(file.src);
+    return isSvg(original) ? original : originalArtwork(file.preview || original);
+  }
+  return file.preview || '';
 }
 
 export function mountIndex(page) {
@@ -248,7 +264,9 @@ export function mountIndex(page) {
     }, {once: true});
     const asset = catalogAssetPath(src);
     img.classList.toggle('index-vinyl', vinylDiscs.has(asset));
-    img.src = indexImages.get(src.split(/[?#]/, 1)[0]) ?? src;
+    const source = originalArtwork(src);
+    img.toggleAttribute('data-vector', isSvg(source));
+    img.src = source;
     return img;
   }
 
@@ -283,7 +301,7 @@ export function mountIndex(page) {
       if (clip.poster) clip.dataset.state = 'ready';
       else clip.addEventListener('loadeddata', () => { clip.dataset.state = 'ready'; }, {once: true});
     } else {
-      image(file.preview || file.src, preview).loading = 'eager';
+      image(artworkPreview(file), preview).loading = 'eager';
     }
   }
 
@@ -320,7 +338,7 @@ export function mountIndex(page) {
     const {id, filter} = current;
     const previousAside = root.querySelector('.index-viewer-info');
     const previousCase = previousAside?.dataset.caseId;
-    const asideScroll = previousAside?.scrollTop ?? 0;
+    const asideScroll = previousAside?.closest('.index-detail-rail')?.scrollTop ?? 0;
     if (transition) {
       root.querySelector('.index-detail')?.remove();
       if (transition.closing) {
@@ -411,7 +429,7 @@ export function mountIndex(page) {
         controls.setAttribute('role', 'group');
         controls.setAttribute('aria-label', 'Files');
         work.media.forEach((file, index) => {
-          const preview = showThumbnails && (file.preview || (file.kind === 'image' ? file.src : ''));
+          const preview = showThumbnails && artworkPreview(file);
           const button = element('button', preview ? '' : String(index + 1), controls);
           if (preview) image(preview, button);
           button.setAttribute('aria-label', `File ${index + 1} of ${work.media.length}`);
@@ -429,16 +447,18 @@ export function mountIndex(page) {
         const key = project.id + suffix;
         if (relatedStrip?.key !== key) {
           const nav = element('nav');
-          nav.className = 'index-related';
+          nav.className = 'index-related index-related-strip';
           nav.setAttribute('aria-label', 'Related works');
           for (const item of catalog.works.filter(item => item.caseId === project.id)) {
             const a = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix, nav);
             a.dataset.workId = item.id;
             a.setAttribute('aria-label', item.title || item.primary);
             const file = item.media[item.previewIndex || 0];
-            const preview = file?.preview || (file?.kind === 'image' ? file.src : '');
-            if (preview) image(preview, a);
-            else a.textContent = item.title || '—';
+            const preview = artworkPreview(file);
+            if (preview) {
+              a.style.setProperty('--related-ratio', mediaRatios[catalogAssetPath(preview)] ?? 1);
+              image(preview, a);
+            } else a.textContent = item.title || '—';
           }
           relatedStrip = {key,nav};
         }
@@ -447,10 +467,18 @@ export function mountIndex(page) {
             if (a.dataset.workId === id) a.setAttribute('aria-current', 'true');
             else a.removeAttribute('aria-current');
           }
-          aside.append(relatedStrip.nav);
+          const {nav} = relatedStrip;
+          aside.prepend(nav);
+          const active = nav.querySelector('[aria-current="true"]');
+          if (active) {
+            const bounds = nav.getBoundingClientRect();
+            const tile = active.getBoundingClientRect();
+            if (tile.left < bounds.left) nav.scrollLeft += tile.left - bounds.left;
+            else if (tile.right > bounds.right) nav.scrollLeft += tile.right - bounds.right;
+          }
         }
       }
-      if (project?.id && previousCase === project.id) aside.scrollTop = asideScroll;
+      if (project?.id && previousCase === project.id) rail.scrollTop = asideScroll;
     } else {
       if (dartStation.parentElement !== sidebar) sidebar.prepend(dartStation);
       if (!orderedWorks) {
@@ -521,16 +549,15 @@ export function mountIndex(page) {
           a.setAttribute('aria-label', item.title || item.primary);
           const file = item.media[item.previewIndex || 0];
           if (file?.kind === 'font') a.dataset.fontTester = '';
-          const source = file?.kind === 'video' ? file.src : file?.preview || file?.src;
-          const asset = source?.split(/[?#]/, 1)[0];
-          const path = indexImages.get(asset) ?? catalogAssetPath(asset);
+          const source = file?.kind === 'video' ? file.src : artworkPreview(file);
+          const path = catalogAssetPath(source);
           a.style.setProperty('--media-ratio', mediaRatios[path] ?? 1);
           if (file?.kind === 'video') {
             const clip = video(file, a, false);
             videoObserver.observe(clip);
           } else if (source && (file?.preview || file?.kind === 'image')) {
             const poster = image(source, a, item.title);
-            if (item.types.includes('Posters')) posterObserver.observe(poster);
+            if (item.types.includes('Posters') && !isSvg(source)) posterObserver.observe(poster);
           } else element('span', item.title || '—', a);
         }
       }
