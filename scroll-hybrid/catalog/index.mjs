@@ -100,6 +100,8 @@ export function mountIndex(page, initialCatalog) {
   function positionFilterDot(animate = false) {
     const active = filters.querySelector('[aria-current="page"]');
     if (!active || filters.hidden) return;
+    const thumbSize = Number.parseFloat(getComputedStyle(scale).fontSize) * 1.2;
+    filterDot.style.setProperty('--filter-dot-size', thumbSize + 'px');
     labelRange.selectNodeContents(active);
     const label = labelRange.getBoundingClientRect();
     const bounds = filters.getBoundingClientRect();

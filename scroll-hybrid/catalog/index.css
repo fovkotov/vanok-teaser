@@ -107,18 +107,18 @@
 .index-filter-dot {
   position: absolute;
   inset: 0 auto auto 0;
-  width: 1.143em;
-  height: 1.143em;
+  width: var(--filter-dot-size, 16px);
+  height: var(--filter-dot-size, 16px);
   background: currentColor;
   mask: url("./assets/filter-dot.svg") center / contain no-repeat;
   pointer-events: none;
   visibility: hidden;
-  transform: translate(calc(var(--dot-x) + .286em), calc(var(--dot-y) - .5715em));
+  transform: translate(calc(var(--dot-x) + .286em), calc(var(--dot-y) - var(--filter-dot-size, 16px) / 2));
 }
 .index-filter-dot[data-positioned] { visibility: visible; }
 .index-filters [aria-current="page"] { text-decoration: underline; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .index-page :is(.index-list-nav a:not(.email-copy), .index-back):hover {
+  .index-page :is(.index-list-nav a:not(.email-copy), .index-back, .index-filters a):hover {
     animation: intro-link-blink 1s step-end infinite;
   }
 }
