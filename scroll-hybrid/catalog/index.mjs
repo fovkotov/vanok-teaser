@@ -49,6 +49,7 @@ export function mountIndex(page, initialCatalog) {
   root.hidden = true;
   page.append(root);
   const chrome = page.querySelector('.index-list-nav');
+  const header = chrome.closest('header');
   const sidebar = element('aside');
   root.before(sidebar);
   sidebar.className = 'index-sidebar';
@@ -100,7 +101,7 @@ export function mountIndex(page, initialCatalog) {
   function positionFilterDot(animate = false) {
     const active = filters.querySelector('[aria-current="page"]');
     if (!active || filters.hidden) return;
-    const thumbSize = Number.parseFloat(getComputedStyle(scale).fontSize) * 1.2;
+    const thumbSize = mobile.matches ? 14 : Number.parseFloat(getComputedStyle(scale).fontSize) * 1.2;
     filterDot.style.setProperty('--filter-dot-size', thumbSize + 'px');
     labelRange.selectNodeContents(active);
     const label = labelRange.getBoundingClientRect();
@@ -126,7 +127,15 @@ export function mountIndex(page, initialCatalog) {
 
   new ResizeObserver(() => positionFilterDot()).observe(filters);
   const positions = new Map();
-  const mobile = matchMedia('(max-width: 700px)');
+  const mobile = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)');
+  function placeSidebar() {
+    if (mobile.matches) root.prepend(header, sidebar);
+    else root.before(header, sidebar);
+  }
+  function clearContent() {
+    root.replaceChildren(...(mobile.matches ? [header, sidebar] : []));
+  }
+  placeSidebar();
   const endpoint = document.querySelector('meta[name="catalog-api"]')?.content;
   const snapshot = document.querySelector('meta[name="catalog-snapshot"]')?.content;
   let catalog, request, current;
@@ -500,7 +509,7 @@ export function mountIndex(page, initialCatalog) {
       for (const clip of root.querySelectorAll('video')) clip.pause();
     }
     const suffix = filter === 'All' ? '' : '?type=' + encodeURIComponent(filter);
-    if (!existingGrid && !transition) root.replaceChildren();
+    if (!existingGrid && !transition) clearContent();
     if (id) {
       const work = catalog.works.find(item => item.id === id);
       if (!work) {
@@ -654,7 +663,7 @@ export function mountIndex(page, initialCatalog) {
             let settleTimer;
             nav.addEventListener('scroll', () => {
               clearTimeout(settleTimer);
-              markEdges();
+              nav.querySelectorAll('[data-edge-clipped]').forEach(tile => tile.removeAttribute('data-edge-clipped'));
               settleTimer = setTimeout(() => {
                 if (!nav.isConnected) return;
                 const first = originals[0];
@@ -791,6 +800,7 @@ export function mountIndex(page, initialCatalog) {
   }
 
   mobile.addEventListener('change', () => {
+    placeSidebar();
     if (current && !current.id) {
       positions.set(current.filter, root.scrollTop);
       render(true);
@@ -829,6 +839,9 @@ export function mountIndex(page, initialCatalog) {
     if (!sameView && !current?.id && next.id) {
       stopPosterPrint?.();
       stopPosterPrint = undefined;
+    }
+    if (mobile.matches && !sidebar.hidden && next.id) {
+      sidebar.style.setProperty('--index-mobile-sidebar-height', sidebar.offsetHeight + 'px');
     }
     const transition = !sameView && catalog ? zoom.capture(current, next) : null;
     const flyFilterDot = Boolean(current && !current.id && !next.id && current.filter !== next.filter);
@@ -878,7 +891,7 @@ export function mountIndex(page, initialCatalog) {
       return;
     }
     startup.hidden = false;
-    root.replaceChildren();
+    clearContent();
     root.setAttribute('aria-busy', 'true');
     request ??= fetchCatalog().then(data => {
       catalog = {...data, works: withoutDuplicates(data.works)};
@@ -887,7 +900,8 @@ export function mountIndex(page, initialCatalog) {
       refreshCatalog();
     }).catch(() => {
       request = null;
-      root.textContent = 'The catalog could not be loaded.';
+      clearContent();
+      element('p', 'The catalog could not be loaded.', root);
       element('button', 'Retry', root).onclick = () => show(true);
     }).finally(() => {
       startup.hidden = true;

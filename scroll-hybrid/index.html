@@ -15,7 +15,7 @@
 </script>
 <meta name="catalog-api" content="https://vanok-index.fovkotov.workers.dev/">
 <script>
-  const indexEntry = new URL('catalog/index.mjs?v=filter-blink', document.baseURI);
+  const indexEntry = new URL('catalog/index.mjs?v=mobile-index-nav', document.baseURI);
   let initialCatalog;
   if (isIndexPath || /^#\/?index(?:[/?]|$)/.test(location.hash)) {
     const api = document.querySelector('meta[name="catalog-api"]')?.content;
@@ -36,7 +36,7 @@
     const styles = document.createElement('link');
     styles.rel = 'preload';
     styles.as = 'style';
-    styles.href = 'catalog/index.css?v=filter-blink';
+    styles.href = 'catalog/index.css?v=mobile-index-nav';
     document.head.append(styles);
   }
 </script>
@@ -1699,6 +1699,24 @@
     background: var(--board-bg);
   }
   body[data-route="index"] :is(.chrome, .header-apple) { display: none; }
+  .mobile-site-nav { display: none; }
+  body[data-layout="mobile"] { --mobile-nav-height: calc(40px + env(safe-area-inset-bottom)); }
+  body[data-route="board"][data-layout="mobile"] .chrome :is(.ig-link, .index-link, .soon) { display: none; }
+  body[data-layout="mobile"] .mobile-site-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    min-height: var(--mobile-nav-height);
+    padding: 0 max(24px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(24px, env(safe-area-inset-left));
+    background: var(--board-bg);
+    color: var(--blue);
+    font: 12px/normal Arial, sans-serif;
+  }
+  .mobile-site-nav a { color: inherit; text-decoration: none; }
+  .mobile-site-nav a:last-child { justify-self: end; }
   .route-dialog .stamp-teaser { position: absolute; inset: 0; }
   .route-dialog .stamp-teaser[hidden] { display: none; }
   .route-dialog-head {
@@ -2667,7 +2685,10 @@ indexPage.innerHTML = `<header class="route-dialog-head">
     <a class="index-all">Index</a>
     <a class="index-about">About</a>
     <button class="index-theme crosshair" type="button" aria-label="Cycle theme">
-      <img src="design/assets/intro-theme-crosshair.svg" alt="">
+      <picture>
+        <source media="(max-width: 700px)" srcset="design/assets/mobile-theme-crosshair.svg">
+        <img src="design/assets/intro-theme-crosshair.svg" alt="">
+      </picture>
     </button>
   </nav>
 </header>
@@ -2681,6 +2702,22 @@ const indexBack = indexPage.querySelector('.index-back');
 indexBack.href = usesPortfolioPaths ? '/main' : new URL('#/board', location.href).href;
 indexPage.querySelector('.index-about').href = new URL('#/about', indexBack.href).href;
 mountEmailCopy(indexPage.querySelector('.index-email'));
+const mobileNav = document.createElement('nav');
+mobileNav.className = 'mobile-site-nav';
+mobileNav.setAttribute('aria-label', 'Portfolio');
+for (const link of [indexLink, indexPage.querySelector('.index-email'), indexPage.querySelector('.index-about')]) {
+  const item = link.cloneNode(true);
+  if (item.classList.contains('email-copy')) {
+    item.className = 'email-copy';
+    mountEmailCopy(item);
+  } else item.className = '';
+  mobileNav.append(item);
+}
+const mobileDialogNav = mobileNav.cloneNode(true);
+mountEmailCopy(mobileDialogNav.querySelector('.email-copy'));
+document.body.append(mobileNav);
+routeDialog.append(mobileDialogNav);
+
 let showIndex;
 let indexLoading;
 let indexStyles;
@@ -2698,7 +2735,7 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=filter-blink-filter-dot';
+    indexStyles.href = 'catalog/index.css?v=mobile-index-nav';
     document.head.append(indexStyles);
   }
   indexLoading = import(indexEntry.href).then(({ mountIndex }) => {
@@ -3294,7 +3331,7 @@ addEventListener('hashchange', () => {
   paint(parseRoute());
 });
 addEventListener('popstate', updateLayout);
-for (const link of [indexLink, indexBack]) {
+for (const link of [indexLink, indexBack, ...mobileNav.querySelectorAll('a:not(.email-copy)'), ...mobileDialogNav.querySelectorAll('a:not(.email-copy)')]) {
   link.addEventListener('click', event => {
     if (!usesPortfolioPaths || event.defaultPrevented || event.button !== 0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
