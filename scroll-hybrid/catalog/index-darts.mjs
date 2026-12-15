@@ -142,9 +142,15 @@ export async function mountDarts(host, scroller) {
     host.dispatchEvent(new Event('boardrotate'));
   }
   function queuePaint() {
+    if (host.closest('dialog:not([open])')) return;
     frame ??= requestAnimationFrame(paint);
   }
-  scroller.addEventListener('scroll', queuePaint, {passive: true});
+  const dialog = host.closest('dialog');
+  scroller.addEventListener('scroll', () => {
+    if (dialog && !dialog.open && dialog.contains(host)) return;
+    queuePaint();
+  }, {passive: true});
+  host.addEventListener('refresh-darts', queuePaint);
   new ResizeObserver(() => {
     scrollHeight = Math.max(scroller.clientHeight, 1);
     queuePaint();

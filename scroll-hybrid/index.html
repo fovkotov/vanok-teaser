@@ -15,14 +15,14 @@
 </script>
 <meta name="catalog-api" content="https://vanok-index.fovkotov.workers.dev/">
 <script>
-  const indexEntry = new URL('catalog/index.mjs?v=shared-related', document.baseURI);
+  const indexEntry = new URL('catalog/index.mjs?v=smooth-grid', document.baseURI);
   let initialCatalog;
   if (isIndexPath || /^#\/?index(?:[/?]|$)/.test(location.hash)) {
     const api = document.querySelector('meta[name="catalog-api"]')?.content;
     const snapshot = document.querySelector('meta[name="catalog-snapshot"]')?.content;
     if (api || snapshot) {
       const url = api ? new URL('/api/catalog', api) : new URL(snapshot, document.baseURI);
-      initialCatalog = fetch(url, {cache:'no-store', priority:'high'})
+      initialCatalog = fetch(url, {cache:api ? 'no-store' : 'no-cache', priority:'high'})
         .then(response => response.ok ? response.json() : null)
         .catch(() => null);
     }
@@ -36,8 +36,19 @@
     const styles = document.createElement('link');
     styles.rel = 'preload';
     styles.as = 'style';
-    styles.href = 'catalog/index.css?v=shared-related';
+    styles.href = 'catalog/index.css?v=smooth-grid';
     document.head.append(styles);
+  } else {
+    const mobile = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)').matches;
+    const hero = document.createElement('link');
+    hero.rel = 'preload';
+    hero.as = 'image';
+    hero.href = mobile ? 'design/assets/mobile-apple-intro.webp' : 'design/case-covers/scroll/euphoria.1600.webp';
+    document.head.append(hero);
+    const cases = document.createElement('link');
+    cases.rel = 'modulepreload';
+    cases.href = 'design/case-covers/' + (mobile ? 'mobile-' : '') + 'cases.js?v=freestyle-grain';
+    document.head.append(cases);
   }
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -46,8 +57,12 @@
 <link rel="icon" href="design/stub/favicon.png" type="image/png">
 <link rel="icon" href="design/stub/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="design/stub/apple-touch-icon.png">
-<link rel="preload" href="design/stub/models/apple-corner.glb" as="fetch" crossorigin media="(min-width: 701px)">
-<link rel="stylesheet" href="design/assets/portfolio-themes.css?v=teaser-pink">
+<script>
+  const themes = document.createElement('link');
+  themes.rel = 'stylesheet';
+  themes.href = 'design/assets/portfolio-themes.css?v=teaser-pink';
+  document.head.append(themes);
+</script>
 <style>
   /* Кадр 1440×800. --k переводит его пиксели во вьюпорт.
      Хедер и палитра — классический тизер (vanok-teaser/index.html): один синий вордмарк в 12px от верха. */
@@ -2137,7 +2152,12 @@
   .flat-cases .case-cover[data-preview-open] .flat-caption { visibility: hidden; }
   .flat-signoff { overflow: hidden; }
 </style>
-<link rel="stylesheet" href="scroll-hybrid.css?v=shared-mobile-scale">
+<script>
+  const layoutSheet = document.createElement('link');
+  layoutSheet.rel = 'stylesheet';
+  layoutSheet.href = 'scroll-hybrid.css?v=shared-mobile-scale';
+  document.head.append(layoutSheet);
+</script>
 </head>
 <body data-route="board">
 <div class="portfolio-loader" id="portfolio-loader" hidden>
@@ -2203,12 +2223,12 @@
   </defs>
 </svg>
 <div class="chrome hybrid-intro-art" aria-hidden="true">
-  <img class="theme-mark gray" src="design/stub/wordmark-green.svg" alt="Vanök Regular">
-  <img class="theme-mark pink" src="design/stub/wordmark-8a7e59.svg" alt="Vanök Regular">
-  <img class="theme-mark sand" src="design/stub/wordmark-star.svg" alt="Vanök Regular">
-  <img class="mobile-intro-art mobile-intro-lettering" src="design/assets/intro-lettering-mobile.svg" alt="Vanök Regular">
-  <img class="intro-script intro-script-vanok" src="design/assets/intro-lettering-vanok.svg" alt="Vanök">
-  <img class="intro-script intro-script-regular" src="design/assets/intro-lettering-regular.svg" alt="Regular">
+  <img class="theme-mark gray" data-art="design/stub/wordmark-green.svg" alt="Vanök Regular">
+  <img class="theme-mark pink" data-art="design/stub/wordmark-8a7e59.svg" alt="Vanök Regular">
+  <img class="theme-mark sand" data-art="design/stub/wordmark-star.svg" alt="Vanök Regular">
+  <img class="mobile-intro-art mobile-intro-lettering" data-art="design/assets/intro-lettering-mobile.svg" alt="Vanök Regular">
+  <img class="intro-script intro-script-vanok" data-art="design/assets/intro-lettering-vanok.svg" alt="Vanök">
+  <img class="intro-script intro-script-regular" data-art="design/assets/intro-lettering-regular.svg" alt="Regular">
 </div>
 <header class="chrome hybrid-header">
   <a class="index-link" href="#/index">Index</a>
@@ -2220,8 +2240,8 @@
   <a class="site-credits" href="https://fovkotov.framer.website" target="_blank" rel="noopener noreferrer"><span class="credits-full">Site Credits</span><span class="credits-name">fovkotov</span></a>
 </header>
 <button type="button" class="crosshair intro-theme-toggle" aria-label="Cycle theme">
-  <img class="desktop-theme-icon" src="design/assets/intro-theme-crosshair.svg" alt="">
-  <img class="mobile-theme-icon" src="design/assets/intro-theme-crosshair-mobile.svg" alt="">
+  <img class="desktop-theme-icon" data-art="design/assets/intro-theme-crosshair.svg" alt="">
+  <img class="mobile-theme-icon" data-art="design/assets/intro-theme-crosshair-mobile.svg" alt="">
 </button>
 <div id="app"></div>
 <dialog class="gallery-settings" aria-labelledby="gallery-settings-title">
@@ -2243,6 +2263,9 @@
   </p>
 </dialog>
 
+<script>
+  for (const img of document.querySelectorAll('img[data-art]')) img.src = img.dataset.art;
+</script>
 <script type="importmap">
 { "imports": {
     "three": "./design/vendor/three/build/three.module.js",
@@ -2251,8 +2274,8 @@
 </script>
 
 <script type="module">
-import { CASE_COVERS } from './design/case-covers/cases.js?v=freestyle-grain';
-import { MOBILE_CASES } from './design/case-covers/mobile-cases.js?v=freestyle-grain';
+let CASE_COVERS, MOBILE_CASES;
+let desktopCases, mobileCases;
 import { preparePreviewVideos } from './design/case-covers/video-preview.js?v=cold-start';
 import { loadPortfolioMedia } from './design/case-covers/preload.js?v=mobile-intro';
 
@@ -2631,16 +2654,12 @@ function mountCaseCovers(root, tapOnly = false) {
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) if (entry.isIntersecting && portfolioLoader.hidden) {
       loadCoverImages(entry.target);
-      if (!tapOnly) {
-        const nextCard = cards[cards.indexOf(entry.target) + 1];
-        if (nextCard) loadCoverImages(nextCard);
-      }
       observer.unobserve(entry.target);
     }
-  }, { rootMargin: tapOnly ? '80% 0px' : '150% 0px' });
+  }, { rootMargin: tapOnly ? '80% 0px' : '75% 0px' });
   const watchImages = () => {
     cards.forEach((card, index) => {
-      if (!tapOnly && index < 2) loadCoverImages(card);
+      if (!tapOnly && index === 0) loadCoverImages(card);
       observer.observe(card);
     });
   };
@@ -2746,7 +2765,7 @@ function openIndexPage() {
   if (!indexStyles) {
     indexStyles = document.createElement('link');
     indexStyles.rel = 'stylesheet';
-    indexStyles.href = 'catalog/index.css?v=shared-related';
+    indexStyles.href = 'catalog/index.css?v=smooth-grid';
     document.head.append(indexStyles);
   }
   indexLoading = import(indexEntry.href).then(({ mountIndex }) => {
@@ -2889,21 +2908,10 @@ async function prepareMobileApple() {
     mobileApple.fetchPriority = 'high';
     mobileApple.className = 'mobile-apple-image';
     appleStage.append(mobileApple);
-    mobileApple.src = 'design/assets/mobile-apple.png';
+    mobileApple.src = 'design/assets/mobile-apple-intro.webp';
   }
-  let timeout;
-  try {
-    const [ready] = await Promise.all([
-      Promise.race([
-        startHeaderApple(),
-        new Promise(resolve => { timeout = setTimeout(() => resolve(false), 1800); }),
-      ]),
-      mobileApple.decode(),
-    ]);
-    skipAppleEntry = !ready;
-  } finally {
-    clearTimeout(timeout);
-  }
+  skipAppleEntry = true;
+  await mobileApple.decode().catch(() => {});
 }
 
 function startHeaderApple() {
@@ -2971,7 +2979,8 @@ function mountFlatScroll(root, mobile) {
       art.decoding = 'async';
       art.draggable = false;
       const coverName = isBeachRockHotel && mobile ? 'beach-rock-hotel-mobile' : slug;
-      art.dataset.src = `design/case-covers/scroll/${coverName}.webp${isBeachRockHotel ? '?v=figma-1034-3605' : ''}`;
+      const size = !mobile && (slug === 'euphoria' || innerWidth <= 1600) ? '.1600' : '';
+      art.dataset.src = `design/case-covers/scroll/${coverName}${size}.webp${isBeachRockHotel ? '?v=figma-1034-3605' : ''}`;
       background.append(art);
       originalArt.remove();
     } else {
@@ -3268,7 +3277,7 @@ async function preloadMountedPortfolio(mobile) {
     ? 'img.mobile-intro-art'
     : '.intro-script');
   try {
-    const cover = mobile ? null : app.querySelector('.flat-cases .case');
+    const cover = mobile ? null : app.querySelector('.flat-cases .case .flat-background-plane');
     const media = loadPortfolioMedia(intro, cover, (done, total) => {
       if (loadId !== portfolioLoadId || portfolioLoader.hidden) return;
       dispatchEvent(new CustomEvent('portfolio-progress', {
@@ -3307,6 +3316,17 @@ function paint(name) {
     return;
   }
   if (wasIndex) showIndex?.(false);
+  if (layout === 'mobile' ? !MOBILE_CASES : !CASE_COVERS) {
+    const pending = layout === 'mobile'
+      ? mobileCases ||= import('./design/case-covers/mobile-cases.js?v=freestyle-grain').then(data => { MOBILE_CASES = data.MOBILE_CASES; })
+      : desktopCases ||= import('./design/case-covers/cases.js?v=freestyle-grain').then(data => { CASE_COVERS = data.CASE_COVERS; });
+    pending.then(updateLayout).catch(error => {
+      console.error(error);
+      dispatchEvent(new Event('portfolio-load-start'));
+      dispatchEvent(new Event('portfolio-load-error'));
+    });
+    return;
+  }
   if (!unmountBoard || mountedBoardLayout !== layout) {
     if (!unmountBoard && layout === 'mobile') dispatchEvent(new Event('portfolio-load-start'));
     unmountBoard?.();

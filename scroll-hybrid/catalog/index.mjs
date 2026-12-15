@@ -1,6 +1,7 @@
+import { thumbs } from './thumbs.mjs';
 import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=art-direction';
 import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
-import { mountDarts } from './index-darts.mjs?v=tracked-board';
+import { mountDarts } from './index-darts.mjs?v=visible-board';
 import { mountDartThrow } from './index-dart-throw.mjs?v=services';
 import { mountIndexZoom } from './index-zoom.mjs?v=steady-image';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
@@ -181,6 +182,7 @@ export function mountIndex(page, initialCatalog) {
   services.addEventListener('click', () => {
     if (servicesDialog.open) return;
     servicesDialog.showModal();
+    dartStation.querySelector('.index-darts').dispatchEvent(new Event('refresh-darts'));
     servicesPanel.scrollTop = 0;
     services.setAttribute('aria-expanded', 'true');
     if (!reducedMotion.matches) {
@@ -261,7 +263,7 @@ export function mountIndex(page, initialCatalog) {
       return makeSeed();
     }
     const url = endpoint ? new URL('/api/catalog', new URL(endpoint, location.href)) : new URL(snapshot, document.baseURI);
-    return fetch(url, {cache:'no-store'}).then(response => {
+    return fetch(url, {cache:endpoint ? 'no-store' : 'no-cache'}).then(response => {
       if (!response.ok) throw new Error('Catalog unavailable');
       return response.json();
     });
@@ -353,15 +355,30 @@ export function mountIndex(page, initialCatalog) {
   }
   const visibleVideos = new Set();
   const playingVideos = new Set();
+  let resumePlayback;
+  let scrolling = false;
+  root.addEventListener('scroll', () => {
+    if (!mobile.matches || current?.id) return;
+    if (!scrolling) {
+      scrolling = true;
+      stopPosterPrint?.();
+      updateGridPlayback();
+    }
+    clearTimeout(resumePlayback);
+    resumePlayback = setTimeout(() => {
+      scrolling = false;
+      updateGridPlayback();
+    }, 140);
+  }, {passive:true});
   function updateGridPlayback() {
     const center = root.getBoundingClientRect().top + root.clientHeight / 2;
     const distance = clip => {
       const row = clip.getBoundingClientRect();
       return Math.abs(row.top + row.height / 2 - center);
     };
-    const next = new Set(current?.id || document.hidden || reducedMotion.matches ? [] :
+    const next = new Set(scrolling || current?.id || document.hidden || reducedMotion.matches ? [] :
       [...visibleVideos].filter(clip => clip.isConnected && clip !== zoom.surface)
-        .sort((a, b) => distance(a) - distance(b)).slice(0, 2));
+        .sort((a, b) => distance(a) - distance(b)).slice(0, mobile.matches ? 1 : 2));
     for (const clip of playingVideos) {
       if (next.has(clip)) continue;
       if (clip !== zoom.surface) clip.pause();
@@ -398,6 +415,7 @@ export function mountIndex(page, initialCatalog) {
       if (!isIntersecting || current?.id) continue;
       posterObserver.unobserve(target);
       if (reducedMotion.matches) continue;
+      if (scrolling) continue;
       if (!printOnReturn && (Date.now() < nextPosterPrint || Math.random() >= 1 / 5)) continue;
       printOnReturn = false;
       nextPosterPrint = Date.now() + (5 + Math.random() * 3) * 1000;
@@ -444,7 +462,8 @@ export function mountIndex(page, initialCatalog) {
     img.classList.toggle('index-vinyl', vinylDiscs.has(asset));
     const source = originalArtwork(src);
     img.toggleAttribute('data-vector', isSvg(source));
-    const optimized = previewWidth ? previewUrl(source, previewWidth) : source;
+    const thumb = previewWidth && previewWidth <= 480 && !/[?#]/.test(source) && thumbs[asset];
+    const optimized = thumb ? new URL('./thumbs/' + thumb, import.meta.url).href : previewWidth ? previewUrl(source, previewWidth) : source;
     img.addEventListener('load', () => { frame.dataset.state = 'ready'; });
     img.addEventListener('error', () => {
       if (img.getAttribute('src') === optimized && optimized !== source) {
@@ -458,7 +477,7 @@ export function mountIndex(page, initialCatalog) {
         element('span', 'Image unavailable', frame).className = 'index-image-error';
       }
     });
-    if (previewWidth === 480 && optimized !== source) {
+    if (!thumb && previewWidth === 480 && optimized !== source) {
       img.sizes = 'auto, (max-width: 700px) 48vw, 32vw';
       img.srcset = [240, 480, 800].map(width => `${previewUrl(source, width)} ${width}w`).join(', ');
     }

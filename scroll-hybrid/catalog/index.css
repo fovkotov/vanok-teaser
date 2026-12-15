@@ -691,3 +691,9 @@
   .index-page[data-index-work] .index-dart-launch:active { cursor: grabbing; }
   .index-page[data-index-work] textarea { cursor: auto; }
 }
+
+/* Lazy images can stay pending for hundreds of rows. Keep their placeholders static. */
+.index-grid .index-image[data-state="loading"] { animation: none; }
+@media (max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse) {
+  .index-page:not([data-live-grid]) .index-grid-row { contain: paint; }
+}
