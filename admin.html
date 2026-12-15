@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex">
 <title>Печати · Vanök</title>
 <link rel="icon" href="design/stub/favicon.png" type="image/png">
+<link rel="stylesheet" href="scroll-hybrid/catalog/admin-switcher.css">
+<script type="module" src="scroll-hybrid/catalog/admin-switcher.mjs"></script>
 <style>
   :root { --bg: #E9E9E9; --blue: #0A1AE9; }
   * { box-sizing: border-box; }
@@ -53,6 +55,10 @@
 </style>
 </head>
 <body>
+<nav class="admin-switcher" aria-label="Админки Vanök">
+  <a href="/admin" data-local-admin="http://127.0.0.1:8765/admin.html" aria-current="page">Подписи</a>
+  <a href="/admin/site" data-local-admin="http://127.0.0.1:8789/admin">Index</a>
+</nav>
 <header>
   <h1>Печати</h1>
 </header>

@@ -11,3 +11,8 @@
   to = "/scroll-hybrid/index.html"
   status = 200
   force = true
+
+[[redirects]]
+  from = "/admin/site"
+  to = "https://vanok-index.fovkotov.workers.dev/admin"
+  status = 302

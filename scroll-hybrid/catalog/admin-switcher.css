@@ -1,0 +1,28 @@
+.admin-switcher {
+  display: flex;
+  gap: 20px;
+  padding-inline: clamp(14px, 2vw, 24px);
+  border-bottom: 1px solid #deded7;
+  background: #fff;
+  font: 14px/1.35 Arial, sans-serif;
+}
+.admin-switcher a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  color: #605f58;
+  text-decoration: none;
+}
+.admin-switcher a:hover,
+.admin-switcher a[aria-current="page"] {
+  color: #142bd6;
+}
+.admin-switcher a[aria-current="page"] {
+  border-bottom-color: currentColor;
+  font-weight: 600;
+}
+.admin-switcher a:focus-visible {
+  outline: 2px solid #142bd6;
+  outline-offset: 3px;
+}
