@@ -319,40 +319,129 @@ export function mountIndex(page, initialCatalog) {
     back.click();
   });
   let viewerSwipe;
-  root.addEventListener('touchstart', event => {
+
+  function clearViewerSwipe() {
+    const swipe = viewerSwipe;
     viewerSwipe = undefined;
-    if (!mobile.matches || !current?.id || event.touches.length !== 1 ||
-        !event.target.closest('.index-detail') ||
+    if (!swipe) return;
+    for (const animation of swipe.animations ?? []) animation.cancel();
+    for (const part of swipe.parts) part.style.removeProperty('translate');
+    swipe.preview?.remove();
+  }
+
+  function setSwipeOffset(swipe, offset) {
+    swipe.offset = offset;
+    const direction = offset < 0 ? 1 : -1;
+    if (swipe.direction !== direction) {
+      swipe.direction = direction;
+      swipe.preview?.remove();
+      swipe.preview = undefined;
+      const work = swipe.neighbors[direction];
+      if (work) {
+        const preview = element('div');
+        preview.className = 'index-swipe-preview';
+        preview.setAttribute('aria-hidden', 'true');
+        const media = element('div', '', preview);
+        media.className = 'index-viewer-media';
+        const file = work.media[work.previewIndex || 0];
+        const source = artworkPreview(file);
+        if (source) image(source, media, '', undefined, true);
+        else element('span', workLabel(work), media);
+        const title = catalog.cases.find(project => project.id === work.caseId)?.title?.trim();
+        if (title) {
+          const rail = element('div', '', preview);
+          rail.className = 'index-detail-rail';
+          element('p', title, rail).className = 'index-swipe-title';
+        }
+        root.insertBefore(preview, swipe.view);
+        swipe.preview = preview;
+      }
+    }
+
+    const distance = swipe.preview ? offset : offset * .25;
+    for (const part of swipe.parts) part.style.translate = `${distance}px`;
+    if (swipe.preview) swipe.preview.style.translate = `${distance + direction * swipe.width}px`;
+  }
+
+  function finishViewerSwipe(direction) {
+    const swipe = viewerSwipe;
+    if (!swipe || swipe.animations) return;
+    const advance = direction && swipe.neighbors[direction];
+    if (reducedMotion.matches || swipe.axis !== 'horizontal' || swipe.offset === undefined) {
+      clearViewerSwipe();
+      if (advance) stepGrid(direction);
+      return;
+    }
+
+    const destination = advance ? -direction * swipe.width : 0;
+    const parts = swipe.preview ? [...swipe.parts, swipe.preview] : swipe.parts;
+    swipe.animations = parts.map(part => {
+      const end = destination + (part === swipe.preview ? swipe.direction * swipe.width : 0);
+      return part.animate({translate:[part.style.translate, `${end}px`]}, {
+        duration:220, easing:'cubic-bezier(.22, 1, .36, 1)', fill:'forwards',
+      });
+    });
+    Promise.all(swipe.animations.map(animation => animation.finished)).then(() => {
+      if (viewerSwipe !== swipe) return;
+      if (!advance || !stepGrid(direction)) clearViewerSwipe();
+    }, () => {});
+  }
+
+  root.addEventListener('touchstart', event => {
+    if (viewerSwipe) {
+      if (event.touches.length !== 1) finishViewerSwipe();
+      return;
+    }
+    const view = event.target.closest('.index-detail');
+    if (!mobile.matches || !current?.id || event.touches.length !== 1 || !view ||
         event.target.closest('.index-related, a, button, input, textarea, select, [contenteditable="true"]')) return;
     const {identifier, clientX, clientY} = event.touches[0];
-    viewerSwipe = {identifier, x:clientX, y:clientY, workId:current.id, filter:current.filter};
+    const parts = [...view.querySelectorAll('.index-viewer-media, .index-detail-rail')];
+    if (zoom.surface) parts.push(zoom.surface);
+    const works = gridWorks(current.filter);
+    const index = works.findIndex(work => work.id === current.id);
+    const neighbors = index < 0 ? {} : {[-1]:works[index - 1], 1:works[index + 1]};
+    viewerSwipe = {
+      identifier, x:clientX, y:clientY, workId:current.id, filter:current.filter,
+      view, parts, neighbors, width:root.clientWidth,
+    };
   }, {passive:true});
   root.addEventListener('touchmove', event => {
-    if (!viewerSwipe || event.touches.length !== 1) {
-      viewerSwipe = undefined;
+    const swipe = viewerSwipe;
+    if (!swipe || swipe.animations) return;
+    if (event.touches.length !== 1) {
+      finishViewerSwipe();
       return;
     }
     const touch = event.touches[0];
-    if (touch.identifier !== viewerSwipe.identifier) return;
-    const x = Math.abs(touch.clientX - viewerSwipe.x);
-    const y = Math.abs(touch.clientY - viewerSwipe.y);
-    if (!viewerSwipe.axis && Math.max(x,y) >= 12) {
-      viewerSwipe.axis = x > 1.25 * y ? 'horizontal' : 'vertical';
+    if (touch.identifier !== swipe.identifier) return;
+    const x = touch.clientX - swipe.x;
+    const y = Math.abs(touch.clientY - swipe.y);
+    if (!swipe.axis && Math.max(Math.abs(x),y) >= 12) {
+      swipe.axis = Math.abs(x) > 1.25 * y ? 'horizontal' : 'vertical';
     }
-    if (viewerSwipe.axis === 'horizontal' && event.cancelable) event.preventDefault();
+    if (swipe.axis === 'horizontal') {
+      if (event.cancelable) event.preventDefault();
+      if (!reducedMotion.matches) setSwipeOffset(swipe, x);
+    }
   }, {passive:false});
   root.addEventListener('touchend', event => {
     const swipe = viewerSwipe;
-    viewerSwipe = undefined;
-    if (!swipe || swipe.workId !== current?.id || swipe.filter !== current.filter || swipe.axis !== 'horizontal') return;
+    if (!swipe || swipe.animations) return;
     const touch = [...event.changedTouches].find(point => point.identifier === swipe.identifier);
     if (!touch) return;
+    if (swipe.workId !== current?.id || swipe.filter !== current.filter || swipe.axis !== 'horizontal') {
+      clearViewerSwipe();
+      return;
+    }
     if (event.cancelable) event.preventDefault();
     const x = touch.clientX - swipe.x;
     const y = touch.clientY - swipe.y;
-    if (Math.abs(x) >= 40 && Math.abs(x) > 1.25 * Math.abs(y)) stepGrid(x < 0 ? 1 : -1);
+    if (!reducedMotion.matches) setSwipeOffset(swipe, x);
+    const direction = Math.abs(x) >= 40 && Math.abs(x) > 1.25 * Math.abs(y) ? (x < 0 ? 1 : -1) : 0;
+    finishViewerSwipe(direction);
   }, {passive:false});
-  root.addEventListener('touchcancel', () => { viewerSwipe = undefined; }, {passive:true});
+  root.addEventListener('touchcancel', () => finishViewerSwipe(), {passive:true});
   document.addEventListener('keydown', event => {
     if (page.hidden || !current || servicesDialog.open || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
         event.target.closest('video, textarea, input, [contenteditable="true"]')) return;
@@ -721,6 +810,7 @@ export function mountIndex(page, initialCatalog) {
 
   function render(reuseTiles = false, transition) {
     if (!current || !catalog) return;
+    clearViewerSwipe();
     viewerVideoEvents?.abort();
     const {id, filter} = current;
     const previousAside = root.querySelector('.index-viewer-info');
@@ -1005,6 +1095,7 @@ export function mountIndex(page, initialCatalog) {
     root.hidden = !active;
     if (!active) {
       dismissServices(true);
+      clearViewerSwipe();
       viewerVideoEvents?.abort();
       zoom.cancel();
       chrome.hidden = sidebar.hidden = filters.hidden = true;

@@ -313,7 +313,7 @@
 @keyframes index-loader-stripes {
   to { background-position: 6px 0; }
 }
-.index-detail {
+:is(.index-detail, .index-swipe-preview) {
   --viewer-top: max(12px, env(safe-area-inset-top));
   position: absolute;
   --viewer-right: max(12px, env(safe-area-inset-right));
@@ -544,15 +544,12 @@
     min-width: 0;
     flex: 1;
     height: 100%;
-    background: none;
+    background-size: 100% 1px;
     cursor: ew-resize;
-  }
-  .index-scale input::-webkit-slider-runnable-track {
-    background: url("./assets/index-ui/grid-track.svg") center / 100% 1px no-repeat;
   }
   .index-scale input::-moz-range-track {
     height: 14px;
-    background: url("./assets/index-ui/grid-track.svg") center / 100% 1px no-repeat;
+    background: none;
   }
   .index-scale input::-webkit-slider-thumb {
     width: 14px;
@@ -668,10 +665,21 @@
   }
   .index-grid { margin-inline: calc(4 * var(--mobile-unit)); }
   .index-grid, .index-grid-row { gap: calc(4 * var(--mobile-unit)); }
-  .index-detail {
+  :is(.index-detail, .index-swipe-preview) {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
     row-gap: 0;
+  }
+  .index-swipe-preview {
+    z-index: 3;
+    pointer-events: none;
+    background: var(--board-bg);
+  }
+  .index-page[data-live-grid] .index-swipe-preview { position: fixed; }
+  .index-swipe-title {
+    margin: 0;
+    padding-top: calc(8 * var(--mobile-unit));
+    border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
   }
   .index-viewer-media {
     margin: var(--viewer-top) var(--viewer-right) 0 0;
