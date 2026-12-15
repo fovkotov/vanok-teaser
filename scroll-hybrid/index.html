@@ -2463,6 +2463,12 @@ function mountCaseCovers(root, tapOnly = false) {
   const cards = [...root.querySelectorAll('.flat-cases .case')];
   const hoverTargets = [];
   const stopRails = [];
+  const fullPreviews = new Map();
+  function rememberFullPreview(image) {
+    fullPreviews.delete(image.src);
+    fullPreviews.set(image.src, image);
+    if (fullPreviews.size > 8) fullPreviews.delete(fullPreviews.keys().next().value);
+  }
   const kaikVideo = tapOnly ? null : root.querySelector('[data-case="kaik"] .case-cover-background video[data-src]');
   const kaikCover = kaikVideo?.closest('.case-cover');
   let kaikVideoVisible = false;
@@ -2599,6 +2605,7 @@ function mountCaseCovers(root, tapOnly = false) {
       image.className = still.className;
       image.src = fullSize;
       image.decode().then(() => {
+        rememberFullPreview(image);
         if (still.parentElement !== media || active !== thumb) return;
         image.toggleAttribute('data-square-preview', image.naturalWidth === image.naturalHeight);
         still.replaceWith(image);
@@ -2623,13 +2630,20 @@ function mountCaseCovers(root, tapOnly = false) {
         show(thumb);
         return;
       }
+      const fullSize = new URL(thumb.dataset.preview, document.baseURI).href;
+      const cached = fullPreviews.get(fullSize);
+      if (cached) {
+        rememberFullPreview(cached);
+        show(thumb, cached);
+        upgradeMobilePreview();
+        return;
+      }
       const thumbnail = thumb.querySelector('img');
       const small = thumbnail?.currentSrc || thumbnail?.getAttribute('src') || thumbnail?.dataset.src;
       if (!small && !settled) {
         requested = null;
         return;
       }
-      const fullSize = new URL(thumb.dataset.preview, document.baseURI).href;
       const still = new Image();
       still.src = small || fullSize;
       try {
@@ -2644,6 +2658,7 @@ function mountCaseCovers(root, tapOnly = false) {
         return;
       }
       if (requested !== thumb) return;
+      if (still.src === fullSize && !thumb.dataset.previewVideo) rememberFullPreview(still);
       show(thumb, still);
       upgradeMobilePreview();
     }
