@@ -28,7 +28,7 @@ export async function makeSeed() {
         id: 'case-' + (tile.dataset.nodeId ?? asset.dataset.nodeId).replace(':', '-'),
         title: project.title + ' · ' + kind,
         caseId: project.slug, primary: type || 'Video', types: [],
-        status: 'published', media: [{src, preview: source,
+        status: 'published', media: [{src, preview: asset.dataset.indexPreview || source,
           kind: video ? 'video' : 'image'}],
       };
       work.types = [...new Set([...work.types, ...[type, video && project.slug === 'kaik' && 'Video'].filter(Boolean)])];

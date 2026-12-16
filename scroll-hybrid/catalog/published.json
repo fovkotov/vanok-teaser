@@ -355,8 +355,8 @@
       "previewIndex": 0,
       "media": [
         {
-          "src": "design/case-covers/preview-assets/beach-rock-hotel/5e734.webp",
-          "preview": "design/case-covers/preview-assets/beach-rock-hotel/5e734.webp",
+          "src": "catalog/assets/beach-rock-hotel.svg",
+          "preview": "catalog/assets/beach-rock-hotel.svg",
           "kind": "image"
         }
       ]
