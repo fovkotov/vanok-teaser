@@ -11,6 +11,8 @@ const vinylDiscs = new Set([
   'design/case-covers/preview-assets/glukoza/77c21.webp',
 ]);
 
+const glukozaWordmarkId = 'figma-1054-25003';
+
 const vectorOriginals = new Map([
   ['catalog/assets/figma-1054-25003.webp', 'catalog/assets/figma-1054-25003.svg'],
   ['catalog/assets/figma-1054-21049.webp', 'catalog/assets/figma-1054-21049.svg'],
@@ -266,7 +268,7 @@ export function mountIndex(page, initialCatalog) {
   const measuredGridRatios = new Map();
   const packedGridObserver = new ResizeObserver(() => {
     if (packedGrid?.grid.isConnected && packedGrid.grid.clientWidth !== packedGrid.width) {
-      layoutPackedGrid(packedGrid.grid, packedGrid.entries, packedGrid.columns);
+      layoutPackedGrid(packedGrid.grid, packedGrid.columns);
     }
   });
   let relatedStrip;
@@ -844,7 +846,7 @@ export function mountIndex(page, initialCatalog) {
     }
   }
 
-  function layoutPackedGrid(grid, entries, columns) {
+  function layoutPackedGrid(grid, columns) {
     grid.style.setProperty('--packed-columns', columns);
     const styles = getComputedStyle(grid);
     const width = grid.clientWidth;
@@ -855,30 +857,81 @@ export function mountIndex(page, initialCatalog) {
       packedGridObserver.disconnect();
       packedGridObserver.observe(grid);
     }
-    packedGrid = {grid, entries, columns, width};
+    packedGrid = {grid, columns, width};
+    const tiles = [...grid.children];
+    const wordmarkIndex = tiles.findIndex(tile => tile.dataset.workId === glukozaWordmarkId);
     const heights = Array(columns).fill(0);
-    entries.forEach(({span}, index) => {
-      const tile = grid.children[index];
-      const top = Math.min(...heights);
-      let start = heights.indexOf(top);
-      let size = Math.min(columns, Math.ceil(span / 2));
-      // Only widen across neighboring columns when doing so leaves at most two empty rows.
-      while (size > 1) {
-        const fit = heights.findIndex((height, column) => height === top && column + size <= columns &&
-          heights.slice(column, column + size).every(neighbor => neighbor <= top + 2));
-        if (fit >= 0) {
-          start = fit;
-          break;
-        }
-        size--;
-      }
-      const row = Math.max(...heights.slice(start, start + size));
-      const ratio = Number(tile.style.getPropertyValue('--media-ratio'));
+    const accentInterval = 5;
+    const openSpaces = [];
+    let accent;
+
+    function tileRows(index, size) {
+      const ratio = Number(tiles[index].style.getPropertyValue('--media-ratio'));
       const artWidth = (trackWidth + gap) * size - gap;
-      const rows = Math.max(1, Math.ceil((artWidth / ratio + gap) / rowHeight));
+      return Math.max(1, Math.ceil((artWidth / ratio + gap) / rowHeight));
+    }
+
+    function placeSingle(rows, skyline, spaces) {
+      const available = spaces.find(space => space.end - space.row >= rows);
+      if (available) {
+        const {start, row} = available;
+        available.row += rows;
+        return {start, row};
+      }
+      const row = Math.min(...skyline);
+      const start = skyline.indexOf(row);
+      skyline[start] += rows;
+      return {start, row};
+    }
+
+    function findWidePlacement(skyline, size) {
+      let best;
+      for (let start = 0; start + size <= columns; start++) {
+        const neighbors = skyline.slice(start, start + size);
+        const row = Math.max(...neighbors);
+        const emptyRows = neighbors.reduce((total, height) => total + row - height, 0);
+        if (!best || emptyRows < best.emptyRows || (emptyRows === best.emptyRows && row < best.row)) {
+          best = {start, row, emptyRows};
+        }
+      }
+      return best;
+    }
+
+    function chooseAccent(first) {
+      const preview = [...heights];
+      const spaces = openSpaces.map(space => ({...space}));
+      let best;
+      // Try each work in this group before placing it, keeping the tightest fit.
+      for (let index = first; index < first + accentInterval; index++) {
+        const placement = findWidePlacement(preview, 2);
+        if (!best || placement.emptyRows <= best.emptyRows) best = {...placement, index};
+        placeSingle(tileRows(index, 1), preview, spaces);
+      }
+      return best;
+    }
+
+    tiles.forEach((tile, index) => {
+      if (columns > 1 && index % accentInterval === 0) {
+        const groupEnd = index + accentInterval;
+        const hasWordmark = wordmarkIndex >= index && wordmarkIndex < groupEnd;
+        accent = !hasWordmark && groupEnd <= tiles.length ? chooseAccent(index) : undefined;
+      }
+      const isWordmark = index === wordmarkIndex;
+      const size = isWordmark ? Math.min(3, columns) : accent?.index === index ? 2 : 1;
+      const rows = tileRows(index, size);
+      let start;
+      let row;
+      if (size === 1) {
+        ({start, row} = placeSingle(rows, heights, openSpaces));
+      } else {
+        ({start, row} = isWordmark ? findWidePlacement(heights, size) : accent);
+        for (let column = start; column < start + size; column++) {
+          if (heights[column] < row) openSpaces.push({start: column, row: heights[column], end: row});
+        }
+        heights.fill(row + rows, start, start + size);
+      }
       tile.style.gridColumn = `${start + 1} / span ${size}`;
       tile.style.gridRow = `${row + 1} / span ${rows}`;
-      heights.fill(row + rows, start, start + size);
     });
   }
 
@@ -887,7 +940,7 @@ export function mountIndex(page, initialCatalog) {
     packedLayoutFrame = requestAnimationFrame(() => {
       packedLayoutFrame = undefined;
       if (packedGrid?.grid.isConnected && !current?.id) {
-        layoutPackedGrid(packedGrid.grid, packedGrid.entries, packedGrid.columns);
+        layoutPackedGrid(packedGrid.grid, packedGrid.columns);
       }
     });
   }
@@ -1165,9 +1218,8 @@ export function mountIndex(page, initialCatalog) {
       grid.toggleAttribute('data-packed', packed);
       if (packed && items.length) {
         const packedColumns = compact ? compactColumns : Math.max(2, Math.round(columns / (lettering ? 3.5 : 2)));
-        const planned = plan(items, catalog.settings, packedColumns * 2);
-        if (!existingGrid) grid.append(...planned.map(({item}, index) => gridTile(item, suffix, index < 8, true)));
-        layoutPackedGrid(grid, planned, packedColumns);
+        if (!existingGrid) grid.append(...items.map((item, index) => gridTile(item, suffix, index < 8, true)));
+        layoutPackedGrid(grid, packedColumns);
         root.scrollTop = positions.get(filter) || 0;
         return;
       }
