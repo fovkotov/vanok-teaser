@@ -2887,7 +2887,7 @@ function showRouteStamps(name) {
     const frame = document.createElement('iframe');
     frame.className = 'stamp-teaser';
     frame.title = `${ROUTE_DIALOGS[name][0]} stamps`;
-    frame.src = 'stub.html?embed=stamps&surface=dialog&v=shared-seals-grid';
+    frame.src = 'stub.html?embed=stamps&surface=dialog&v=library-close-right';
     frame.tabIndex = -1;
     routeStampFrames.set(name, frame);
     routeDialog.prepend(frame);
@@ -3040,7 +3040,7 @@ function mountFlatScroll(root, mobile) {
         </section>`).join('')}
     </main>
     <section class="signoff flat-signoff" aria-label="Leave a stamp">
-      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=shared-seals-grid" title="Sign Here" loading="lazy"></iframe>
+      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=library-close-right" title="Sign Here" loading="lazy"></iframe>
     </section>`;
   const list = root.querySelector('.flat-cases');
   const captionObserver = mobile ? new ResizeObserver(entries => {
