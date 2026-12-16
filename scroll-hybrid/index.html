@@ -42,7 +42,7 @@
     hero.rel = 'preload';
     hero.as = mobile ? 'fetch' : 'image';
     if (mobile) hero.crossOrigin = 'anonymous';
-    hero.href = mobile ? 'design/stub/models/apple-corner.glb' : 'design/case-covers/scroll/euphoria.1600.webp';
+    hero.href = mobile ? 'design/stub/models/apple-corner.glb' : 'design/case-covers/scroll/euphoria.preview.webp';
     document.head.append(hero);
     const cases = document.createElement('link');
     cases.rel = 'modulepreload';
@@ -73,6 +73,7 @@
     --blue-on: #e1e1e1;
     --grotesk: Arial, "Helvetica Neue", Helvetica, sans-serif;
     --k: calc(100vw / 1440);
+    --desktop-theme-icon: calc(17 * var(--k));
     --u: calc(100vh / 800);
     --vv-lift: 0px;
     --step-pct: 100;
@@ -2066,7 +2067,7 @@
     max-width: none;
     margin: 0;
   }
-  .flat-cases .case-cover { overflow: clip; }
+  .flat-cases .case-cover { overflow: clip; background-color: #111; }
   .flat-cases .case-cover-plane {
     position: absolute !important;
     inset: 0 auto auto 0;
@@ -2152,10 +2153,10 @@
 <script>
   const layoutSheet = document.createElement('link');
   layoutSheet.rel = 'stylesheet';
-  layoutSheet.href = 'scroll-hybrid.css?v=mobile-intro-visibility';
+  layoutSheet.href = 'scroll-hybrid.css?v=theme-icon-size';
   document.head.append(layoutSheet);
 </script>
-<link rel="stylesheet" href="catalog/index.css?v=index-shell">
+<link rel="stylesheet" href="catalog/index.css?v=theme-icon-size">
 <style>
 @media (min-width: 701px) and (not ((max-width: 1024px) and (orientation: portrait) and (pointer: coarse))) {
   .index-startup .index-image { display: none; }
@@ -2365,6 +2366,23 @@ function loadCoverImages(cover) {
   }
 }
 
+async function upgradeCoverImage(image) {
+  const source = image.dataset.coverFullSrc;
+  delete image.dataset.coverFullSrc;
+  try {
+    // Let the smaller cover paint before starting the full-size download.
+    await image.decode().catch(() => {});
+    if (!image.isConnected) return;
+    const full = image.cloneNode(false);
+    full.fetchPriority = 'low';
+    full.src = source;
+    await full.decode();
+    image.replaceWith(full);
+  } catch {
+    // Keep the smaller cover if the original fails.
+  }
+}
+
 function mountMobileThumbnailRail(rail, thumbs, select) {
   if (!thumbs.length) return () => {};
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -2570,13 +2588,13 @@ function mountCaseCovers(root, tapOnly = false) {
       cover.dataset.previewOpen = '';
       overlay.hidden = false;
       if (still) {
-        const thumbnail = thumb.querySelector('img');
+        const thumbnail = thumb instanceof HTMLImageElement ? thumb : thumb.querySelector('img');
         still.alt = '';
         still.className = 'case-hover-art';
         still.classList.toggle('case-hover-vinyl', !!thumbnail?.classList.contains('case-vinyl'));
         still.toggleAttribute('data-square-preview', still.naturalWidth === still.naturalHeight);
         media.replaceChildren(still);
-      } else if (thumb.hasAttribute('data-preview-group')) {
+      } else {
         const composite = document.createElement('div');
         if (thumb.dataset.previewGroup === 'self') {
           composite.className = 'case-hover-art';
@@ -2601,20 +2619,10 @@ function mountCaseCovers(root, tapOnly = false) {
           composite.append(thumb.parentElement.cloneNode(true));
         }
         media.replaceChildren(composite);
-      } else if (thumb.dataset.previewVideo) {
-        stopVideo = showVideo(thumb, media, 'case-hover-art');
-      } else {
-        const art = new Image();
-        art.alt = '';
-        art.className = 'case-hover-art';
-        const thumbnail = thumb instanceof HTMLImageElement ? thumb : thumb.querySelector('img');
-        if (thumbnail?.classList.contains('case-vinyl')) art.classList.add('case-hover-vinyl');
-        art.src = thumb.dataset.preview;
-        media.replaceChildren(art);
       }
     };
 
-    function upgradeMobilePreview() {
+    function upgradePreview() {
       const thumb = active;
       const still = media.firstElementChild;
       if (!thumb || thumb !== requested || !requestedSettled || upgraded || !(still instanceof HTMLImageElement)) return;
@@ -2637,18 +2645,18 @@ function mountCaseCovers(root, tapOnly = false) {
       }).catch(() => {});
     }
 
-    async function showMobilePreview(thumb, settled) {
+    async function showPreview(thumb, settled = true) {
       if (requested === thumb) {
         if (settled) {
           requestedSettled = true;
-          upgradeMobilePreview();
+          upgradePreview();
         }
         return;
       }
       requested = thumb;
       requestedSettled = settled;
       if (active === thumb) {
-        upgradeMobilePreview();
+        upgradePreview();
         return;
       }
       if (thumb.hasAttribute('data-preview-group')) {
@@ -2660,10 +2668,10 @@ function mountCaseCovers(root, tapOnly = false) {
       if (cached) {
         rememberFullPreview(cached);
         show(thumb, cached);
-        upgradeMobilePreview();
+        upgradePreview();
         return;
       }
-      const thumbnail = thumb.querySelector('img');
+      const thumbnail = thumb instanceof HTMLImageElement ? thumb : thumb.querySelector('img');
       const small = thumbnail?.currentSrc || thumbnail?.getAttribute('src') || thumbnail?.dataset.src;
       if (!small && !settled) {
         requested = null;
@@ -2685,13 +2693,10 @@ function mountCaseCovers(root, tapOnly = false) {
       if (requested !== thumb) return;
       if (still.src === fullSize && !thumb.dataset.previewVideo) rememberFullPreview(still);
       show(thumb, still);
-      upgradeMobilePreview();
+      upgradePreview();
     }
 
-    const entry = { card, thumbs, hide, show: (thumb, settled = true) => {
-      if (tapOnly) showMobilePreview(thumb, settled);
-      else if (active !== thumb) show(thumb);
-    }};
+    const entry = { card, thumbs, hide, show: showPreview };
     hoverTargets.push(entry);
     const select = (thumb, settled) => {
       if (hoveredCover !== entry) clearHover();
@@ -2788,12 +2793,22 @@ function mountCaseCovers(root, tapOnly = false) {
   else addEventListener('portfolio-revealed', watchVideos, { once: true });
 
 
+  const coverObserver = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      loadCoverImages(target);
+      coverObserver.unobserve(target);
+    }
+  }, { rootMargin: `${Math.ceil(innerHeight * 2)}px 0px` });
+  cards.forEach(card => coverObserver.observe(card.querySelector('.flat-background-plane')));
+
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) if (entry.isIntersecting && portfolioLoader.hidden) {
       loadCoverImages(entry.target);
+      entry.target.querySelectorAll('img[data-cover-full-src]').forEach(upgradeCoverImage);
       observer.unobserve(entry.target);
     }
-  }, { rootMargin: tapOnly ? '80% 0px' : '75% 0px' });
+  }, { rootMargin: `${Math.ceil(innerHeight * .6)}px 0px` });
   const watchImages = () => {
     cards.forEach((card, index) => {
       if (!tapOnly && index === 0) loadCoverImages(card);
@@ -2807,6 +2822,7 @@ function mountCaseCovers(root, tapOnly = false) {
     kaikVideo?.pause();
     for (const stop of stopRails) stop();
     for (const entry of hoverTargets) entry.hide();
+    coverObserver.disconnect();
     observer.disconnect();
     removeEventListener('portfolio-revealed', watchImages);
     videos.disconnect();
@@ -3028,6 +3044,9 @@ const flatCoverExports = new Set([
   'euphoria', 'wild-east', 'beach-rock-hotel', 'karnaval-records',
   'glukoza', 'supermetal', 'feduk', 'ooes',
 ]);
+const mobileCoverPreviews = new Set([
+  'euphoria', 'wild-east', 'beach-rock-hotel', 'karnaval-records', 'supermetal', 'ooes',
+]);
 
 function mountFlatScroll(root, mobile) {
   const layout = mobile ? 'mobile' : 'desktop';
@@ -3073,6 +3092,15 @@ function mountFlatScroll(root, mobile) {
         : 'case-cover-plane flat-background-plane';
       background.style.background = plane.style.background;
       background.append(originalArt);
+    }
+    const hasCoverPreview = mobile ? mobileCoverPreviews.has(slug) : flatCoverExports.has(slug);
+    if (hasCoverPreview) {
+      const art = background.querySelector('img[data-src]');
+      art.dataset.coverFullSrc = art.dataset.src;
+      art.dataset.src = `design/case-covers/scroll/${slug}${mobile ? '-mobile' : ''}.preview.webp`;
+    }
+    if (slug === 'sub-urban') {
+      background.querySelector('video').poster = 'design/case-covers/scroll/sub-urban.preview.webp';
     }
     const caption = cover.querySelector('.case-cover-caption');
     caption.className = 'flat-caption';

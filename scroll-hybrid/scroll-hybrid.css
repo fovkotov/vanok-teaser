@@ -35,7 +35,7 @@ body[data-route="board"] .chrome.hybrid-header {
   z-index: 5;
   top: 50svh;
   right: calc(9.5 * var(--k));
-  width: calc(17 * var(--k));
+  width: var(--desktop-theme-icon);
   padding: 0;
   border: 0;
   background: transparent;
