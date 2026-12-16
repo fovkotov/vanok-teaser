@@ -1550,7 +1550,7 @@
   body[data-route="board"] .chrome .site-credits { display: none; }
   body[data-route="board"] .lettering-ride { top: var(--intro-rest-top); }
   .intro-script { position: absolute; translate: -50% -50%; pointer-events: none; }
-  :is(.intro-script, .mobile-intro-art, .route-dialog-close img, .route-dialog-copy img) {
+  :is(.intro-script, .mobile-intro-art, .route-dialog-copy img) {
     filter: url(#portfolio-ink);
   }
   .intro-script-vanok { left: calc(50% + 83.32 * var(--k)); top: calc(134.25 * var(--k)); width: calc(392.64 * var(--k)); }
@@ -1746,20 +1746,14 @@
     justify-content: space-between;
     pointer-events: none;
   }
-  .route-dialog-head h2 { margin: 0; font-size: calc(14 * var(--k)); font-weight: 400; }
-  .route-dialog-head h2:focus { outline: none; }
-  .route-dialog-close {
-    display: grid;
-    place-items: center;
-    padding: calc(8 * var(--k));
-    margin: calc(-8 * var(--k));
-    border: 0;
+  .route-dialog > .index-page {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    padding: 0;
     background: transparent;
-    color: inherit;
-    cursor: pointer;
-    pointer-events: auto;
+    pointer-events: none;
   }
-  .route-dialog-close img { width: calc(12.715 * var(--k)); height: auto; }
   .route-dialog-copy {
     position: relative;
     width: var(--route-column);
@@ -1796,19 +1790,7 @@
     padding: 0;
     justify-content: center;
   }
-  body[data-layout="mobile"] .route-dialog-head h2 { font-size: var(--mobile-text); }
   body[data-layout="mobile"] .route-dialog-copy p { font-size: var(--mobile-text); }
-  body[data-layout="mobile"] .route-dialog-close {
-    position: absolute;
-    top: 50%;
-    left: calc(34 * var(--mobile-unit));
-    translate: -50% -50%;
-    width: 44px;
-    height: 44px;
-    margin: 0;
-    padding: 0;
-  }
-  body[data-layout="mobile"] .route-dialog-close img { width: 18px; }
   body[data-route="board"][data-layout="mobile"] .chrome {
     position: fixed;
     height: 100vh;
@@ -2842,13 +2824,8 @@ const ROUTE_DIALOGS = {
 
 const routeDialog = document.createElement('dialog');
 routeDialog.className = 'route-dialog';
-routeDialog.setAttribute('aria-labelledby', 'route-dialog-title');
-routeDialog.innerHTML = `<header class="route-dialog-head">
-  <h2 id="route-dialog-title" tabindex="-1" autofocus></h2>
-  <button type="button" class="route-dialog-close" aria-label="Close">
-    <img src="design/assets/route-close.svg" alt="">
-  </button>
-</header>
+routeDialog.setAttribute('aria-label', ROUTE_DIALOGS.about[0]);
+routeDialog.innerHTML = `<div class="index-page"></div>
 <div class="route-dialog-copy">
   <img src="design/assets/route-rule.svg" alt="">
   <p></p>
@@ -2860,6 +2837,11 @@ const indexHeading = indexPage.querySelector('h1');
 const indexBack = indexPage.querySelector('.index-back');
 indexBack.href = usesPortfolioPaths ? '/main' : new URL('#/board', location.href).href;
 indexPage.querySelector('.index-about').href = new URL('#/about', indexBack.href).href;
+const aboutHeader = indexPage.querySelector('.route-dialog-head').cloneNode(true);
+aboutHeader.querySelector('h1').remove();
+aboutHeader.querySelector('.index-about').setAttribute('aria-current', 'page');
+routeDialog.querySelector('.index-page').append(aboutHeader);
+mountEmailCopy(aboutHeader.querySelector('.index-email'));
 mountEmailCopy(indexPage.querySelector('.index-email'));
 const mobileNav = document.getElementById('mobile-portfolio-nav');
 mountEmailCopy(mobileNav.querySelector('.email-copy'));
@@ -2915,7 +2897,6 @@ function closeRouteDialog() {
   routeDialog.close();
   if (parseRoute() !== 'board') location.hash = '/board';
 }
-routeDialog.querySelector('button').addEventListener('click', closeRouteDialog);
 routeDialog.addEventListener('cancel', event => {
   event.preventDefault();
   closeRouteDialog();
@@ -3501,7 +3482,6 @@ function paint(name) {
     return;
   }
   if (!portfolioLoader.hidden) return;
-  routeDialog.querySelector('h2').textContent = content[0];
   routeDialog.querySelector('p').textContent = content[1];
   showRouteStamps(name);
   if (!routeDialog.open) routeDialog.showModal();
@@ -3514,7 +3494,7 @@ addEventListener('hashchange', () => {
   paint(parseRoute());
 });
 addEventListener('popstate', updateLayout);
-for (const link of [indexLink, indexBack, ...mobileNav.querySelectorAll('a:not(.email-copy)'), ...mobileDialogNav.querySelectorAll('a:not(.email-copy)')]) {
+for (const link of [indexLink, indexBack, ...aboutHeader.querySelectorAll('a:not(.email-copy)'), ...mobileNav.querySelectorAll('a:not(.email-copy)'), ...mobileDialogNav.querySelectorAll('a:not(.email-copy)')]) {
   link.addEventListener('click', event => {
     if (!usesPortfolioPaths || event.defaultPrevented || event.button !== 0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
