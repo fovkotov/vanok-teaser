@@ -18,6 +18,11 @@
 </script>
 <meta name="catalog-api" content="https://vanok-index.fovkotov.workers.dev/">
 <script>
+  if (location.hostname === 'fovkotov.github.io') {
+    const catalogSource = document.querySelector('meta[name="catalog-api"]');
+    catalogSource.name = 'catalog-snapshot';
+    catalogSource.content = 'catalog/published.json';
+  }
   const indexEntry = new URL('catalog/index.mjs?v=glukoza-wordmark-span', document.baseURI);
   let initialCatalog;
   if (startsInIndex) {
