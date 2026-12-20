@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function cloneMaterials(root) {
@@ -177,9 +176,6 @@ export function mountHeaderApple(getIntroScrollProgress, {
   camera.position.set(0, 8, 0);
   camera.up.set(0, 0, -1);
   camera.lookAt(0, 0, 0);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0;
   const fill = new THREE.AmbientLight(0xffffff, pose.ambient);
   scene.add(fill);
   const key = new THREE.DirectionalLight(0xfff7f2, pose.intensity);

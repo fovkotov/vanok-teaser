@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vanök · Index admin</title>
+  <link rel="stylesheet" href="catalog/admin.css?v=media-20">
+  <link rel="stylesheet" href="/catalog/admin-switcher.css">
+  <script type="module" src="/catalog/admin-switcher.mjs"></script>
+  <script type="module" src="catalog/admin.mjs?v=media-20"></script>
+</head>
+<body class="admin">
+  <nav class="admin-switcher" lang="ru" aria-label="Админки Vanök">
+    <a href="/admin/signatures" data-local-admin="http://127.0.0.1:8765/admin.html">Подписи</a>
+    <a href="/admin" aria-current="page">Index</a>
+  </nav>
+  <p id="status" class="status" role="status" hidden></p>
+  <main>
+    <section id="works-panel" aria-labelledby="works-title">
+      <div class="section-heading">
+        <h1 id="works-title">Works</h1>
+        <div class="actions">
+          <a id="back-to-works" href="#works" hidden>Back to works</a>
+          <button id="add-case" class="primary" type="button" disabled>Add case</button>
+        </div>
+      </div>
+      <input id="upload" type="file" multiple hidden accept=".jpg,.jpeg,.png,.webp,.avif,.gif,.svg,.mp4,.webm,.mov,.woff,.woff2,.ttf,.otf">
+      <div class="work-browser">
+        <nav class="folder-pane" aria-label="Case folders">
+          <h2>Cases</h2>
+          <div id="case-folders" class="case-folders"></div>
+        </nav>
+        <section id="file-pane" class="file-pane" aria-labelledby="file-pane-title">
+          <header class="pane-heading">
+            <h2 id="file-pane-title">Files</h2>
+            <select id="file-tag-filter" aria-label="Filter by tag" hidden>
+              <option value="">All tags</option>
+            </select>
+            <div class="actions">
+              <button id="add-files" class="quiet" type="button" hidden>Add files</button>
+            </div>
+          </header>
+          <p id="empty-files" class="pane-empty" role="status">Loading catalog…</p>
+          <ul id="work-list" class="works"></ul>
+        </section>
+        <aside id="editor" class="inspector" aria-label="Properties">
+          <p id="empty-inspector" class="pane-empty">Select a case or file to edit its properties.</p>
+          <form id="work-form" hidden>
+            <h2 id="editor-title">Properties</h2>
+            <figure id="editor-preview" class="editor-preview" aria-label="Work preview"></figure>
+            <section id="editor-files" aria-labelledby="editor-files-title" hidden>
+              <h3 id="editor-files-title">Files</h3>
+              <div id="editor-file-list" class="editor-file-list" role="group" aria-labelledby="editor-files-title"></div>
+            </section>
+            <div class="editor-body">
+              <fieldset><legend>Types</legend><div id="type-tags" class="tags"></div></fieldset>
+            </div>
+            <div class="editor-footer">
+              <p id="editor-status" class="editor-status" role="status" hidden></p>
+              <button id="retry-work" class="quiet" type="button" hidden>Retry saving</button>
+              <div class="editor-actions">
+                <button id="trash-work" class="quiet danger" type="button" hidden>Move to Trash</button>
+                <a id="open-trash" href="#trash" hidden>Open Trash</a>
+                <button id="restore-work" class="quiet" type="button" hidden>Restore work</button>
+              </div>
+            </div>
+          </form>
+          <form id="case-form" class="settings-form" hidden>
+            <h2 id="cases-title" tabindex="-1">Add case</h2>
+            <input type="hidden" name="id">
+            <label>Project name <input name="title" required maxlength="180"></label>
+            <label>Index description <textarea name="indexDescription" rows="4"></textarea></label>
+            <div class="field-row">
+              <label>Client <input name="client"></label>
+              <label>Date <input name="date"></label>
+            </div>
+            <label>Team <textarea name="team" rows="4"></textarea></label>
+            <label>Services <textarea name="services" rows="4"></textarea></label>
+            <p id="case-status" role="status" hidden></p>
+            <div class="actions"><button id="cancel-case" type="button">Cancel</button><button type="submit" class="primary">Save case</button></div>
+          </form>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <dialog id="classify-files" aria-labelledby="classify-title">
+    <form id="classify-form">
+      <h2 id="classify-title">Choose a type</h2>
+      <figure id="classify-preview" hidden></figure>
+      <p id="file-summary"></p>
+      <label>Case <select name="caseId"></select></label>
+      <label>Type <select name="type" required autofocus></select></label>
+      <p id="upload-status" role="status" hidden></p>
+      <div class="actions">
+        <button id="cancel-upload" type="button">Cancel</button>
+        <button id="publish-files" type="submit" class="primary" disabled>Publish</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

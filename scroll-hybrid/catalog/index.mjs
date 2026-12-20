@@ -1,9 +1,10 @@
-import { thumbs } from './thumbs.mjs';
+import { responsive } from './responsive.mjs?v=20';
+import { gridAssets, avifGrid } from './grid.mjs?v=dec19';
 import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=art-direction';
 import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
 import { boardPin, mountDarts } from './index-darts.mjs?v=board-insets';
 import { mountDartThrow } from './index-dart-throw.mjs?v=packed-grid';
-import { mountIndexZoom } from './index-zoom.mjs?v=packed-grid';
+import { mountIndexZoom } from './index-zoom.mjs?v=20';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
 
 const vinylDiscs = new Set([
@@ -46,7 +47,6 @@ function artworkPreview(file) {
 export function mountIndex(page, initialCatalog) {
   const back = page.querySelector('.index-back');
   const boardUrl = back.href;
-  const startup = page.querySelector('.index-startup');
   const root = document.createElement('section');
   root.className = 'index-content';
   root.hidden = true;
@@ -251,6 +251,8 @@ export function mountIndex(page, initialCatalog) {
     for (const label of order) filters.insertBefore(filterLinks.get(label), filterDot);
   }
   function clearContent() {
+    tileObserver.disconnect();
+    retinaGrid.disconnect();
     if (packedGrid) {
       packedGridObserver.disconnect();
       packedGrid = null;
@@ -301,6 +303,27 @@ export function mountIndex(page, initialCatalog) {
   let catalogChanged = false;
   let refreshing = false;
   const updates = endpoint && typeof BroadcastChannel === 'function' ? new BroadcastChannel('vanok-index') : null;
+  const catalogCacheKey = 'index-catalog:' + (endpoint || snapshot);
+  function rememberCatalog(data) {
+    try {
+      sessionStorage.setItem(catalogCacheKey, JSON.stringify({saved:Date.now(),data}));
+    } catch {
+      // Storage can be disabled or full.
+    }
+  }
+
+  function cachedGrid() {
+    if (current?.id || !initialCatalog) return;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(catalogCacheKey));
+      if (!cached?.saved || Date.now()-cached.saved > 30000) return;
+      const data = cached.data;
+      if (Array.isArray(data?.works) && data.settings?.patterns && Array.isArray(data.cases)) return data;
+    } catch {
+      // The public catalog request is already in flight.
+    }
+  }
+
   async function fetchCatalog() {
     if (initialCatalog) {
       const pending = initialCatalog;
@@ -313,7 +336,7 @@ export function mountIndex(page, initialCatalog) {
       return makeSeed();
     }
     const url = endpoint ? new URL('/api/catalog', new URL(endpoint, location.href)) : new URL(snapshot, document.baseURI);
-    return fetch(url, {cache:endpoint ? 'no-store' : 'no-cache'}).then(response => {
+    return fetch(url, {cache:'no-cache', signal:AbortSignal.timeout(8000)}).then(response => {
       if (!response.ok) throw new Error('Catalog unavailable');
       return response.json();
     });
@@ -324,6 +347,7 @@ export function mountIndex(page, initialCatalog) {
     refreshing = true;
     try {
       const data = await fetchCatalog();
+      rememberCatalog(data);
       const updated = {...data, works: withoutDuplicates(data.works)};
       if (JSON.stringify(updated) === JSON.stringify(catalog)) return;
       catalog = updated;
@@ -354,13 +378,13 @@ export function mountIndex(page, initialCatalog) {
   });
   if (endpoint) {
     const sync = () => {
-      if (document.hidden || !current || !catalog) return;
+      if (document.hidden || !current || !catalog || refreshing) return;
       catalogChanged = true;
       refreshCatalog();
     };
     document.addEventListener('visibilitychange', sync);
     window.addEventListener('focus', sync);
-    window.setInterval(sync, 15000);
+    window.setInterval(sync, 60000);
   }
   root.addEventListener('click', event => {
     if (!current?.id || event.defaultPrevented ||
@@ -395,9 +419,16 @@ export function mountIndex(page, initialCatalog) {
         media.className = 'index-viewer-media';
         const file = work.media[work.previewIndex || 0];
         const source = artworkPreview(file);
-        if (source) image(source, media, '', undefined, true);
+        if (source) image(source, media, '', 480, true);
         else element('span', workLabel(work), media);
-        const title = catalog.cases.find(project => project.id === work.caseId)?.title?.trim();
+        const project = catalog.cases.find(item => item.id === work.caseId);
+        const title = detailText(project?.title);
+        if (!hasDetails(project)) {
+          preview.setAttribute('data-media-only', '');
+          const group = project ? 'caseId' : 'seriesId';
+          const related = work[group] && catalog.works.some(item => item.id !== work.id && item[group] === work[group]);
+          if (related || work.media.length > 1) preview.setAttribute('data-related', '');
+        }
         if (title) {
           const rail = element('div', '', preview);
           rail.className = 'index-detail-rail';
@@ -574,7 +605,8 @@ export function mountIndex(page, initialCatalog) {
   }, {passive:true});
   function updateGridPlayback() {
     const next = new Set(current?.id || document.hidden || reducedMotion.matches ? [] :
-      [...visibleVideos].filter(clip => clip.isConnected && clip !== zoom.surface));
+      [...visibleVideos].filter(clip => clip.isConnected && clip !== zoom.surface)
+        .slice(0, mobile.matches ? 3 : 6));
     for (const clip of playingVideos) {
       if (next.has(clip)) continue;
       if (clip !== zoom.surface) clip.pause();
@@ -595,6 +627,11 @@ export function mountIndex(page, initialCatalog) {
           preview.onload = () => {
             if (target.readyState < 2) target.poster = preview.src;
             delete target.dataset.loading;
+          };
+          preview.onerror = () => {
+            if (!target.isConnected) return;
+            target.preload = 'auto';
+            activateGridVideo(target);
           };
           preview.src = target.dataset.poster;
           delete target.dataset.poster;
@@ -653,6 +690,121 @@ export function mountIndex(page, initialCatalog) {
     return url.origin + '/.netlify/images?' + params;
   }
 
+  function derivative(src, variant) {
+    if (!src || /[?#]/.test(src)) return;
+    const hash = gridAssets[catalogAssetPath(src)];
+    if (hash) return new URL('./grid/' + hash + variant, import.meta.url).href;
+  }
+
+  // At fullscreen use only losslessly encoded derivatives with enough
+  // physical pixels for the contained artwork. Always keep the source fallback.
+  function displaySizes(img, src) {
+    const variants = responsive[gridAssets[catalogAssetPath(src)]];
+    if (!variants || /[?#]/.test(src)) return;
+    const [width,height,...sizes] = variants;
+    const candidates = sizes.filter(w => w > 960).map(w => derivative(src, '-r1-'+w+'.webp')+' '+w+'w');
+    if (!candidates.length) return;
+    img.sizes = 'min(100vw, '+Math.ceil(width / height * 100)+'vh)';
+    img.srcset = [...candidates, src+' '+width+'w'].join(', ');
+  }
+
+  const retinaGrid = new ResizeObserver(entries => {
+    for (const {target, contentRect} of entries) {
+      if (!target.isConnected || target.closest('[data-featured]')) continue;
+      const img = target.querySelector('img');
+      if (!img || contentRect.width * devicePixelRatio <= 480) continue;
+      retinaGrid.unobserve(target);
+      const large = new Image();
+      large.fetchPriority = 'low';
+      large.src = target.dataset.retina;
+      large.decode().then(() => {
+        if (target.isConnected && !target.closest('[data-featured]')) img.src = large.src;
+      }).catch(() => {});
+    }
+  });
+
+  // Keep the sharpest recently decoded preview. Never let a Related tile
+  // downgrade a cached grid image, or retain an unbounded number of bitmaps.
+  const available = new Map();
+  function remember(key, img) {
+    if (!key || !img.naturalWidth || img.naturalWidth * img.naturalHeight > 1200000) return;
+    if (available.get(key)?.naturalWidth > img.naturalWidth) return;
+    available.delete(key);
+    available.set(key, img.isConnected ? {src:img.currentSrc || img.src, naturalWidth:img.naturalWidth} : img);
+    if (available.size > 24) available.delete(available.keys().next().value);
+  }
+  function previewSource(file) {
+    const key = artworkPreview(file);
+    return available.get(key)?.src || derivative(key, '-480.webp') || file.display ||
+      (key !== (file.webSrc || file.src) ? key : '');
+  }
+  let pendingStill;
+  function showStill(file, media, alt) {
+    const source = originalArtwork(file.webSrc || file.src);
+    const img = image(source, media, alt, undefined, true);
+    pendingStill = img;
+    const frame = img.parentElement;
+    const preview = previewSource(file);
+    if (!preview || preview === source) return;
+    const small = new Image();
+    small.alt = '';
+    small.className = 'index-low-res';
+    small.src = preview;
+    frame.prepend(small);
+    small.decode().then(() => {
+      if (frame.dataset.state === 'loading' && small.isConnected) frame.dataset.preview = '';
+    }).catch(() => {});
+  }
+
+  const warming = new Map();
+  function warmPreview(file) {
+    if (!file || navigator.connection?.saveData || document.hidden) return;
+    const key = artworkPreview(file);
+    if (available.get(key)?.naturalWidth >= 480 || warming.has(key) || warming.size >= 2) return;
+    const url = derivative(key, '-480.webp') || file.preview;
+    if (!url || url === file.src) return;
+    const img = new Image();
+    warming.set(key, img);
+    img.fetchPriority = 'low';
+    img.src = url;
+    img.decode().then(() => remember(key, img)).catch(() => {}).finally(() => warming.delete(key));
+  }
+  let warmTimer;
+  function warmNeighbors(work) {
+    clearTimeout(warmTimer);
+    warmTimer = setTimeout(() => {
+      if (current?.id !== work.id) return;
+      const siblings = work.caseId ? catalog.works.filter(w => w.caseId === work.caseId) : gridWorks(current.filter);
+      const at = siblings.indexOf(work);
+      if (at < 0) return;
+      for (const step of [1,-1]) {
+        const item = siblings[(at + step + siblings.length) % siblings.length];
+        if (item !== work) warmPreview(item.media[item.previewIndex || 0]);
+      }
+    }, 250);
+  }
+
+  function upgradeZoom(surface, preview, file, id) {
+    const source = originalArtwork(file.webSrc || file.src);
+    if (preview.currentSrc === new URL(source, document.baseURI).href && preview.naturalWidth) return;
+    const full = new Image();
+    full.alt = '';
+    full.className = preview.className;
+    full.classList.add('index-full-image');
+    full.fetchPriority = 'high';
+    pendingStill = full;
+    displaySizes(full, source);
+    full.src = source;
+    const active = () => zoom.surface === surface && current?.id === id && pendingStill === full;
+    full.decode().then(() => {
+      if (active()) surface.append(full);
+    }).catch(() => {
+      if (!active()) return;
+      zoom.cancel();
+      render();
+    });
+  }
+
   function image(src, parent, alt = '', previewWidth, priority = false) {
     const frame = element('span', '', parent);
     frame.className = 'index-image';
@@ -666,17 +818,51 @@ export function mountIndex(page, initialCatalog) {
     img.classList.toggle('index-vinyl', vinylDiscs.has(asset));
     const source = originalArtwork(src);
     img.toggleAttribute('data-vector', isSvg(source));
-    const thumb = previewWidth && previewWidth <= 480 && !/[?#]/.test(source) && thumbs[asset];
-    const optimized = thumb ? new URL('./thumbs/' + thumb, import.meta.url).href : previewWidth ? previewUrl(source, previewWidth) : source;
-    img.addEventListener('load', () => { frame.dataset.state = 'ready'; });
+    const thumb = previewWidth && previewWidth <= 480 && !isSvg(source)
+      ? derivative(source, previewWidth <= 240 ? '-192.webp' : '-480.webp') : null;
+    const avif = thumb && previewWidth === 480 && avifGrid.has(gridAssets[asset]);
+    const optimized = avif ? thumb.replace(/webp$/, 'avif') : thumb || (previewWidth ? previewUrl(source, previewWidth) : source);
+    img.addEventListener('load', async () => {
+      if (!previewWidth) {
+        try { await img.decode(); } catch { if (!img.naturalWidth) return; }
+      }
+      frame.dataset.state = 'ready';
+      delete frame.dataset.preview;
+      frame.querySelector('.index-low-res')?.remove();
+      if (previewWidth && img.isConnected) remember(src, img);
+    });
     img.addEventListener('error', () => {
-      if (img.getAttribute('src') === optimized && optimized !== source) {
+      if (!img.hasAttribute('src')) return;
+      if (!previewWidth && img.hasAttribute('srcset')) {
+        img.removeAttribute('srcset');
+        img.src = source;
+        return;
+      }
+      if (avif && img.src === optimized) {
+        img.src = thumb;
+        return;
+      }
+      if (previewWidth && img.getAttribute('src') !== source) {
         img.removeAttribute('srcset');
         img.removeAttribute('sizes');
         img.src = source;
         return;
       }
       frame.dataset.state = 'error';
+      if (!previewWidth) {
+        const retry = element('button', 'Retry', frame);
+        retry.type = 'button';
+        retry.className = 'index-image-error';
+        retry.onclick = () => {
+          retry.remove();
+          frame.dataset.state = 'loading';
+          // WebKit can reuse the failed request for an unchanged URL.
+          const url = new URL(source, document.baseURI);
+          url.searchParams.set('retry', Date.now());
+          img.src = url.href;
+        };
+        return;
+      }
       if (!frame.querySelector('.index-image-error')) {
         element('span', 'Image unavailable', frame).className = 'index-image-error';
       }
@@ -684,6 +870,12 @@ export function mountIndex(page, initialCatalog) {
     if (!thumb && previewWidth === 480 && optimized !== source) {
       img.sizes = 'auto, (max-width: 700px) 48vw, 32vw';
       img.srcset = [240, 480, 800].map(width => `${previewUrl(source, width)} ${width}w`).join(', ');
+    }
+    if (!previewWidth) displaySizes(img, source);
+    if (thumb && previewWidth === 480 && responsive[gridAssets[asset]]?.includes(960) &&
+        parent.matches('.index-grid a, a[data-work-id]')) {
+      frame.dataset.retina = derivative(source, '-r1-960.webp');
+      retinaGrid.observe(frame);
     }
     img.src = optimized;
     return img;
@@ -698,14 +890,32 @@ export function mountIndex(page, initialCatalog) {
     node.muted = node.defaultMuted = node.playsInline = node.loop = true;
     node.preload = autoplay ? 'auto' : 'none';
     const source = file.webSrc || file.src;
-    const poster = file.preview && previewUrl(file.preview, grid ? 480 : 800);
+    const poster = file.preview && (available.get(file.preview)?.src || derivative(file.preview, '-480.webp') || previewUrl(file.preview, grid ? 480 : 800));
     if (grid) {
       node.dataset.loading = '';
+      if (!poster) node.preload = 'metadata';
       node.addEventListener('loadeddata', () => { delete node.dataset.loading; }, {once:true});
-      node.dataset.source = source;
+      node.dataset.source = file.clip || derivative(file.src, '.mp4') || source;
+      if (node.dataset.source !== source) {
+        node.addEventListener('error', () => {
+          if (node.src === node.dataset.source) {
+            node.dataset.source = source;
+            node.src = source;
+            if (playingVideos.has(node)) node.play().catch(() => {});
+          }
+        }, {once:true});
+      }
       if (poster) node.dataset.poster = poster;
     } else {
-      if (poster) node.poster = poster;
+      if (poster) {
+        const still = new Image();
+        still.onload = () => {
+          if (node.readyState >= 2) return;
+          node.poster = poster;
+          node.parentNode?.querySelector('.index-viewer-status')?.removeAttribute('data-empty');
+        };
+        still.src = poster;
+      }
       node.src = source;
     }
     node.autoplay = autoplay;
@@ -767,10 +977,12 @@ export function mountIndex(page, initialCatalog) {
       tile.textContent = fallback;
       return;
     }
-    const ratio = mediaRatios[catalogAssetPath(preview)];
+    const ratio = mediaRatios[catalogAssetPath(preview)] || (file.width && file.height && file.width / file.height);
     if (ratio) tile.style.setProperty('--related-ratio', ratio);
-    const img = image(preview, tile, '', 240);
-    img.loading = 'eager';
+    tile.addEventListener('pointerenter', () => warmPreview(file), {passive:true});
+    const img = image(file.small || preview, tile, '', 240);
+    if (file.small) img.addEventListener('load', () => remember(preview, img));
+    img.fetchPriority = 'low';
     if (!ratio) img.addEventListener('load', () => {
       if (!img.naturalHeight) return;
       const measured = String(img.naturalWidth / img.naturalHeight);
@@ -824,10 +1036,19 @@ export function mountIndex(page, initialCatalog) {
     return {nav, originals};
   }
 
+  function detailText(text) {
+    const value = text?.trim();
+    return value === '—' ? '' : value;
+  }
+
+  function hasDetails(project) {
+    return ['title', 'indexDescription', 'client', 'team', 'services', 'date'].some(key => detailText(project?.[key]));
+  }
+
   function renderDetailsTable(aside, project, labels) {
     const fields = Object.entries(labels)
-      .map(([label, key]) => ({label, key, value:project?.[key]?.trim()}))
-      .filter(({value}) => value && value !== '—');
+      .map(([label, key]) => ({label, key, value:detailText(project?.[key])}))
+      .filter(({value}) => value);
     if (!fields.length) return;
     const table = element('dl', '', aside);
     for (const {label, key, value} of fields) {
@@ -950,10 +1171,11 @@ export function mountIndex(page, initialCatalog) {
     tile.dataset.workId = item.id;
     tile.setAttribute('aria-label', workLabel(item));
     const file = item.media[item.previewIndex || 0];
+    tile.addEventListener('pointerenter', () => warmPreview(file), {passive:true});
     if (file?.kind === 'font') tile.dataset.fontTester = '';
     const source = file?.kind === 'video' ? file.src : artworkPreview(file);
     const path = catalogAssetPath(source);
-    const ratio = (packed ? measuredGridRatios.get(path) : undefined) ?? mediaRatios[path] ?? 1;
+    const ratio = (packed ? measuredGridRatios.get(path) : undefined) ?? mediaRatios[path] ?? (file?.width && file.height ? file.width / file.height : 1);
     tile.style.setProperty('--media-ratio', ratio);
 
     function updateRatio(width, height) {
@@ -965,22 +1187,53 @@ export function mountIndex(page, initialCatalog) {
       if (tile.parentElement === packedGrid?.grid) queuePackedGridLayout();
     }
 
-    if (file?.kind === 'video') {
-      const clip = video(file, tile, false, true);
-      if (packed) clip.addEventListener('loadedmetadata', () => updateRatio(clip.videoWidth, clip.videoHeight), {once:true});
-      videoObserver.observe(clip);
-    } else if (source && (file?.preview || file?.kind === 'image')) {
-      const poster = image(source, tile, '', 480, priority);
-      if (packed) poster.addEventListener('load', () => updateRatio(poster.naturalWidth, poster.naturalHeight), {once:true});
-      if (item.types.includes('Posters') && !isSvg(source)) {
-        poster.dataset.posterArtwork = '';
-        posterObserver.observe(poster);
+    function mountMedia() {
+      if (file?.kind === 'video') {
+        const clip = video(file, tile, false, true);
+        if (packed) clip.addEventListener('loadedmetadata', () => updateRatio(clip.videoWidth, clip.videoHeight), {once:true});
+        videoObserver.observe(clip);
+      } else if (source && (file?.preview || file?.kind === 'image')) {
+        const poster = image(source, tile, item.title || workLabel(item), 480, priority);
+        if (packed) poster.addEventListener('load', () => updateRatio(poster.naturalWidth, poster.naturalHeight), {once:true});
+        if (item.types.includes('Posters') && !isSvg(source)) {
+          poster.dataset.posterArtwork = '';
+          posterObserver.observe(poster);
+        }
+      } else {
+        element('span', item.primary || 'Work', tile);
       }
-    } else {
-      element('span', item.primary || 'Work', tile);
     }
+    mountTile.set(tile, mountMedia);
+    if (priority) mountMedia();
+    tileObserver.observe(tile);
     return tile;
   }
+
+  // Anchors retain the exact flex/grid geometry, tab order and zoom targets.
+  const mountTile = new WeakMap();
+  const tileObserver = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!target.isConnected || target.hasAttribute('data-featured')) continue;
+      if (isIntersecting) {
+        if (!target.hasChildNodes()) mountTile.get(target)?.();
+      } else if (target.hasChildNodes() && !current?.id) {
+        const clip = target.querySelector('video');
+        if (clip) {
+          videoObserver.unobserve(clip);
+          visibleVideos.delete(clip);
+          playingVideos.delete(clip);
+          clip.pause();
+          clip.removeAttribute('src');
+          clip.load();
+        }
+        const responsiveFrame = target.querySelector('[data-retina]');
+        if (responsiveFrame) retinaGrid.unobserve(responsiveFrame);
+        const poster = target.querySelector('[data-poster-artwork]');
+        if (poster) posterObserver.unobserve(poster);
+        target.replaceChildren();
+      }
+    }
+  }, {root, rootMargin:'100% 0px'});
 
   let viewerVideoEvents;
   function watchViewerVideo(clip, media) {
@@ -992,6 +1245,7 @@ export function mountIndex(page, initialCatalog) {
     const options = {signal: viewerVideoEvents.signal};
     const loading = () => {
       status.dataset.state = 'loading';
+      status.toggleAttribute('data-empty', !clip.poster && clip.readyState < 2);
       status.textContent = 'Loading video…';
     };
     const ready = () => {
@@ -1000,9 +1254,18 @@ export function mountIndex(page, initialCatalog) {
     };
     const failed = () => {
       status.dataset.state = 'error';
-      status.textContent = 'Video unavailable.';
+      status.replaceChildren();
+      const retry = element('button', 'Retry', status);
+      retry.type = 'button';
+      retry.onclick = () => {
+        loading();
+        clip.load();
+        clip.play().catch(() => {});
+      };
     };
     clip.addEventListener('waiting', loading, options);
+    clip.addEventListener('emptied', loading, options);
+    clip.addEventListener('loadstart', loading, options);
     clip.addEventListener('loadeddata', ready, options);
     clip.addEventListener('playing', ready, options);
     clip.addEventListener('error', failed, options);
@@ -1014,6 +1277,11 @@ export function mountIndex(page, initialCatalog) {
   function render(reuseTiles = false, transition) {
     if (!current || !catalog) return;
     clearViewerSwipe();
+    if (pendingStill && !pendingStill.complete) {
+      pendingStill.removeAttribute('srcset');
+      pendingStill.removeAttribute('src');
+    }
+    pendingStill = undefined;
     viewerVideoEvents?.abort();
     const {id, filter} = current;
     const previousAside = root.querySelector('.index-viewer-info');
@@ -1069,9 +1337,9 @@ export function mountIndex(page, initialCatalog) {
       aside.className = 'index-viewer-info';
       const project = catalog.cases.find(item => item.id === work.caseId);
       if (project) aside.dataset.caseId = project.id;
-      const projectName = project?.title?.trim();
+      const projectName = detailText(project?.title);
       aside.setAttribute('aria-label', projectName || 'Work details');
-      const description = project?.indexDescription?.trim();
+      const description = detailText(project?.indexDescription);
       if (projectName || description) {
         const intro = element('header', '', aside);
         intro.className = 'index-project-intro';
@@ -1090,6 +1358,7 @@ export function mountIndex(page, initialCatalog) {
         }
       }
       renderDetailsTable(aside, project, {Client:'client'});
+      warmNeighbors(work);
       let activeFile = work.previewIndex || 0;
       function showMedia() {
         viewerVideoEvents?.abort();
@@ -1102,7 +1371,16 @@ export function mountIndex(page, initialCatalog) {
           if (zoom.surface.tagName === 'VIDEO') {
             if (preview) {
               watchViewerVideo(zoom.surface, media);
-              activateGridVideo(zoom.surface);
+              const full = file.webSrc || file.src;
+              if (zoom.surface.dataset.source !== full) {
+                const clip = zoom.surface;
+                const time = clip.currentTime;
+                clip.dataset.source = full;
+                clip.src = full;
+                clip.addEventListener('loadedmetadata', () => {
+                  if (time && time < clip.duration) clip.currentTime = time;
+                }, {once:true});
+              } else activateGridVideo(zoom.surface);
               zoom.surface.play().catch(() => {});
             }
             else zoom.surface.pause();
@@ -1125,8 +1403,7 @@ export function mountIndex(page, initialCatalog) {
             tester.style.fontFamily = family;
           }).catch(() => { tester.disabled = true; tester.value = 'Typeface unavailable.'; });
         } else {
-          const img = image(file.webSrc || file.src, media, projectName || workLabel(work));
-          img.loading = 'eager';
+          showStill(file, media, projectName || workLabel(work));
         }
       }
       showMedia();
@@ -1203,7 +1480,9 @@ export function mountIndex(page, initialCatalog) {
       }
       pendingRelatedSlide = undefined;
       renderDetailsTable(aside, project, {Team:'team', Services:'services', Date:'date'});
-      if (!mobile.matches && project?.id && previousCase === project.id) rail.scrollTop = asideScroll;
+      if (!aside.childElementCount) rail.remove();
+      else if (!mobile.matches && project?.id && previousCase === project.id) rail.scrollTop = asideScroll;
+      view.toggleAttribute('data-media-only', !hasDetails(project));
     } else {
       if (!mobile.matches && dartStation.parentElement !== sidebar) sidebar.prepend(dartStation);
       const items = gridWorks(filter);
@@ -1286,6 +1565,9 @@ export function mountIndex(page, initialCatalog) {
     root.hidden = !active;
     if (!active) {
       dismissServices(true);
+      clearTimeout(warmTimer);
+      tileObserver.disconnect();
+      retinaGrid.disconnect();
       clearViewerSwipe();
       viewerVideoEvents?.abort();
       zoom.cancel();
@@ -1308,7 +1590,9 @@ export function mountIndex(page, initialCatalog) {
     }
     const [path, query] = location.hash.split('?');
     const type = new URLSearchParams(query).get('type');
-    const raw = path.split('/')[3];
+    const initialWork = !path &&
+      document.querySelector('meta[name="initial-work"]')?.content;
+    const raw = path.split('/')[3] || initialWork || undefined;
     let id = raw;
     try { if (raw) id = decodeURIComponent(raw); } catch {}
     const next = {id: duplicateWorks.get(id) ?? id, filter: types.includes(type) ? type : 'All'};
@@ -1363,34 +1647,32 @@ export function mountIndex(page, initialCatalog) {
           if (!printOnReturn) return;
           posterObserver.disconnect();
           for (const poster of root.querySelectorAll('[data-poster-artwork]')) posterObserver.observe(poster);
-        }, () => {
+        });
+        if (transition && !transition.closing) {
           const surface = zoom.surface;
           const preview = surface?.querySelector('img');
           const work = catalog.works.find(item => item.id === next.id);
           const file = work?.media[work.previewIndex || 0];
-          if (!preview || file?.kind !== 'image') return;
-          const source = originalArtwork(file.webSrc || file.src);
-          if (preview.currentSrc === new URL(source, document.baseURI).href) return;
-
-          const full = new Image();
-          full.alt = '';
-          full.className = preview.className;
-          full.classList.add('index-full-image');
-          full.src = source;
-          full.decode().then(() => {
-            if (zoom.surface === surface && current?.id === next.id) surface.append(full);
-          }).catch(() => {});
-        });
+          if (preview && file?.kind === 'image') upgradeZoom(surface, preview, file, next.id);
+        }
       }
       refreshCatalog();
       return;
     }
-    startup.hidden = false;
+    const cached = cachedGrid();
+    if (cached) {
+      catalog = {...cached, works: withoutDuplicates(cached.works)};
+      render();
+      catalogChanged = true;
+      refreshCatalog();
+      return;
+    }
     clearContent();
     root.setAttribute('aria-busy', 'true');
     request ??= fetchCatalog().then(data => {
       catalog = {...data, works: withoutDuplicates(data.works)};
       render();
+      rememberCatalog(data);
       if (current && !current.id && previewType) showPreview(previewType);
       refreshCatalog();
     }).catch(() => {
@@ -1399,7 +1681,6 @@ export function mountIndex(page, initialCatalog) {
       element('p', 'The catalog could not be loaded.', root);
       element('button', 'Retry', root).onclick = () => show(true);
     }).finally(() => {
-      startup.hidden = true;
       root.removeAttribute('aria-busy');
     });
   };

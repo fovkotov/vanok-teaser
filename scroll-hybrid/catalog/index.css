@@ -19,12 +19,6 @@
   position: absolute;
   clip-path: inset(50%);
 }
-.index-startup {
-  padding: 84px 12px 0;
-  margin: 0 auto;
-  max-width: 720px;
-}
-.index-startup .index-image { height: 24px; }
 .index-startup-error { margin: 0; padding: 84px 12px 0; }
 .index-page .index-back {
   position: absolute;
@@ -337,6 +331,10 @@
 }
 .index-viewer-media { position: relative; margin-block: var(--viewer-top) var(--viewer-bottom); display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; }
 .index-viewer-content { display: contents; }
+.index-detail[data-media-only]:not(:has(.index-detail-rail)) {
+  grid-template-columns: minmax(0, 1fr);
+  right: var(--viewer-right);
+}
 .index-viewer-close { display: none; }
 .index-viewer-media > :is(.index-image, video),
 .index-viewer-media > .index-image > img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; object-position: center; }
@@ -466,6 +464,10 @@
   }
   .index-page[data-index-work]:not([data-live-grid]) .route-dialog-head { display: none; }
   .index-page[data-index-work][data-live-grid] .route-dialog-head { visibility: hidden; }
+  #index-page:not([data-index-work]) .index-back {
+    position: fixed;
+    z-index: 1;
+  }
   .index-page:not([data-index-work]) .index-back {
     top: var(--mobile-header-top);
     left: max(var(--mobile-name-left), env(safe-area-inset-left));
@@ -711,6 +713,22 @@
     margin: var(--viewer-top) var(--viewer-right) 0 0;
     touch-action: pan-y pinch-zoom;
   }
+  .index-detail[data-media-only] .index-viewer-content {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: var(--viewer-bottom);
+  }
+  .index-detail[data-media-only]:not(:has(.index-detail-rail)) { right: 0; }
+  .index-detail[data-media-only] .index-viewer-media { height: auto; }
+  .index-detail[data-media-only] .index-detail-rail { padding-block: 8px 0; }
+  .index-detail[data-media-only] .index-viewer-info { border: 0; padding: 0; }
+  .index-detail[data-media-only] .index-related-strip:last-child { padding-bottom: 0; }
+  .index-swipe-preview[data-media-only] {
+    grid-template-rows: minmax(0, 1fr);
+    padding-bottom: var(--viewer-bottom);
+  }
+  .index-swipe-preview[data-media-only][data-related] { padding-bottom: calc(var(--viewer-bottom) + 88px); }
   .index-viewer-close {
     position: absolute;
     z-index: 1;
@@ -751,4 +769,46 @@
 .index-grid .index-image[data-state="loading"] { animation: none; }
 @media (max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse) {
   .index-page:not([data-live-grid]) .index-grid-row { contain: paint; }
+}
+
+.index-viewer-media > .index-image > .index-low-res { position: absolute; inset: 0; }
+.index-viewer-media > .index-image[data-preview][data-state="loading"] {
+  animation: none;
+  background: none;
+}
+.index-viewer-media .index-image[data-preview][data-state="loading"] img.index-low-res { visibility: visible; }
+.index-viewer-status[data-state="loading"][data-empty] { inset: 0; height: auto; }
+.index-grid a[data-featured]::after { display: none; }
+.index-related-strip .index-image[data-state="loading"] { animation: none; }
+.index-grid a:empty,
+.index-grid [data-featured] > .index-image[data-state="loading"] {
+  background: repeating-linear-gradient(90deg, var(--blue) 0 2px, var(--board-bg) 2px 6px);
+}
+.index-grid [data-featured] > .index-image:has(.index-full-image) { background: none; }
+.index-grid [data-featured] .index-full-image { visibility: visible; }
+.index-grid [data-featured] .index-image:has(.index-full-image) .index-image-error { display: none; }
+.index-viewer-media .index-image-error { margin: auto; cursor: pointer; color: inherit; font: inherit; }
+.index-viewer-media [data-preview][data-state="error"] img.index-low-res { visibility: visible; }
+.index-viewer-media [data-preview][data-state="error"] button { inset: auto 0 0; background: var(--board-bg); }
+
+.index-page[aria-busy="true"]::after,
+.index-page .index-content[aria-busy="true"]:not(:has(.index-grid,.index-detail))::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, var(--blue) 0 2px, var(--board-bg) 2px 6px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .index-page[aria-busy="true"]::after, .index-page .index-content[aria-busy="true"]::after {
+    animation: index-loader-stripes 480ms linear infinite;
+  }
+}
+
+.index-viewer-status[data-state="error"] button {
+  pointer-events: auto;
+  background: var(--board-bg);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }

@@ -196,7 +196,7 @@ def clean_item(item):
 class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         path = self.path.split("?", 1)[0]
-        if path == "/api/signatures" or path.endswith(".html") or path.endswith("/") or path.endswith("/removed-seals.json"):
+        if path in ("/api/signatures", "/scroll-hybrid/catalog/published.json") or path.endswith(".html") or path.endswith("/") or path.endswith("/removed-seals.json"):
             self.send_header("Cache-Control", "no-store")
         elif path.startswith("/" + SIG_PREFIX):
             self.send_header("Cache-Control", "no-cache")
@@ -204,7 +204,38 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "public, max-age=86400")
         super().end_headers()
 
+    def preview_route(self):
+        route = self.path.split("?", 1)[0].rstrip("/")
+        if route in ("/main", "/index"):
+            self.path = "/scroll-hybrid/index.html"
+        elif re.fullmatch(r"/work/[A-Za-z0-9-]+", route):
+            self.path = route + "/index.html"
+
+    def do_HEAD(self):
+        self.preview_route()
+        return super().do_HEAD()
+
     def do_GET(self):
+        self.preview_route()
+        if self.path.split("?", 1)[0] == "/scroll-hybrid/catalog/published.json":
+            # Use local assets where present. Worker-only uploads keep their public URL.
+            catalog = json.loads((ROOT / "scroll-hybrid/catalog/published.json").read_text())
+            for work in catalog["works"]:
+                for item in work["media"]:
+                    for field in ("src", "preview", "webSrc", "small", "display", "clip"):
+                        url = urlparse(item.get(field) or "")
+                        if url.hostname != "vanokregular.com" or not url.path.startswith("/scroll-hybrid/"):
+                            continue
+                        asset = (ROOT / url.path.lstrip("/")).resolve()
+                        if asset.is_relative_to(ROOT) and asset.is_file():
+                            item[field] = url._replace(scheme="", netloc="").geturl()
+            body = json.dumps(catalog, separators=(",", ":")).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path.split("?", 1)[0] != "/api/signatures":
             return super().do_GET()
         body = json.dumps({"items": read_store(), "removed": read_removed()}).encode()

@@ -94,7 +94,7 @@ export const CASE_COVERS = [
       <div class="case-cover-background">
         <div data-node-id="948:830" data-name="Cover" style="position:absolute;height:800px;left:0;top:0;width:1440px">
           <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none">
-            <video muted loop playsinline preload="none" poster="design/case-covers/current/kaik/freestyle-poster.webp" data-src="design/case-covers/current/kaik/freestyle.mp4?v=grain" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none"></video>
+            <video muted loop playsinline preload="none" data-poster="design/case-covers/current/kaik/freestyle-poster.webp" data-src="design/case-covers/current/kaik/freestyle.mp4?v=grain" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none"></video>
             <div style="position:absolute;inset:0;object-fit:cover"></div>
           </div>
         </div>
@@ -218,7 +218,7 @@ export const CASE_COVERS = [
       <div data-node-id="948:896" data-name="Cover" style="position:absolute;height:800px;left:0;top:0;width:1440px"></div>
       <p data-node-id="948:897" class="case-cover-caption" style="overflow-wrap:break-word;position:absolute;font-family:Arial,Arial,sans-serif;height:16px;line-height:normal;left:720px;font-style:normal;font-size:14px;text-align:center;color:#fff;top:calc(25% + 192px);width:1200px;transform:translateX(-50%);margin:0;text-shadow:none">Logo, Font, Lettering, Covers, Vinyl &amp; Artbook for Glukoza’s album HARMONY</p>
       <div data-node-id="948:916" data-cover-thumbnail data-work-kind="Logo" style="position:absolute;left:275.181px;top:689.064px;width:97px;height:41.871px">
-        <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/current/glukoza/3a6c7.svg" data-src="design/case-covers/current/glukoza/3a6c7.svg" style="position:absolute;inset:0;max-width:none;object-fit:contain;pointer-events:none;width:100%;height:100%;display:block">
+        <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/current/glukoza/3a6c7.svg" data-index-src="catalog/assets/case-948-916-black.svg" data-index-preview="catalog/assets/case-948-916-black.svg" data-src="design/case-covers/current/glukoza/3a6c7.svg" style="position:absolute;inset:0;max-width:none;object-fit:contain;pointer-events:none;width:100%;height:100%;display:block">
       </div>
       <div data-node-id="948:909" data-cover-thumbnail data-work-kind="Font" style="position:absolute;left:412.181px;top:670.000px;width:79.875px;height:80px">
         <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/preview-assets/glukoza/3a06f.webp" data-src="design/case-covers/current/glukoza/3a06f.webp" style="position:absolute;inset:0;max-width:none;object-fit:cover;pointer-events:none;width:100%;height:100%;display:block">
@@ -325,13 +325,13 @@ export const CASE_COVERS = [
       </div>
       <p data-node-id="948:960" class="case-cover-caption" style="overflow-wrap:break-word;position:absolute;font-family:Arial,Arial,sans-serif;height:16px;line-height:normal;left:720px;font-style:normal;font-size:14px;text-align:center;color:#fff;top:calc(25% + 192px);width:1200px;transform:translateX(-50%);margin:0;text-shadow:none">Logo, lettering, covers, font, posters &amp; merch for OOES</p>
       <div data-node-id="967:1751" data-cover-thumbnail data-work-kind="Logo" style="position:absolute;left:510.001px;top:693.380px;width:79.998px;height:33.239px">
-        <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/current/ooes/789d5-white.svg" data-src="design/case-covers/current/ooes/789d5-white.svg" style="position:absolute;inset:0;max-width:none;object-fit:contain;pointer-events:none;width:100%;height:100%;display:block">
+        <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/current/ooes/789d5-white.svg" data-index-src="catalog/assets/case-967-1751-black.svg" data-index-preview="catalog/assets/case-967-1751-black.svg" data-src="design/case-covers/current/ooes/789d5-white.svg" style="position:absolute;inset:0;max-width:none;object-fit:contain;pointer-events:none;width:100%;height:100%;display:block">
       </div>
       <div data-node-id="948:969" data-cover-thumbnail data-work-kind="Lettering" style="position:absolute;left:629.999px;top:670.000px;width:80px;height:80px">
         <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/preview-assets/ooes/c25eb.webp" data-src="design/case-covers/current/ooes/c25eb.webp" style="position:absolute;inset:0;max-width:none;object-fit:contain;pointer-events:none;width:100%;height:100%;display:block">
       </div>
-      <div data-node-id="967:1765" data-cover-thumbnail data-work-kind="Tour Poster" style="position:absolute;left:749.999px;top:670.000px;width:60px;height:80px;background:#fff">
-        <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/preview-assets/ooes/54155.webp" data-src="design/case-covers/current/ooes/54155.webp" style="position:absolute;inset:0;max-width:none;object-fit:cover;pointer-events:none;width:100%;height:100%;display:block">
+      <div data-node-id="967:1765" data-cover-thumbnail data-work-kind="Tour Poster" style="position:absolute;left:749.999px;top:670.000px;width:60px;height:80px">
+        <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/preview-assets/ooes/54155.webp" data-src="design/case-covers/current/ooes/54155.webp" style="position:absolute;inset:0;background:#fff;max-width:none;object-fit:cover;pointer-events:none;width:100%;height:100%;display:block">
       </div>
       <div data-node-id="948:975" data-cover-thumbnail data-work-kind="Merch" style="position:absolute;left:849.999px;top:670.000px;width:80px;height:80px">
         <img alt="" decoding="async" draggable="false" data-preview="design/case-covers/preview-assets/ooes/d165d.webp" data-src="design/case-covers/current/ooes/d165d.webp" style="position:absolute;inset:0;max-width:none;object-fit:contain;pointer-events:none;width:100%;height:100%;display:block">
@@ -346,7 +346,7 @@ export const CASE_COVERS = [
   "html": `
     <div data-node-id="948:978" data-name="10 · Sub Urban" class="case-cover-plane" style="background:#111;position:relative;width:100%;height:100%">
       <div class="case-cover-background">
-        <div data-node-id="948:979" data-name="Cover" style="position:absolute;height:800px;left:0;top:0;width:1440px"><video muted loop playsinline preload="none" poster="design/case-covers/current/sub-urban/sub-background.webp" data-src="design/case-covers/current/sub-urban/background.mp4" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none"></video></div>
+        <div data-node-id="948:979" data-name="Cover" style="position:absolute;height:800px;left:0;top:0;width:1440px"><video muted loop playsinline preload="none" data-poster="design/case-covers/current/sub-urban/sub-background.webp" data-src="design/case-covers/current/sub-urban/background.mp4" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none"></video></div>
       </div>
       <p data-node-id="948:980" class="case-cover-caption" style="overflow-wrap:break-word;position:absolute;font-family:Arial,Arial,sans-serif;height:16px;line-height:normal;left:720px;font-style:normal;font-size:14px;text-align:center;color:#fff;top:calc(25% + 192px);width:1200px;transform:translateX(-50%);margin:0;text-shadow:none">Titles, lettering &amp; posters for Sub Urban</p>
       <div data-node-id="948:990" data-cover-thumbnail data-work-kind="Posters" style="position:absolute;left:450px;top:670.000px;width:80px;height:80px">

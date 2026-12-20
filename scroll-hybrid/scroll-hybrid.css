@@ -80,7 +80,7 @@ body[data-route="board"][data-layout="mobile"] .chrome.hybrid-header {
 }
 
 body[data-layout="mobile"] .intro-theme-toggle .desktop-theme-icon { display: none; }
-body[data-layout="mobile"] .hybrid-header :is(.intro-name, .bio) {
+body[data-layout="mobile"] :is(.hybrid-header .intro-name, .flat-intro .bio) {
   top: var(--mobile-header-top);
   font: var(--mobile-text)/normal Arial, sans-serif;
   white-space: normal;
@@ -97,7 +97,7 @@ body[data-layout="mobile"] .intro-theme-toggle {
   place-items: center;
   width: var(--mobile-theme-size);
   aspect-ratio: 1;
-  translate: 0 var(--theme-scroll-y, 0px);
+  translate: none;
 }
 body[data-layout="mobile"] .intro-theme-toggle .mobile-theme-icon {
   display: block;
@@ -106,17 +106,20 @@ body[data-layout="mobile"] .intro-theme-toggle .mobile-theme-icon {
 
 [data-layout="mobile"] .flat-intro {
   position: relative;
-  height: 100svh;
+  /* Start below the expanded Safari viewport without resizing during scroll. */
+  height: 100vh;
+  height: 100lvh;
+  isolation: isolate;
   touch-action: pan-y;
 }
-[data-layout="mobile"] .flat-cases[data-below-intro] {
-  opacity: 0;
-}
-body[data-layout="mobile"] .hybrid-header .bio {
+body[data-layout="mobile"] .flat-intro .bio {
+  position: fixed;
+  margin: 0;
+  color: var(--blue);
   left: var(--mobile-bio-left);
   width: var(--mobile-bio-width);
   max-width: none;
-  translate: 0 var(--mobile-controls-y, 0px);
+  pointer-events: none;
 }
 [data-layout="mobile"] .flat-signoff { height: 100svh; }
 

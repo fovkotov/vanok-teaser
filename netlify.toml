@@ -29,3 +29,44 @@
   to = "https://vanok-index.fovkotov.workers.dev/admin/signatures"
   status = 302
   force = true
+
+[[headers]]
+  for = "/scroll-hybrid/catalog/grid/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/main"
+  [headers.values]
+    Link = "<https://vanokregular.com/main>; rel=canonical"
+
+[[headers]]
+  for = "/index"
+  [headers.values]
+    Link = "<https://vanokregular.com/index>; rel=canonical"
+
+[[headers]]
+  for = "/portfolio.jsonld"
+  [headers.values]
+    Content-Type = "application/ld+json; charset=UTF-8"
+
+
+[[redirects]]
+  from = "/work/:id"
+  to = "https://vanok-index.fovkotov.workers.dev/work/:id"
+  status = 200
+  force = true
+
+
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "https://vanok-index.fovkotov.workers.dev/sitemap.xml"
+  status = 200
+  force = true
+
+
+[[redirects]]
+  from = "/portfolio.jsonld"
+  to = "https://vanok-index.fovkotov.workers.dev/portfolio.jsonld"
+  status = 200
+  force = true

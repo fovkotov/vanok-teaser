@@ -1,0 +1,114 @@
+{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "Vanök Regular — Selected work",
+  "author": {
+    "@type": "Person",
+    "@id": "https://vanokregular.com/#designer",
+    "name": "Vanök Regular",
+    "url": "https://vanokregular.com/",
+    "jobTitle": "Graphic Designer and Art Director"
+  },
+  "hasPart": [
+    {
+      "@type": "CreativeWork",
+      "name": "Euphoria Album Identity",
+      "url": "https://vanokregular.com/work/euphoria",
+      "description": "Euphoria is the fourth Saluki album I worked on, an electronic record from 2026. I developed its visual language around the mood of a rave, college aesthetics, oblivion and total release, which is where the snake, the stars, the night field and the checkerboard floor come from. I designed the display font letter by letter, each one an object, so a single word can carry many effects, meanings and moods at once. I also made the lettering, the vinyl, including a zoetrope disc, the merch and the posters for three tours in 2025 and 2026. The album came out on Carnival Records.",
+      "image": "https://vanokregular.com/scroll-hybrid/design/case-covers/preview-assets/euphoria/89c58.webp",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Wild East Album Identity",
+      "url": "https://vanokregular.com/work/wild-east",
+      "description": "Wild East Album Identity — Titles, Clothes, Covers, Letterings, Objects",
+      "image": "https://vanokregular.com/scroll-hybrid/design/case-covers/current/wild-east/vedma-a.webp",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Kaik — educational playground for graphic designers",
+      "url": "https://vanokregular.com/work/kaik",
+      "description": "Kaik — educational playground for graphic designers — Video, Tools, Clothes, Posters, Art-Direction",
+      "image": "https://vanokregular.com/scroll-hybrid/design/case-covers/current/kaik/generative-tools.webp",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Beach Rock Hotel Album Identity",
+      "url": "https://vanokregular.com/work/beach-rock-hotel",
+      "description": "Beach Rock Hotel is an album by Saluki and the second one we designed together, after Wild East. The title was already there and suited the music, so I took the hotel as the theme and built the visuals around it. The lettering comes from research into Art Nouveau and psychedelic rock type, which matched the mood of the tracks. I made the logo and the lettering, art directed the album and SPORT covers and designed the clothing. Everything was released: vinyl, cassette, a 2024 drop with Non Citizen and a 2026 capsule with Carnival Records. The album work took about a month.",
+      "image": "https://vanokregular.com/scroll-hybrid/design/case-covers/preview-assets/beach-rock-hotel/2c19f.webp",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Karnaval Records",
+      "url": "https://vanokregular.com/work/karnaval-records",
+      "description": "Karnaval Records — Posters, Clothes, Art-Direction",
+      "image": "https://vanokregular.com/scroll-hybrid/design/case-covers/preview-assets/karnaval-records/9d9d2.webp",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Glukoza Album Identity",
+      "url": "https://vanokregular.com/work/glukoza",
+      "description": "Glukoza Album Identity — Logotypes, Typefaces, Posters, Objects, Titles, Covers, Letterings",
+      "image": "https://vanok-index.fovkotov.workers.dev/media/1d82d477-5327-599b-bcc1-4773ae690948",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Supermetal Brand Identity",
+      "url": "https://vanokregular.com/work/supermetal",
+      "description": "Supermetal Brand Identity — Letterings, Posters, Objects, Logotypes",
+      "image": "https://vanokregular.com/scroll-hybrid/design/case-covers/preview-assets/supermetal/ba128.webp",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Feduk Album Identity",
+      "url": "https://vanokregular.com/work/feduk",
+      "description": "Identity for Feduk's album Veselaya Muzyka and its tour: six cities in April 2026, with the presentation at Live Arena in Moscow on 11 April. The brief covered a logo and posters, and I proposed adding a font. I started with signs built on the Cyrillic F, the first letter of his name; the diamond around it comes from the logo of Spartak, his favourite football club. The letters were written in Procreate with five brushes for different moods, 170 shapes for 33 letters, then assembled into a font. The font itself didn't make it onto the tour, but the lettering went onto the merch I designed, and elements of the system reached the vinyl.",
+      "image": "https://vanokregular.com/scroll-hybrid/design/case-covers/preview-assets/feduk/7d173.webp",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Ooes",
+      "url": "https://vanokregular.com/work/ooes",
+      "description": "OOES is a singer who re-recorded her Russian-language tracks in Spanish. For three singles released in 2026, La Noche, El Invierno and Derechos, I was asked to make the covers and the identity. The calligraphy carries the tenderness, mystery and melancholy of the songs: every lettering was drawn by hand, then traced in Illustrator. The bird inside the O of the logo is a siren and stands for the mood of the artist. The white portraits are reworked from existing photos. The system extended to a typeface, tour posters and T-shirts for When The World Ends. The work took about a month.",
+      "image": "https://vanok-index.fovkotov.workers.dev/media/673fe06a-e48c-5b76-8332-5fe818c02d37",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Titles and Posters for Sub Urban new music video",
+      "url": "https://vanokregular.com/work/sub-urban",
+      "description": "Titles and Posters for Sub Urban new music video — Posters",
+      "image": "https://vanokregular.com/scroll-hybrid/design/case-covers/preview-assets/sub-urban/e6629.webp",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    }
+  ]
+}

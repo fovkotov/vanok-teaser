@@ -1,0 +1,8 @@
+catalog-worker/
+README.md
+.assetsignore
+
+# Local build tools
+catalog/*.py
+catalog/__pycache__/
+tests/

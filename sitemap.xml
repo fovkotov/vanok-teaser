@@ -1,2 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://vanokregular.com/</loc></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://vanokregular.com/</loc></url>
+  <url><loc>https://vanokregular.com/main</loc></url>
+  <url><loc>https://vanokregular.com/index</loc></url>
+  <url><loc>https://vanokregular.com/work/euphoria</loc></url>
+  <url><loc>https://vanokregular.com/work/wild-east</loc></url>
+  <url><loc>https://vanokregular.com/work/kaik</loc></url>
+  <url><loc>https://vanokregular.com/work/beach-rock-hotel</loc></url>
+  <url><loc>https://vanokregular.com/work/karnaval-records</loc></url>
+  <url><loc>https://vanokregular.com/work/glukoza</loc></url>
+  <url><loc>https://vanokregular.com/work/supermetal</loc></url>
+  <url><loc>https://vanokregular.com/work/feduk</loc></url>
+  <url><loc>https://vanokregular.com/work/ooes</loc></url>
+  <url><loc>https://vanokregular.com/work/sub-urban</loc></url>
+</urlset>
