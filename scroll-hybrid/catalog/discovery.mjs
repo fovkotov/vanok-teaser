@@ -80,7 +80,7 @@ ${canonical}
 ${articles}
 ${selected ? '<nav>'+links+'</nav>' : ''}</main></noscript>
 <!-- /portfolio-fallback -->`;
-  if (selected) html = html.replace('<base href="/scroll-hybrid/">','<base href="../../scroll-hybrid/">').replace(/<title>[^<]*<\/title>/,()=>'<title>'+escape(title)+'</title>');
+  if (selected) html = html.replace('<base href="../scroll-hybrid/">','<base href="../../scroll-hybrid/">').replace(/<title>[^<]*<\/title>/,()=>'<title>'+escape(title)+'</title>');
   return html.replace(/<!-- portfolio-discovery -->[\s\S]*?<!-- \/portfolio-discovery -->/,()=>head)
     .replace(/<!-- portfolio-fallback -->[\s\S]*?<!-- \/portfolio-fallback -->/,()=>fallback);
 }
