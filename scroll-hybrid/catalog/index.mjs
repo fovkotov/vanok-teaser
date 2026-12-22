@@ -1,6 +1,6 @@
 import { responsive } from './responsive.mjs?v=20';
 import { gridAssets, avifGrid } from './grid.mjs?v=dec19';
-import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=art-direction';
+import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=tag-list-22';
 import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
 import { boardPin, mountDarts } from './index-darts.mjs?v=board-insets';
 import { mountDartThrow } from './index-dart-throw.mjs?v=packed-grid';
@@ -178,7 +178,7 @@ export function mountIndex(page, initialCatalog) {
   }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const mobileFilterOrder = [
-    'All', 'Typefaces', 'Logotypes', 'Titles', 'Video', 'Covers',
+    'All', 'Typefaces', 'Logotypes', 'Titles', 'Covers',
     'Posters', 'Clothes', 'Letterings', 'Objects', 'Tools', 'Art-Direction',
   ];
   const servicesClosed = 'inset(0 -12px 100% -12px round 0 0 24px 24px)';

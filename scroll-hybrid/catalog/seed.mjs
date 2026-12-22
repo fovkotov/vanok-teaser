@@ -1,6 +1,6 @@
 import { CASE_COVERS } from '../design/case-covers/cases.js?v=board-previews';
 import { KAIK_CLIPS } from '../design/case-covers/kaik-clips.mjs';
-import { defaults } from './model.mjs?v=grid-12';
+import { defaults } from './model.mjs?v=tag-list-22';
 
 const tags = {
   cover: 'Covers', poster: 'Posters', clothes: 'Clothes', logo: 'Logotypes',
@@ -27,11 +27,11 @@ export async function makeSeed() {
       const work = found.get(src) ?? {
         id: 'case-' + (tile.dataset.nodeId ?? asset.dataset.nodeId).replace(':', '-'),
         title: project.title + ' · ' + kind,
-        caseId: project.slug, primary: type || 'Video', types: [],
+        caseId: project.slug, primary: type || 'Art-Direction', types: [],
         status: 'published', media: [{src, preview: asset.dataset.indexPreview || source,
           kind: video ? 'video' : 'image'}],
       };
-      work.types = [...new Set([...work.types, ...[type, video && project.slug === 'kaik' && 'Video'].filter(Boolean)])];
+      work.types = [...new Set([...work.types, type || 'Art-Direction'])];
       found.set(src, work);
     }
   }
@@ -41,7 +41,7 @@ export async function makeSeed() {
     return response.json();
   }));
   const kaikVideos = KAIK_CLIPS.map(({nodeId,src,preview}) => ({
-    id: 'case-' + nodeId.replace(':', '-'), title:'', caseId:'kaik', primary:'Video', types:['Video'],
+    id: 'case-' + nodeId.replace(':', '-'), title:'', caseId:'kaik', primary:'Art-Direction', types:['Art-Direction'],
     status:'published', media:[{src, preview, kind:'video'}],
   }));
   return {works: [...found.values(), ...kaikVideos, ...extra.flat()], cases, settings: defaults};

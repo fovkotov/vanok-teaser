@@ -1,11 +1,11 @@
-export const types = ['Covers', 'Posters', 'Clothes', 'Letterings', 'Typefaces', 'Logotypes', 'Titles', 'Video', 'Objects', 'Tools', 'Art-Direction'];
+export const types = ['Covers', 'Posters', 'Clothes', 'Letterings', 'Typefaces', 'Logotypes', 'Titles', 'Objects', 'Tools', 'Art-Direction'];
 export const desktopColumns = 14;
 export const defaults = {
   gap: 12, dense: true,
   patterns: Object.fromEntries(types.map(type => [type,
     type === 'Typefaces' ? [10, 0, 10] :
       ['Logotypes', 'Letterings'].includes(type) ? [2, 6, 4] :
-        ['Titles', 'Video'].includes(type) ? [4, 3, 8] : [3, 4, 6]])),
+        type === 'Titles' ? [4, 3, 8] : [3, 4, 6]])),
 };
 export function plan(items, settings, columns) {
   const counts = new Map();
@@ -29,5 +29,10 @@ export const duplicateWorks = new Map([
 ]);
 
 export function withoutDuplicates(works) {
-  return works.filter(work => !duplicateWorks.has(work.id));
+  return works.filter(work => !duplicateWorks.has(work.id)).map(work => {
+    if (!work.types?.includes('Video')) return work;
+    const tags = work.types.filter(tag => tag !== 'Video');
+    if (!tags.length) tags.push('Art-Direction');
+    return {...work, types: tags, primary: work.primary === 'Video' ? tags[0] : work.primary};
+  });
 }

@@ -38,7 +38,7 @@
     api.content = 'https://vanok-index.fovkotov.workers.dev/';
     document.head.append(api);
   }
-  const indexEntry = new URL('catalog/index.mjs?v=public-320', document.baseURI);
+  const indexEntry = new URL('catalog/index.mjs?v=tag-list-22', document.baseURI);
   let initialCatalog;
   function prepareIndex() {
     initialCatalog ??= loadPublicCatalog();
@@ -57,7 +57,7 @@
     prepareIndex();
     for (const href of [
       'catalog/grid.mjs?v=dec19', 'catalog/responsive.mjs?v=20', 'catalog/vendor/motion-one-10.18.0.mjs',
-      'catalog/media-ratios.mjs?v=asset-ratios', 'catalog/model.mjs?v=art-direction',
+      'catalog/media-ratios.mjs?v=asset-ratios', 'catalog/model.mjs?v=tag-list-22',
       'catalog/index-darts.mjs?v=board-insets', 'catalog/index-dart-throw.mjs?v=packed-grid',
       'catalog/index-zoom.mjs?v=20', 'design/case-covers/poster-reveal.js?v=index-print',
       'design/case-covers/video-preview.js?v=preview-still', 'design/case-covers/preload.js?v=mobile-intro',
