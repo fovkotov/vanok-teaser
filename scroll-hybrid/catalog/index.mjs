@@ -5,7 +5,7 @@ import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
 import { boardPin, mountDarts } from './index-darts.mjs?v=board-insets';
 import { mountDartThrow } from './index-dart-throw.mjs?v=packed-grid';
 import { mountIndexZoom } from './index-zoom.mjs?v=20';
-import { revealPoster } from '../design/case-covers/poster-reveal.js?v=index-print';
+import { revealPoster } from '../design/case-covers/poster-reveal.js?v=original-art';
 
 const vinylDiscs = new Set([
   'design/case-covers/preview-assets/euphoria/a521a.webp',
@@ -389,8 +389,8 @@ export function mountIndex(page, initialCatalog) {
   root.addEventListener('click', event => {
     if (!current?.id || event.defaultPrevented ||
         event.target.closest('.index-related, .index-dart-station, a, button, input, textarea, select, [contenteditable="true"]') ||
-        document.getSelection()?.type === 'Range') return;
-    back.click();
+        (!event.target.closest('.index-viewer-media') && document.getSelection()?.type === 'Range')) return;
+    location.href = back.href;
   });
   let viewerSwipe;
 
@@ -912,7 +912,6 @@ export function mountIndex(page, initialCatalog) {
         still.onload = () => {
           if (node.readyState >= 2) return;
           node.poster = poster;
-          node.parentNode?.querySelector('.index-viewer-status')?.removeAttribute('data-empty');
         };
         still.src = poster;
       }
@@ -977,12 +976,13 @@ export function mountIndex(page, initialCatalog) {
       tile.textContent = fallback;
       return;
     }
-    const ratio = mediaRatios[catalogAssetPath(preview)] || (file.width && file.height && file.width / file.height);
-    if (ratio) tile.style.setProperty('--related-ratio', ratio);
     tile.addEventListener('pointerenter', () => warmPreview(file), {passive:true});
     const img = image(file.small || preview, tile, '', 240);
     if (file.small) img.addEventListener('load', () => remember(preview, img));
     img.fetchPriority = 'low';
+    if (tile.matches('a')) return;
+    const ratio = mediaRatios[catalogAssetPath(preview)] || (file.width && file.height && file.width / file.height);
+    if (ratio) tile.style.setProperty('--related-ratio', ratio);
     if (!ratio) img.addEventListener('load', () => {
       if (!img.naturalHeight) return;
       const measured = String(img.naturalWidth / img.naturalHeight);
@@ -1239,21 +1239,51 @@ export function mountIndex(page, initialCatalog) {
   function watchViewerVideo(clip, media) {
     const status = element('span', '', media);
     status.className = 'index-viewer-status';
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-live', 'polite');
     viewerVideoEvents = new AbortController();
     const options = {signal: viewerVideoEvents.signal};
-    const loading = () => {
+    const previewRatio = Number(clip.closest('[data-work-id]')?.style.getPropertyValue('--media-ratio'));
+    function alignBar() {
+      const ratio = clip.videoWidth / clip.videoHeight || previewRatio;
+      const width = media.clientWidth;
+      const height = media.clientHeight;
+      status.style.width = (ratio ? Math.min(width, height * ratio) : width) + 'px';
+      status.style.bottom = (ratio ? Math.max(0, (height - width / ratio) / 2 - 2) : 0) + 'px';
+    }
+    const observer = new ResizeObserver(alignBar);
+    observer.observe(media);
+    options.signal.addEventListener('abort', () => observer.disconnect(), {once:true});
+    clip.addEventListener('resize', alignBar, options);
+    function loading() {
+      status.replaceChildren();
       status.dataset.state = 'loading';
-      status.toggleAttribute('data-empty', !clip.poster && clip.readyState < 2);
-      status.textContent = 'Loading video…';
-    };
-    const ready = () => {
-      status.dataset.state = 'ready';
-      status.textContent = '';
-    };
+      status.setAttribute('role', 'progressbar');
+      status.setAttribute('aria-label', 'Loading video');
+      status.removeAttribute('aria-valuenow');
+      status.style.removeProperty('--buffered');
+      alignBar();
+    }
+    function updateProgress() {
+      if (clip.error || status.dataset.state === 'error') return;
+      const ranges = clip.buffered;
+      const duration = clip.duration;
+      const playable = clip.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+      if (playable && clip.networkState === HTMLMediaElement.NETWORK_IDLE) {
+        status.dataset.state = 'ready';
+        return;
+      }
+      if (!Number.isFinite(duration) || duration <= 0 || !ranges.length) return;
+      let seconds = 0;
+      for (let i = 0; i < ranges.length; i++) seconds += ranges.end(i) - ranges.start(i);
+      const fraction = Math.min(1, seconds / duration);
+      status.style.setProperty('--buffered', fraction);
+      status.setAttribute('aria-valuenow', Math.round(fraction * 100));
+      status.dataset.state = playable && fraction >= .999 ? 'ready' : 'loading';
+    }
     const failed = () => {
       status.dataset.state = 'error';
+      status.removeAttribute('role');
+      status.removeAttribute('aria-label');
+      status.removeAttribute('aria-valuenow');
       status.replaceChildren();
       const retry = element('button', 'Retry', status);
       retry.type = 'button';
@@ -1263,15 +1293,20 @@ export function mountIndex(page, initialCatalog) {
         clip.play().catch(() => {});
       };
     };
-    clip.addEventListener('waiting', loading, options);
-    clip.addEventListener('emptied', loading, options);
-    clip.addEventListener('loadstart', loading, options);
-    clip.addEventListener('loadeddata', ready, options);
-    clip.addEventListener('playing', ready, options);
+    for (const event of ['emptied', 'loadstart']) clip.addEventListener(event, loading, options);
+    clip.addEventListener('waiting', () => {
+      loading();
+      updateProgress();
+    }, options);
+    for (const event of ['loadedmetadata', 'progress', 'loadeddata', 'playing', 'canplay', 'suspend']) {
+      clip.addEventListener(event, updateProgress, options);
+    }
     clip.addEventListener('error', failed, options);
     if (clip.error) failed();
-    else if (clip.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) ready();
-    else loading();
+    else {
+      loading();
+      updateProgress();
+    }
   }
 
   function render(reuseTiles = false, transition) {

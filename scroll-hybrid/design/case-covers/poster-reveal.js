@@ -7,7 +7,7 @@ const smooth = value => {
   return t * t * (3 - 2 * t);
 };
 
-// Use the constructor's unprinted Recycled swatch over both sides of the sheet.
+// Keep the artwork intact on the front and show paper only on the reverse.
 function printOnPaper(image, paper, width, height) {
   const back = document.createElement('canvas');
   const front = document.createElement('canvas');
@@ -19,12 +19,6 @@ function printOnPaper(image, paper, width, height) {
 
   const context = front.getContext('2d');
   context.imageSmoothingQuality = 'high';
-  context.drawImage(image, 0, 0, width, height);
-  context.globalCompositeOperation = 'multiply';
-  context.globalAlpha = .58;
-  context.drawImage(back, 0, 0);
-  context.globalCompositeOperation = 'destination-in';
-  context.globalAlpha = 1;
   context.drawImage(image, 0, 0, width, height);
   return {front, back};
 }

@@ -80,7 +80,7 @@ body[data-route="board"][data-layout="mobile"] .chrome.hybrid-header {
 }
 
 body[data-layout="mobile"] .intro-theme-toggle .desktop-theme-icon { display: none; }
-body[data-layout="mobile"] :is(.hybrid-header .intro-name, .flat-intro .bio) {
+body[data-layout="mobile"] :is(.hybrid-header .intro-name, .mobile-intro-header .bio) {
   top: var(--mobile-header-top);
   font: var(--mobile-text)/normal Arial, sans-serif;
   white-space: normal;
@@ -91,6 +91,8 @@ body[data-layout="mobile"] .hybrid-header .intro-name {
   width: var(--mobile-name-width);
 }
 body[data-layout="mobile"] .intro-theme-toggle {
+  position: absolute;
+  pointer-events: auto;
   top: calc(env(safe-area-inset-top) + var(--mobile-theme-inset));
   right: calc(env(safe-area-inset-right) + var(--mobile-theme-inset));
   display: grid;
@@ -112,8 +114,15 @@ body[data-layout="mobile"] .intro-theme-toggle .mobile-theme-icon {
   isolation: isolate;
   touch-action: pan-y;
 }
-body[data-layout="mobile"] .flat-intro .bio {
+.mobile-intro-header {
   position: fixed;
+  inset: 0 0 auto;
+  height: calc(env(safe-area-inset-top) + 60px);
+  pointer-events: none;
+  transform: translateZ(0);
+}
+body[data-layout="mobile"] .mobile-intro-header .bio {
+  position: absolute;
   margin: 0;
   color: var(--blue);
   left: var(--mobile-bio-left);

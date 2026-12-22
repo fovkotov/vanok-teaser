@@ -308,13 +308,13 @@
   pointer-events: none;
 }
 .index-grid a:has(> video[data-loading])::after,
-:is(.index-image, .index-viewer-status)[data-state="loading"] {
+.index-image[data-state="loading"] {
   background: repeating-linear-gradient(90deg, var(--blue) 0 2px, var(--board-bg) 2px 6px);
 }
 .index-image[data-state="loading"] img, .index-image[data-state="error"] img { visibility: hidden; }
 .index-image-error { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; text-align: center; }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.index-image, .index-viewer-status)[data-state="loading"] { animation: index-loader-stripes 480ms linear infinite; }
+  .index-image[data-state="loading"] { animation: index-loader-stripes 480ms linear infinite; }
 }
 @keyframes index-loader-stripes {
   to { background-position: 6px 0; }
@@ -344,9 +344,32 @@
   background: var(--board-bg);
   text-align: center;
   pointer-events: none;
+  margin-inline: auto;
 }
 .index-viewer-status[data-state="ready"] { display: none; }
-.index-viewer-status[data-state="loading"] { height: 6px; overflow: hidden; color: transparent; }
+.index-viewer-status[data-state="loading"] {
+  height: 2px;
+  overflow: hidden;
+  background: transparent;
+}
+.index-viewer-status[data-state="loading"]::before {
+  content: '';
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  transform-origin: left;
+  transform: scaleX(var(--buffered, .2));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .index-viewer-status[data-state="loading"]::before { transition: transform 160ms linear; }
+  .index-viewer-status[data-state="loading"]:not([aria-valuenow])::before {
+    animation: index-video-pending 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes index-video-pending {
+  from { transform: translateX(0) scaleX(.2); }
+  to { transform: translateX(80%) scaleX(.2); }
+}
 .index-viewer-status[data-state="error"] { padding: 8px; }
 .index-detail-rail {
   min-width: 0;
@@ -356,6 +379,9 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+}
+body[data-layout="board"] .index-detail .index-detail-rail {
+  padding-top: calc((100dvh + var(--viewer-top) - var(--viewer-bottom)) / 2);
 }
 .index-viewer-info {
   display: grid;
@@ -369,7 +395,7 @@
   display: grid;
   gap: 4px;
   padding-bottom: 8px;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  border-bottom: 1px solid var(--blue);
 }
 .index-project-intro h2 { margin: 0; font: inherit; }
 .index-project-description {
@@ -397,11 +423,12 @@
 .index-related-strip {
   position: relative;
   scroll-snap-type: x mandatory;
+  container-type: inline-size;
   flex-wrap: nowrap;
   gap: 4px;
   overflow-x: auto;
   border-top: 0;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  border-bottom: 1px solid var(--blue);
   padding: 0 0 8px;
   scrollbar-width: none;
   overscroll-behavior-inline: contain;
@@ -414,6 +441,26 @@
   overflow-wrap: anywhere;
   scroll-snap-align: center;
   height: 80px;
+}
+.index-related-strip > a {
+  --visible-thumbs: 2;
+  width: calc((100% + 4px) / var(--visible-thumbs) - 4px);
+  scroll-snap-align: start;
+}
+@container (min-width: 196px) {
+  .index-related-strip > a { --visible-thumbs: 3; }
+}
+@container (min-width: 264px) {
+  .index-related-strip > a { --visible-thumbs: 4; }
+}
+@container (min-width: 332px) {
+  .index-related-strip > a { --visible-thumbs: 5; }
+}
+@container (min-width: 400px) {
+  .index-related-strip > a { --visible-thumbs: 6; }
+}
+@container (min-width: 480px) {
+  .index-related-strip > a { --visible-thumbs: 7; }
 }
 .index-viewer-info > :is(.index-project-intro, .index-related-strip):last-child { border-bottom: 0; }
 .index-related-strip > button { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }
@@ -438,7 +485,7 @@
 .index-detail dt, .index-detail dd { margin: 0; padding-bottom: 8px; white-space: pre-line; overflow-wrap: anywhere; }
 .index-detail dl:not(:last-child) :is(dt, dd),
 .index-detail :is(dt, dd):nth-last-child(n + 3) {
-  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  border-bottom: 1px solid var(--blue);
 }
 .index-detail dl:not(:last-child) dt,
 .index-detail dt:nth-last-child(n + 3) { margin-inline-end: -12px; }
@@ -694,7 +741,7 @@
   .index-swipe-title {
     margin: 0;
     padding-top: calc(8 * var(--mobile-unit));
-    border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    border-top: 1px solid var(--blue);
   }
   .index-detail { display: block; }
   .index-viewer-content {
@@ -750,7 +797,7 @@
   .index-detail dl:not(:last-child) dt,
   .index-detail dt:nth-last-child(n + 3) { margin-inline-end: calc(-1 * var(--mobile-grid-gap)); }
   .index-viewer-info:has(> *) {
-    border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    border-top: 1px solid var(--blue);
     padding-top: calc(8 * var(--mobile-unit));
   }
 }
@@ -777,7 +824,6 @@
   background: none;
 }
 .index-viewer-media .index-image[data-preview][data-state="loading"] img.index-low-res { visibility: visible; }
-.index-viewer-status[data-state="loading"][data-empty] { inset: 0; height: auto; }
 .index-grid a[data-featured]::after { display: none; }
 .index-related-strip .index-image[data-state="loading"] { animation: none; }
 .index-grid a:empty,
@@ -787,9 +833,20 @@
 .index-grid [data-featured] > .index-image:has(.index-full-image) { background: none; }
 .index-grid [data-featured] .index-full-image { visibility: visible; }
 .index-grid [data-featured] .index-image:has(.index-full-image) .index-image-error { display: none; }
-.index-viewer-media .index-image-error { margin: auto; cursor: pointer; color: inherit; font: inherit; }
+.index-viewer-media > .index-image > img {
+  pointer-events: none;
+  user-select: none;
+}
+.index-viewer-media .index-image-error {
+  inset: auto 0 0;
+  width: max-content;
+  margin-inline: auto;
+  background: var(--board-bg);
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
 .index-viewer-media [data-preview][data-state="error"] img.index-low-res { visibility: visible; }
-.index-viewer-media [data-preview][data-state="error"] button { inset: auto 0 0; background: var(--board-bg); }
 
 .index-page[aria-busy="true"]::after,
 .index-page .index-content[aria-busy="true"]:not(:has(.index-grid,.index-detail))::after {
