@@ -16,7 +16,8 @@ async function run(engine) {
       page.on('request', request => {
         if (/mobile-apple(?:-intro)?\.(webp|png)/.test(request.url())) applePosters.push(request.url());
       });
-      let delay=false, fail=false;
+      let delay=false, fail=false, railTest=false, attempts=0, offline=false, failures=0;
+      const warmed=new Set();
       const testWork={id:'slow',status:'published',caseId:null,primary:'Covers',types:['Covers'],media:[{kind:'image',src:origin+'/slow.webp'}]};
       await page.route('**/*',async r=>{
         const url=new URL(r.request().url());
@@ -32,6 +33,15 @@ async function run(engine) {
         let file=decodeURIComponent(route).replace(/^\/scroll-hybrid\//,'').replace(/^\/(main|index)$/,'index.html');
         if(route.startsWith('/work/'))file='../'+route.slice(1)+'/index.html';
         if(file.startsWith('/') || !fs.existsSync(file))return r.abort();
+        if(railTest && file.includes('preview-assets/euphoria/')){
+          warmed.add(file.split('/').pop());
+          if(offline && file.endsWith('/a521a.webp')){
+            failures++;
+            return r.abort();
+          }
+          if(file.endsWith('/89c58.webp') && ++attempts===1)return r.abort();
+          if(file.endsWith('/008da.webp'))await new Promise(resolve=>setTimeout(resolve,700));
+        }
         if(delay && /preview-assets/.test(file))await new Promise(resolve=>setTimeout(resolve,550));
         return r.fulfill({path:file,...(/\.m?js$/.test(file)?{contentType:'text/javascript'}:{})});
       });
@@ -76,11 +86,43 @@ async function run(engine) {
       await page.waitForTimeout(600);
       await page.evaluate(()=>location.hash='/index');
       await page.waitForSelector('.index-page:not([data-live-grid]) .index-grid');
+      delay=false;
+      railTest=width===390;
       await open('/main');
       await page.waitForSelector('#portfolio-loader',{state:'hidden'});
       await page.waitForSelector('.flat-cases .case');
       await page.locator('.flat-cases .case').first().evaluate(n=>n.scrollIntoView());
       await page.waitForTimeout(600);
+      if(railTest){
+        const rail=page.locator('.mobile-case[data-case="euphoria"] .flat-thumb-band').first();
+        await rail.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        assert.ok(warmed.has('lettering-grid.webp') && warmed.has('772cc.webp'),[...warmed].join(','));
+        const move=i=>rail.evaluate((n,i)=>{
+          n.scrollLeft=n.querySelector('.flat-thumb-slot').getBoundingClientRect().width*i;
+          n.dispatchEvent(new Event('scroll'));
+        },i);
+        const shown=name=>page.waitForSelector('.mobile-case[data-case="euphoria"] .mobile-preview-media img[src$="/'+name+'"]',{state:'attached'});
+        await move(3);
+        await shown('lettering-grid.webp');
+        await page.waitForTimeout(180);
+        assert.ok(warmed.has('dfbfb.webp'));
+        await move(1);
+        await page.waitForTimeout(100);
+        await shown('lettering-grid.webp');
+        await move(0);
+        await shown('89c58.webp');
+        assert.equal(attempts,2);
+        await page.waitForTimeout(750);
+        await shown('89c58.webp');
+        offline=true;
+        await move(7);
+        await page.waitForSelector('.mobile-case[data-case="euphoria"] .case-hover-preview[hidden]',{state:'attached'});
+        assert.equal(failures,3);
+        offline=false;
+        await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+        await shown('a521a.webp');
+      }
       if (width===1440) {
         const sizes=await page.evaluate(async()=>{
           const {makePreviews}=await import('/scroll-hybrid/catalog/upload-preview.mjs');

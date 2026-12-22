@@ -2576,6 +2576,42 @@ function mountCaseCovers(root, tapOnly = false) {
     fullPreviews.set(image.src, image);
     if (fullPreviews.size > 8) fullPreviews.delete(fullPreviews.keys().next().value);
   }
+  // Share each decode between speculative loads and the current selection.
+  const pending = new Map();
+  const previewURL = thumb => thumb?.dataset.preview && new URL(thumb.dataset.preview, document.baseURI).href;
+  function loadStill(url, priority) {
+    const cached = fullPreviews.get(url);
+    if (cached) return Promise.resolve(cached);
+    const existing = pending.get(url);
+    if (existing) {
+      if (priority === 'high') existing.image.fetchPriority = 'high';
+      return existing.ready;
+    }
+    const image = new Image();
+    image.fetchPriority = priority;
+    image.src = url;
+    const ready = image.decode().then(() => {
+      if (image.src === url) rememberFullPreview(image);
+      return image;
+    }).finally(() => {
+      if (pending.get(url)?.image === image) pending.delete(url);
+    });
+    pending.set(url, {image, ready});
+    return ready;
+  }
+  function keepNearby(urls) {
+    for (const [url, job] of pending) {
+      if (urls.includes(url)) continue;
+      pending.delete(url);
+      job.image.removeAttribute('src');
+    }
+  }
+  function warm(urls) {
+    if (navigator.connection?.saveData) return;
+    for (const url of urls) {
+      if (url && !fullPreviews.has(url) && pending.size < 3) loadStill(url, 'low').catch(() => {});
+    }
+  }
   const kaikVideo = tapOnly ? null : root.querySelector('[data-case="kaik"] .case-cover-background video[data-src]');
   const kaikCover = kaikVideo?.closest('.case-cover');
   let kaikVideoVisible = false;
@@ -2604,7 +2640,13 @@ function mountCaseCovers(root, tapOnly = false) {
     let requestedSettled = false;
     let upgraded = false;
     let stopVideo = null;
+    let retryTimer, warmTimer, failedThumb;
+    let selection = 0;
     const hide = () => {
+      selection++;
+      failedThumb = null;
+      clearTimeout(retryTimer);
+      clearTimeout(warmTimer);
       const wasOpen = !overlay.hidden;
       requested = null;
       stopVideo?.();
@@ -2760,7 +2802,51 @@ function mountCaseCovers(root, tapOnly = false) {
       upgradePreview();
     }
 
-    const entry = { card, thumbs, hide, show: showPreview };
+    function showMobile(thumb, settled) {
+      if (requested === thumb) {
+        if (settled) {
+          requestedSettled = true;
+          upgradePreview();
+        }
+        return;
+      }
+      failedThumb = null;
+      clearTimeout(retryTimer);
+      clearTimeout(warmTimer);
+      const token = ++selection;
+      requested = thumb;
+      requestedSettled = settled;
+      const index = thumbs.indexOf(thumb);
+      const url = previewURL(thumb);
+      const neighbors = [previewURL(thumbs[index - 1]), previewURL(thumbs[index + 1])];
+      keepNearby([url, ...neighbors]);
+      warmTimer = setTimeout(() => warm(neighbors), settled ? 0 : 70);
+      if (!url) return show(thumb);
+      if (active === thumb) return upgradePreview();
+
+      // Keep the cover or previous sharp frame until the selected still is decoded.
+      async function display(attempt) {
+        try {
+          const image = fullPreviews.get(url) || await loadStill(url, 'high');
+          if (selection !== token) return;
+          rememberFullPreview(image);
+          show(thumb, image);
+          upgradePreview();
+        } catch {
+          if (selection !== token) return;
+          if (attempt < 2) {
+            retryTimer = setTimeout(() => display(attempt + 1), attempt ? 1000 : 250);
+          } else {
+            // Don't leave a different work under the marker after a permanent failure.
+            hide();
+            failedThumb = thumb;
+          }
+        }
+      }
+      display(0);
+    }
+
+    const entry = { card, thumbs, hide, show: tapOnly ? showMobile : showPreview };
     hoverTargets.push(entry);
     const select = (thumb, settled) => {
       if (hoveredCover !== entry) clearHover();
@@ -2768,6 +2854,20 @@ function mountCaseCovers(root, tapOnly = false) {
       entry.show(thumb, settled);
     };
     if (tapOnly) {
+      // The marker starts between the two middle slots.
+      const nearRail = new IntersectionObserver(entries => {
+        if (!entries.some(e => e.isIntersecting)) return;
+        nearRail.disconnect();
+        const mid = Math.floor(thumbs.length / 2);
+        warm([previewURL(thumbs[mid]), previewURL(thumbs[mid - 1])]);
+      });
+      nearRail.observe(thumbBand);
+      const retryOnline = () => {
+        if (failedThumb) showMobile(failedThumb, true);
+      };
+      addEventListener('online', retryOnline);
+      stopRails.push(() => removeEventListener('online', retryOnline));
+      stopRails.push(() => nearRail.disconnect());
       stopRails.push(mountMobileThumbnailRail(thumbBand, thumbs, select));
     } else {
       for (const thumb of thumbs) thumb.addEventListener('click', () => select(thumb));
@@ -2902,6 +3002,7 @@ function mountCaseCovers(root, tapOnly = false) {
   return () => {
     kaikVideoVisible = false;
     kaikVideo?.pause();
+    keepNearby([]);
     for (const stop of stopRails) stop();
     for (const entry of hoverTargets) entry.hide();
     removeEventListener('online', retryCovers);
