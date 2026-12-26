@@ -65,11 +65,23 @@
     placeSeal(item, x, y);
   }
 
+  const hoverStamps = root.matches('.signoff-stamps[data-sign-layout="desktop"]');
+  let lastHover;
+  document.addEventListener('pointerleave', () => { lastHover = null; });
   addEventListener('pointerdown', event => {
+    if (hoverStamps && event.pointerType === 'mouse') return;
     if (event.button !== 0 || !event.isPrimary || event.target.closest?.(blockers)) return;
     stroke = { id: event.pointerId, x: event.clientX, y: event.clientY, placed: false };
   });
   addEventListener('pointermove', event => {
+    if (hoverStamps && event.pointerType === 'mouse') {
+      if (event.buttons || event.target.closest?.(blockers) || document.querySelector('.sig-modal:not([hidden])')) return;
+      const {clientX: x, clientY: y} = event;
+      if (lastHover && Math.hypot(x - lastHover.x, y - lastHover.y) < Math.max(96, innerHeight * .22)) return;
+      lastHover = {x, y};
+      drop(x, y);
+      return;
+    }
     if (stroke?.id !== event.pointerId || event.pointerType !== 'mouse' || !(event.buttons & 1)) return;
     if (event.target.closest?.(blockers)) return;
     const distance = Math.hypot(event.clientX - stroke.x, event.clientY - stroke.y);

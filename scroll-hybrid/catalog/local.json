@@ -12,13 +12,30 @@
         "kind": "video",
         "src": "catalog/assets/local-aa5f9dd6d8fc600790d2-0.mp4",
         "preview": "catalog/assets/local-aa5f9dd6d8fc600790d2-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-aa5f9dd6d8fc600790d2",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-aa5f9dd6d8fc600790d2-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-aa5f9dd6d8fc600790d2-1.mp4",
         "preview": "catalog/assets/local-aa5f9dd6d8fc600790d2-1.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-aa5f9dd6d8fc600790d2",
+    "seriesPosition": 1
   },
   {
     "id": "local-935d1eb5e2d832b9a8d3",
@@ -49,18 +66,49 @@
         "kind": "video",
         "src": "catalog/assets/local-58d5f0c7b1b3b57d3122-0.mp4",
         "preview": "catalog/assets/local-58d5f0c7b1b3b57d3122-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-58d5f0c7b1b3b57d3122",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-58d5f0c7b1b3b57d3122-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-58d5f0c7b1b3b57d3122-1.mp4",
         "preview": "catalog/assets/local-58d5f0c7b1b3b57d3122-1.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-58d5f0c7b1b3b57d3122",
+    "seriesPosition": 1
+  },
+  {
+    "id": "local-58d5f0c7b1b3b57d3122-file-3",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-58d5f0c7b1b3b57d3122-2.mp4",
         "preview": "catalog/assets/local-58d5f0c7b1b3b57d3122-2.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-58d5f0c7b1b3b57d3122",
+    "seriesPosition": 2
   },
   {
     "id": "local-9c551ae4aa758a87a18c",
@@ -75,13 +123,30 @@
         "kind": "video",
         "src": "catalog/assets/local-9c551ae4aa758a87a18c-0.mp4",
         "preview": "catalog/assets/local-9c551ae4aa758a87a18c-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-9c551ae4aa758a87a18c",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-9c551ae4aa758a87a18c-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-9c551ae4aa758a87a18c-1.mp4",
         "preview": "catalog/assets/local-9c551ae4aa758a87a18c-1.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-9c551ae4aa758a87a18c",
+    "seriesPosition": 1
   },
   {
     "id": "local-09751a322155c3fe16e2",
@@ -96,13 +161,30 @@
         "kind": "video",
         "src": "catalog/assets/local-09751a322155c3fe16e2-0.mp4",
         "preview": "catalog/assets/local-09751a322155c3fe16e2-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-09751a322155c3fe16e2",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-09751a322155c3fe16e2-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-09751a322155c3fe16e2-1.mp4",
         "preview": "catalog/assets/local-09751a322155c3fe16e2-1.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-09751a322155c3fe16e2",
+    "seriesPosition": 1
   },
   {
     "id": "local-c3ebe32257e4822ca348",
@@ -117,13 +199,30 @@
         "kind": "video",
         "src": "catalog/assets/local-c3ebe32257e4822ca348-0.mp4",
         "preview": "catalog/assets/local-c3ebe32257e4822ca348-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-c3ebe32257e4822ca348",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-c3ebe32257e4822ca348-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-c3ebe32257e4822ca348-1.mp4",
         "preview": "catalog/assets/local-c3ebe32257e4822ca348-1.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-c3ebe32257e4822ca348",
+    "seriesPosition": 1
   },
   {
     "id": "local-af1e52c2a360874dc300",
@@ -138,18 +237,49 @@
         "kind": "video",
         "src": "catalog/assets/local-af1e52c2a360874dc300-0.mp4",
         "preview": "catalog/assets/local-af1e52c2a360874dc300-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-af1e52c2a360874dc300",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-af1e52c2a360874dc300-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-af1e52c2a360874dc300-1.mp4",
         "preview": "catalog/assets/local-af1e52c2a360874dc300-1.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-af1e52c2a360874dc300",
+    "seriesPosition": 1
+  },
+  {
+    "id": "local-af1e52c2a360874dc300-file-3",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-af1e52c2a360874dc300-2.mp4",
         "preview": "catalog/assets/local-af1e52c2a360874dc300-2.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-af1e52c2a360874dc300",
+    "seriesPosition": 2
   },
   {
     "id": "local-f684274fd4adcc1b8dc2",
@@ -180,13 +310,30 @@
         "kind": "video",
         "src": "catalog/assets/local-60a9ba33d3c0ee01d896-0.mp4",
         "preview": "catalog/assets/local-60a9ba33d3c0ee01d896-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-60a9ba33d3c0ee01d896",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-60a9ba33d3c0ee01d896-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-60a9ba33d3c0ee01d896-1.mp4",
         "preview": "catalog/assets/local-60a9ba33d3c0ee01d896-1.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-60a9ba33d3c0ee01d896",
+    "seriesPosition": 1
   },
   {
     "id": "local-466f91025908d8fd2064",
@@ -201,28 +348,87 @@
         "kind": "video",
         "src": "catalog/assets/local-466f91025908d8fd2064-0.mp4",
         "preview": "catalog/assets/local-466f91025908d8fd2064-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-466f91025908d8fd2064",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-466f91025908d8fd2064-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-466f91025908d8fd2064-1.mp4",
         "preview": "catalog/assets/local-466f91025908d8fd2064-1.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-466f91025908d8fd2064",
+    "seriesPosition": 1
+  },
+  {
+    "id": "local-466f91025908d8fd2064-file-3",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-466f91025908d8fd2064-2.mp4",
         "preview": "catalog/assets/local-466f91025908d8fd2064-2.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-466f91025908d8fd2064",
+    "seriesPosition": 2
+  },
+  {
+    "id": "local-466f91025908d8fd2064-file-4",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-466f91025908d8fd2064-3.mp4",
         "preview": "catalog/assets/local-466f91025908d8fd2064-3.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-466f91025908d8fd2064",
+    "seriesPosition": 3
+  },
+  {
+    "id": "local-466f91025908d8fd2064-file-5",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-466f91025908d8fd2064-4.mp4",
         "preview": "catalog/assets/local-466f91025908d8fd2064-4.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-466f91025908d8fd2064",
+    "seriesPosition": 4
   },
   {
     "id": "local-baef6d5824ac1b1f97da",
@@ -237,13 +443,30 @@
         "kind": "video",
         "src": "catalog/assets/local-baef6d5824ac1b1f97da-0.mp4",
         "preview": "catalog/assets/local-baef6d5824ac1b1f97da-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-baef6d5824ac1b1f97da",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-baef6d5824ac1b1f97da-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-baef6d5824ac1b1f97da-1.mp4",
         "preview": "catalog/assets/local-baef6d5824ac1b1f97da-1.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-baef6d5824ac1b1f97da",
+    "seriesPosition": 1
   },
   {
     "id": "local-9c64ea769e1731434909",
@@ -274,43 +497,144 @@
         "kind": "video",
         "src": "catalog/assets/local-aee15b04cb6103453529-0.mp4",
         "preview": "catalog/assets/local-aee15b04cb6103453529-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-aee15b04cb6103453529",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-aee15b04cb6103453529-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-aee15b04cb6103453529-1.mp4",
         "preview": "catalog/assets/local-aee15b04cb6103453529-1.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-aee15b04cb6103453529",
+    "seriesPosition": 1
+  },
+  {
+    "id": "local-aee15b04cb6103453529-file-3",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "image",
         "src": "catalog/assets/local-aee15b04cb6103453529-2.jpg",
         "preview": "catalog/assets/local-aee15b04cb6103453529-2.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-aee15b04cb6103453529",
+    "seriesPosition": 2
+  },
+  {
+    "id": "local-aee15b04cb6103453529-file-4",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "image",
         "src": "catalog/assets/local-aee15b04cb6103453529-3.jpg",
         "preview": "catalog/assets/local-aee15b04cb6103453529-3.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-aee15b04cb6103453529",
+    "seriesPosition": 3
+  },
+  {
+    "id": "local-aee15b04cb6103453529-file-5",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "image",
         "src": "catalog/assets/local-aee15b04cb6103453529-4.jpg",
         "preview": "catalog/assets/local-aee15b04cb6103453529-4.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-aee15b04cb6103453529",
+    "seriesPosition": 4
+  },
+  {
+    "id": "local-aee15b04cb6103453529-file-6",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "image",
         "src": "catalog/assets/local-aee15b04cb6103453529-5.jpg",
         "preview": "catalog/assets/local-aee15b04cb6103453529-5.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-aee15b04cb6103453529",
+    "seriesPosition": 5
+  },
+  {
+    "id": "local-aee15b04cb6103453529-file-7",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "image",
         "src": "catalog/assets/local-aee15b04cb6103453529-6.jpg",
         "preview": "catalog/assets/local-aee15b04cb6103453529-6.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-aee15b04cb6103453529",
+    "seriesPosition": 6
+  },
+  {
+    "id": "local-aee15b04cb6103453529-file-8",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "image",
         "src": "catalog/assets/local-aee15b04cb6103453529-7.jpg",
         "preview": "catalog/assets/local-aee15b04cb6103453529-7.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-aee15b04cb6103453529",
+    "seriesPosition": 7
   },
   {
     "id": "local-34d0c1bbbe5e031106b0",
@@ -325,28 +649,87 @@
         "kind": "video",
         "src": "catalog/assets/local-34d0c1bbbe5e031106b0-0.mp4",
         "preview": "catalog/assets/local-34d0c1bbbe5e031106b0-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-34d0c1bbbe5e031106b0",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-34d0c1bbbe5e031106b0-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-34d0c1bbbe5e031106b0-1.mp4",
         "preview": "catalog/assets/local-34d0c1bbbe5e031106b0-1.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-34d0c1bbbe5e031106b0",
+    "seriesPosition": 1
+  },
+  {
+    "id": "local-34d0c1bbbe5e031106b0-file-3",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-34d0c1bbbe5e031106b0-2.mp4",
         "preview": "catalog/assets/local-34d0c1bbbe5e031106b0-2.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-34d0c1bbbe5e031106b0",
+    "seriesPosition": 2
+  },
+  {
+    "id": "local-34d0c1bbbe5e031106b0-file-4",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-34d0c1bbbe5e031106b0-3.mp4",
         "preview": "catalog/assets/local-34d0c1bbbe5e031106b0-3.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-34d0c1bbbe5e031106b0",
+    "seriesPosition": 3
+  },
+  {
+    "id": "local-34d0c1bbbe5e031106b0-file-5",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-34d0c1bbbe5e031106b0-4.mp4",
         "preview": "catalog/assets/local-34d0c1bbbe5e031106b0-4.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-34d0c1bbbe5e031106b0",
+    "seriesPosition": 4
   },
   {
     "id": "local-e08f509b05a84921187a",
@@ -361,13 +744,30 @@
         "kind": "image",
         "src": "catalog/assets/local-e08f509b05a84921187a-0.jpg",
         "preview": "catalog/assets/local-e08f509b05a84921187a-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-e08f509b05a84921187a",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-e08f509b05a84921187a-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-e08f509b05a84921187a-1.mp4",
         "preview": "catalog/assets/local-e08f509b05a84921187a-1.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-e08f509b05a84921187a",
+    "seriesPosition": 1
   },
   {
     "id": "local-f376a929dfcacad59555",
@@ -382,13 +782,30 @@
         "kind": "video",
         "src": "catalog/assets/local-f376a929dfcacad59555-0.mp4",
         "preview": "catalog/assets/local-f376a929dfcacad59555-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-f376a929dfcacad59555",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-f376a929dfcacad59555-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-f376a929dfcacad59555-1.mp4",
         "preview": "catalog/assets/local-f376a929dfcacad59555-1.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-f376a929dfcacad59555",
+    "seriesPosition": 1
   },
   {
     "id": "local-a85bbaa32e6e68c253ac",
@@ -403,13 +820,30 @@
         "kind": "video",
         "src": "catalog/assets/local-a85bbaa32e6e68c253ac-0.mp4",
         "preview": "catalog/assets/local-a85bbaa32e6e68c253ac-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-a85bbaa32e6e68c253ac",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-a85bbaa32e6e68c253ac-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-a85bbaa32e6e68c253ac-1.mp4",
         "preview": "catalog/assets/local-a85bbaa32e6e68c253ac-1.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-a85bbaa32e6e68c253ac",
+    "seriesPosition": 1
   },
   {
     "id": "local-a4c581449a2ef39ced58",
@@ -424,13 +858,30 @@
         "kind": "video",
         "src": "catalog/assets/local-a4c581449a2ef39ced58-0.mp4",
         "preview": "catalog/assets/local-a4c581449a2ef39ced58-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-a4c581449a2ef39ced58",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-a4c581449a2ef39ced58-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-a4c581449a2ef39ced58-1.mp4",
         "preview": "catalog/assets/local-a4c581449a2ef39ced58-1.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-a4c581449a2ef39ced58",
+    "seriesPosition": 1
   },
   {
     "id": "local-1e522ac984bdcb6f5afe",
@@ -445,28 +896,87 @@
         "kind": "video",
         "src": "catalog/assets/local-1e522ac984bdcb6f5afe-0.mp4",
         "preview": "catalog/assets/local-1e522ac984bdcb6f5afe-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-1e522ac984bdcb6f5afe",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-1e522ac984bdcb6f5afe-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-1e522ac984bdcb6f5afe-1.mp4",
         "preview": "catalog/assets/local-1e522ac984bdcb6f5afe-1.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-1e522ac984bdcb6f5afe",
+    "seriesPosition": 1
+  },
+  {
+    "id": "local-1e522ac984bdcb6f5afe-file-3",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-1e522ac984bdcb6f5afe-2.mp4",
         "preview": "catalog/assets/local-1e522ac984bdcb6f5afe-2.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-1e522ac984bdcb6f5afe",
+    "seriesPosition": 2
+  },
+  {
+    "id": "local-1e522ac984bdcb6f5afe-file-4",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-1e522ac984bdcb6f5afe-3.mp4",
         "preview": "catalog/assets/local-1e522ac984bdcb6f5afe-3.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-1e522ac984bdcb6f5afe",
+    "seriesPosition": 3
+  },
+  {
+    "id": "local-1e522ac984bdcb6f5afe-file-5",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-1e522ac984bdcb6f5afe-4.mp4",
         "preview": "catalog/assets/local-1e522ac984bdcb6f5afe-4.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-1e522ac984bdcb6f5afe",
+    "seriesPosition": 4
   },
   {
     "id": "local-db108c62d69a7a5aaeb3",
@@ -513,28 +1023,87 @@
         "kind": "video",
         "src": "catalog/assets/local-c282d912fdaebd153802-0.mp4",
         "preview": "catalog/assets/local-c282d912fdaebd153802-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-c282d912fdaebd153802",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-c282d912fdaebd153802-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-c282d912fdaebd153802-1.mp4",
         "preview": "catalog/assets/local-c282d912fdaebd153802-1.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-c282d912fdaebd153802",
+    "seriesPosition": 1
+  },
+  {
+    "id": "local-c282d912fdaebd153802-file-3",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-c282d912fdaebd153802-2.mp4",
         "preview": "catalog/assets/local-c282d912fdaebd153802-2.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-c282d912fdaebd153802",
+    "seriesPosition": 2
+  },
+  {
+    "id": "local-c282d912fdaebd153802-file-4",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-c282d912fdaebd153802-3.mp4",
         "preview": "catalog/assets/local-c282d912fdaebd153802-3.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-c282d912fdaebd153802",
+    "seriesPosition": 3
+  },
+  {
+    "id": "local-c282d912fdaebd153802-file-5",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-c282d912fdaebd153802-4.mp4",
         "preview": "catalog/assets/local-c282d912fdaebd153802-4.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-c282d912fdaebd153802",
+    "seriesPosition": 4
   },
   {
     "id": "local-abc214b9ebf07c26b8e0",
@@ -565,23 +1134,68 @@
         "kind": "video",
         "src": "catalog/assets/local-82e60c1b51b0930d8634-0.mp4",
         "preview": "catalog/assets/local-82e60c1b51b0930d8634-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-82e60c1b51b0930d8634",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-82e60c1b51b0930d8634-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-82e60c1b51b0930d8634-1.mp4",
         "preview": "catalog/assets/local-82e60c1b51b0930d8634-1.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-82e60c1b51b0930d8634",
+    "seriesPosition": 1
+  },
+  {
+    "id": "local-82e60c1b51b0930d8634-file-3",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-82e60c1b51b0930d8634-2.mp4",
         "preview": "catalog/assets/local-82e60c1b51b0930d8634-2.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-82e60c1b51b0930d8634",
+    "seriesPosition": 2
+  },
+  {
+    "id": "local-82e60c1b51b0930d8634-file-4",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-82e60c1b51b0930d8634-3.mp4",
         "preview": "catalog/assets/local-82e60c1b51b0930d8634-3.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-82e60c1b51b0930d8634",
+    "seriesPosition": 3
   },
   {
     "id": "local-117092f59e3dc549a7ad",
@@ -596,18 +1210,49 @@
         "kind": "video",
         "src": "catalog/assets/local-117092f59e3dc549a7ad-0.mp4",
         "preview": "catalog/assets/local-117092f59e3dc549a7ad-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-117092f59e3dc549a7ad",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-117092f59e3dc549a7ad-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-117092f59e3dc549a7ad-1.mp4",
         "preview": "catalog/assets/local-117092f59e3dc549a7ad-1.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-117092f59e3dc549a7ad",
+    "seriesPosition": 1
+  },
+  {
+    "id": "local-117092f59e3dc549a7ad-file-3",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-117092f59e3dc549a7ad-2.mp4",
         "preview": "catalog/assets/local-117092f59e3dc549a7ad-2.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-117092f59e3dc549a7ad",
+    "seriesPosition": 2
   },
   {
     "id": "local-250e55b44a5c25e4b051",
@@ -638,23 +1283,68 @@
         "kind": "image",
         "src": "catalog/assets/local-4cf5b63ee138cfc44000-0.jpg",
         "preview": "catalog/assets/local-4cf5b63ee138cfc44000-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-4cf5b63ee138cfc44000",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-4cf5b63ee138cfc44000-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "image",
         "src": "catalog/assets/local-4cf5b63ee138cfc44000-1.jpg",
         "preview": "catalog/assets/local-4cf5b63ee138cfc44000-1.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-4cf5b63ee138cfc44000",
+    "seriesPosition": 1
+  },
+  {
+    "id": "local-4cf5b63ee138cfc44000-file-3",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "image",
         "src": "catalog/assets/local-4cf5b63ee138cfc44000-2.jpg",
         "preview": "catalog/assets/local-4cf5b63ee138cfc44000-2.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-4cf5b63ee138cfc44000",
+    "seriesPosition": 2
+  },
+  {
+    "id": "local-4cf5b63ee138cfc44000-file-4",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-4cf5b63ee138cfc44000-3.mp4",
         "preview": "catalog/assets/local-4cf5b63ee138cfc44000-3.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-4cf5b63ee138cfc44000",
+    "seriesPosition": 3
   },
   {
     "id": "local-bd289991d953cb331f8f",
@@ -669,18 +1359,49 @@
         "kind": "video",
         "src": "catalog/assets/local-bd289991d953cb331f8f-0.mp4",
         "preview": "catalog/assets/local-bd289991d953cb331f8f-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-bd289991d953cb331f8f",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-bd289991d953cb331f8f-file-2",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-bd289991d953cb331f8f-1.mp4",
         "preview": "catalog/assets/local-bd289991d953cb331f8f-1.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-bd289991d953cb331f8f",
+    "seriesPosition": 1
+  },
+  {
+    "id": "local-bd289991d953cb331f8f-file-3",
+    "title": "",
+    "primary": "Titles",
+    "types": [
+      "Titles"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-bd289991d953cb331f8f-2.mp4",
         "preview": "catalog/assets/local-bd289991d953cb331f8f-2.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-bd289991d953cb331f8f",
+    "seriesPosition": 2
   },
   {
     "id": "local-737ab5591b198f395278",
@@ -695,52 +1416,181 @@
         "kind": "video",
         "src": "catalog/assets/local-737ab5591b198f395278-0.mp4",
         "preview": "catalog/assets/local-737ab5591b198f395278-0.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-737ab5591b198f395278",
+    "seriesPosition": 0
+  },
+  {
+    "id": "local-737ab5591b198f395278-file-2",
+    "title": "",
+    "primary": "Objects",
+    "types": [
+      "Objects"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-737ab5591b198f395278-1.mp4",
         "preview": "catalog/assets/local-737ab5591b198f395278-1.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-737ab5591b198f395278",
+    "seriesPosition": 1
+  },
+  {
+    "id": "local-737ab5591b198f395278-file-3",
+    "title": "",
+    "primary": "Objects",
+    "types": [
+      "Objects"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-737ab5591b198f395278-2.mp4",
         "preview": "catalog/assets/local-737ab5591b198f395278-2.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-737ab5591b198f395278",
+    "seriesPosition": 2
+  },
+  {
+    "id": "local-737ab5591b198f395278-file-4",
+    "title": "",
+    "primary": "Objects",
+    "types": [
+      "Objects"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-737ab5591b198f395278-3.mp4",
         "preview": "catalog/assets/local-737ab5591b198f395278-3.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-737ab5591b198f395278",
+    "seriesPosition": 3
+  },
+  {
+    "id": "local-737ab5591b198f395278-file-5",
+    "title": "",
+    "primary": "Objects",
+    "types": [
+      "Objects"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-737ab5591b198f395278-4.mp4",
         "preview": "catalog/assets/local-737ab5591b198f395278-4.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-737ab5591b198f395278",
+    "seriesPosition": 4
+  },
+  {
+    "id": "local-737ab5591b198f395278-file-6",
+    "title": "",
+    "primary": "Objects",
+    "types": [
+      "Objects"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-737ab5591b198f395278-5.mp4",
         "preview": "catalog/assets/local-737ab5591b198f395278-5.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-737ab5591b198f395278",
+    "seriesPosition": 5
+  },
+  {
+    "id": "local-737ab5591b198f395278-file-7",
+    "title": "",
+    "primary": "Objects",
+    "types": [
+      "Objects"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-737ab5591b198f395278-6.mp4",
         "preview": "catalog/assets/local-737ab5591b198f395278-6.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-737ab5591b198f395278",
+    "seriesPosition": 6
+  },
+  {
+    "id": "local-737ab5591b198f395278-file-8",
+    "title": "",
+    "primary": "Objects",
+    "types": [
+      "Objects"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-737ab5591b198f395278-7.mp4",
         "preview": "catalog/assets/local-737ab5591b198f395278-7.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-737ab5591b198f395278",
+    "seriesPosition": 7
+  },
+  {
+    "id": "local-737ab5591b198f395278-file-9",
+    "title": "",
+    "primary": "Objects",
+    "types": [
+      "Objects"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-737ab5591b198f395278-8.mp4",
         "preview": "catalog/assets/local-737ab5591b198f395278-8.jpg"
-      },
+      }
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-737ab5591b198f395278",
+    "seriesPosition": 8
+  },
+  {
+    "id": "local-737ab5591b198f395278-file-10",
+    "title": "",
+    "primary": "Objects",
+    "types": [
+      "Objects"
+    ],
+    "status": "published",
+    "media": [
       {
         "kind": "video",
         "src": "catalog/assets/local-737ab5591b198f395278-9.mp4",
         "preview": "catalog/assets/local-737ab5591b198f395278-9.jpg"
       }
-    ]
+    ],
+    "previewIndex": 0,
+    "seriesId": "local-737ab5591b198f395278",
+    "seriesPosition": 9
   }
 ]

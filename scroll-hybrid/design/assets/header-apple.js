@@ -110,12 +110,14 @@ function prepareHeaderApple(gltf) {
 }
 
 export function mountHeaderApple(getIntroScrollProgress, {
+  appleStyle,
   animateIntro = true,
   getPlacement,
   getScrollRollDistance,
   keepInViewport = false,
   hostParent = document.body,
   onFirstFrame,
+  onEntryEnd,
   getEntryState,
 } = {}) {
   const pose = {
@@ -162,7 +164,7 @@ export function mountHeaderApple(getIntroScrollProgress, {
   host.setAttribute('aria-hidden', 'true');
   if (getEntryState) host.style.visibility = 'hidden';
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile() ? 2 : 1.5));
+  renderer.setPixelRatio(Math.min(3, Math.max(2, devicePixelRatio), Math.sqrt(10000000 / (innerWidth * viewHeight()))));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
@@ -554,6 +556,29 @@ export function mountHeaderApple(getIntroScrollProgress, {
     }
   }
   let appleFrameDirty = true;
+  const ink = { value: false };
+  const blue = { value: false };
+  // Keep a single antialiased edge around the flat cast shadow.
+  groundMat.onBeforeCompile = shader => {
+    shader.uniforms.flatInk = ink;
+    shader.fragmentShader = 'uniform bool flatInk;\n' + shader.fragmentShader.replace(
+      '#include <colorspace_fragment>',
+      `if (flatInk) {
+        float coverage = gl_FragColor.a;
+        float edge = max(0.0001, 0.5 * fwidth(coverage));
+        gl_FragColor.a = opacity * smoothstep(0.5 * opacity - edge, 0.5 * opacity + edge, coverage);
+      }
+      #include <colorspace_fragment>`);
+  };
+  function updateInk() {
+    const style = appleStyle?.querySelector('input:checked')?.value;
+    ink.value = !!style && style !== 'green';
+    blue.value = style === 'blue';
+    groundMat.color.setHex(blue.value ? 0x0a1ae9 : 0);
+    appleFrameDirty = true;
+  }
+  appleStyle?.addEventListener('change', updateInk);
+  updateInk();
   function placeApple() {
     if (!alive) return;
     appleFrameDirty = true;
@@ -729,7 +754,7 @@ export function mountHeaderApple(getIntroScrollProgress, {
     if (lastWidth === innerWidth && lastHeight === height) return;
     lastWidth = innerWidth;
     lastHeight = height;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile() ? 2 : 1.5));
+    renderer.setPixelRatio(Math.min(3, Math.max(2, devicePixelRatio), Math.sqrt(10000000 / (innerWidth * viewHeight()))));
     if (isMobile()) {
       appleRoll = null;
       drag.active = false;
@@ -748,7 +773,37 @@ export function mountHeaderApple(getIntroScrollProgress, {
       node.castShadow = true;
       node.receiveShadow = false;
       const mats = Array.isArray(node.material) ? node.material : [node.material];
-      for (const material of mats) if (material) material.shadowSide = THREE.DoubleSide;
+      for (const material of mats) {
+        if (!material) continue;
+        material.shadowSide = THREE.DoubleSide;
+        if (!appleStyle) continue;
+        // View-space normals keep the printed highlight in place as the fruit rolls.
+        material.onBeforeCompile = shader => {
+          shader.uniforms.flatInk = ink;
+          shader.uniforms.blueInk = blue;
+          shader.uniforms.stalk = { value: !!node.userData.appleStem };
+          shader.fragmentShader = 'uniform bool flatInk, blueInk, stalk;\n' + shader.fragmentShader.replace(
+            '#include <colorspace_fragment>',
+            `#include <colorspace_fragment>
+            if (flatInk) {
+              float lightBand = dot(normal, normalize(vec3(-0.54, 0.52, 1.0)));
+              float edge = max(fwidth(lightBand), 0.001);
+              vec3 blue = vec3(10., 26., 233.) / 255.;
+              float shade = smoothstep(0.06-edge, 0.06+edge, lightBand);
+              vec3 base = blueInk ? blue : vec3(106., 201., 14.) / 255.;
+              vec3 dark = blueInk ? blue * 0.64 : vec3(50., 135., 7.) / 255.;
+              // A tapered arc along the upper left shoulder.
+              float u = dot(normal.xy, vec2(0.7071, 0.7071));
+              float v = dot(normal.xy, vec2(-0.7071, 0.7071));
+              vec2 arc = vec2(u / 0.28, (v - 0.62 + 0.88*u*u) / 0.056);
+              float d = length(arc);
+              float aa = max(0.001, 0.55 * fwidth(d));
+              float shine = 1. - smoothstep(1.-aa, 1.+aa, d);
+              vec3 wood = blueInk ? blue * 0.48 : mix(vec3(0.31,0.15,0.055), vec3(0.61,0.33,0.12), shade);
+              gl_FragColor.rgb = stalk ? wood : mix(mix(dark, base, shade), vec3(1.), shine * 0.84);
+            }`);
+        };
+      }
     });
     appleModel = new THREE.Group();
     appleModel.add(fitted);
@@ -789,6 +844,7 @@ export function mountHeaderApple(getIntroScrollProgress, {
     if (progress > 1.5 && !introChanged) return;
     const landed = wasFlying && !flying;
     wasFlying = flying;
+    if (landed) onEntryEnd?.();
     if (introChanged || placementChanged || rollChanged || !appleModel || flying || landed || appleRolling() || drag.active || Math.abs(drag.yaw) > 0.0004 || Math.abs(drag.pitch) > 0.0004 || Math.abs(gaze.x - gaze.sx) > 0.002 || Math.abs(gaze.y - gaze.sy) > 0.002) {
       placeApple();
     } else if (appleRoll && !appleRolling()) {

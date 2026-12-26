@@ -1,11 +1,17 @@
+import { filterMotion } from './filter-motion.mjs';
+import { feedColumns, sizeFeedTiles } from './packed-grid.mjs?v=pixel-gap';
+import { loadStill } from './still-progress.mjs';
+import { feedSpans, layoutFor, mountFeedSettings } from './feed-spans.mjs?v=pixel-gap';
+import { mountFlag, flagRatio } from './flags.mjs?v=folds';
+import { smoothScroll, scrollSettings, mountScrollSettings } from './smooth-scroll.mjs?v=tuning';
 import { responsive } from './responsive.mjs?v=20';
 import { gridAssets, avifGrid } from './grid.mjs?v=dec19';
-import { types, plan, duplicateWorks, withoutDuplicates } from './model.mjs?v=tag-list-22';
+import { types, duplicateWorks, withoutDuplicates } from './model.mjs?v=tag-list-22';
 import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
 import { boardPin, mountDarts } from './index-darts.mjs?v=board-insets';
-import { mountDartThrow } from './index-dart-throw.mjs?v=packed-grid';
-import { mountIndexZoom } from './index-zoom.mjs?v=20';
-import { revealPoster } from '../design/case-covers/poster-reveal.js?v=original-art';
+import { mountDartThrow, dartButton } from './index-dart-throw.mjs?v=shared-button';
+import { mountIndexZoom } from './index-zoom.mjs?v=related-preview';
+import { revealPoster } from '../design/case-covers/poster-reveal.js?v=feed-quality';
 
 const vinylDiscs = new Set([
   'design/case-covers/preview-assets/euphoria/a521a.webp',
@@ -64,9 +70,7 @@ export function mountIndex(page, initialCatalog) {
         <circle class="index-darts-bull" r="9" fill="none" />
       </g>
     </svg>
-    <button class="index-dart-launch" type="button" aria-label="Drag to throw a dart">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 19 14 13 12 13 22 11 22 11 12 5 14Z" /></svg>
-    </button>
+    ${dartButton}
   </div>
   <div class="index-sidebar-controls">
     <div class="index-category-preview" aria-hidden="true"></div>
@@ -105,6 +109,9 @@ export function mountIndex(page, initialCatalog) {
   chrome.querySelector('.index-all').href = new URL('#/index', location.href).href;
   for (const type of ['All', ...types]) {
     const filterLink = link(type, type === 'All' ? '#/index' : '#/index?type=' + encodeURIComponent(type), filters);
+    const caption = document.createElement('span');
+    caption.append(...filterLink.childNodes);
+    filterLink.append(caption);
     filterLink.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'touch') showPreview(type);
     });
@@ -124,8 +131,7 @@ export function mountIndex(page, initialCatalog) {
   const filterDot = element('span', '', filters);
   filterDot.className = 'index-filter-dot';
   filterDot.setAttribute('aria-hidden', 'true');
-  const labelRange = document.createRange();
-  let dotAnimation;
+  const moveDot = filterMotion(filters, filterDot);
 
   function setActiveFilter(selected) {
     for (const [label, filterLink] of filterLinks) {
@@ -139,38 +145,18 @@ export function mountIndex(page, initialCatalog) {
     const active = filters.querySelector('[aria-current="page"]');
     if (!active || filters.hidden) return;
     const thumbSize = mobile.matches ? 24 : Number.parseFloat(getComputedStyle(scale).fontSize) * 1.2;
-    filterDot.style.setProperty('--filter-dot-size', thumbSize + 'px');
-    labelRange.selectNodeContents(active);
-    const label = labelRange.getBoundingClientRect();
-    const bounds = filters.getBoundingClientRect();
-    const x = label.right - bounds.left + filters.scrollLeft + 'px';
-    const y = label.top + label.height / 2 - bounds.top + filters.scrollTop + 'px';
-    if (filterDot.style.getPropertyValue('--dot-x') === x &&
-        filterDot.style.getPropertyValue('--dot-y') === y) return dotAnimation;
-
-    const fly = animate && filterDot.hasAttribute('data-positioned') && !reducedMotion.matches;
-    const from = fly ? getComputedStyle(filterDot).transform : null;
-    dotAnimation?.cancel();
-    filterDot.style.setProperty('--dot-x', x);
-    filterDot.style.setProperty('--dot-y', y);
-    filterDot.setAttribute('data-positioned', '');
-    if (fly) {
-      dotAnimation = filterDot.animate(
-        [from, getComputedStyle(filterDot).transform].map(transform => ({transform})),
-        {duration:280, easing:'cubic-bezier(.22, 1, .36, 1)'},
-      );
-    }
-    return fly ? dotAnimation : undefined;
+    const shift = thumbSize + (mobile.matches ? 4 : parseFloat(getComputedStyle(active).fontSize) * .286);
+    return moveDot(filterLinks.values(), active, thumbSize, shift, animate);
   }
 
   new ResizeObserver(() => positionFilterDot()).observe(filters);
   const positions = new Map();
   const mobile = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)');
-  const desktopGridSizes = {Logotypes:15, Letterings:14};
+  const desktopGridSizes = {All:15, Logotypes:15, Letterings:14};
   const gridSizes = new Map();
   function gridSizeKey(filter) {
-    if (mobile.matches) return 'mobile';
-    return Object.hasOwn(desktopGridSizes, filter) ? filter : 'desktop';
+    if (mobile.matches) return 'mobile:' + filter;
+    return filter;
   }
   function restoreGridSize(filter) {
     const key = gridSizeKey(filter);
@@ -194,6 +180,7 @@ export function mountIndex(page, initialCatalog) {
     if (flight) await flight.finished.catch(() => {});
     if (selection !== servicesSelection || !servicesDialog.open) return;
     dismissServices();
+    if (requestFeedTop(type)) return;
     location.hash = hash;
   }
 
@@ -231,7 +218,7 @@ export function mountIndex(page, initialCatalog) {
   });
   servicesDialog.addEventListener('close', () => {
     servicesAnimation?.cancel();
-    dotAnimation?.cancel();
+    filterDot.getAnimations().forEach(animation => animation.cancel());
     resetDartThrow();
     services.setAttribute('aria-expanded', 'false');
     if (mobile.matches && !page.hidden && !sidebar.hidden) services.focus({preventScroll:true});
@@ -252,7 +239,8 @@ export function mountIndex(page, initialCatalog) {
   }
   function clearContent() {
     tileObserver.disconnect();
-    retinaGrid.disconnect();
+    gridQuality.disconnect();
+    nearbyImages.disconnect();
     if (packedGrid) {
       packedGridObserver.disconnect();
       packedGrid = null;
@@ -263,6 +251,9 @@ export function mountIndex(page, initialCatalog) {
   const endpoint = document.querySelector('meta[name="catalog-api"]')?.content;
   const snapshot = document.querySelector('meta[name="catalog-snapshot"]')?.content;
   let catalog, request, current;
+  // Case slides are scoped to this viewer session and never enter the Index feed.
+  let story;
+  const viewerCatalog = () => story || catalog;
   let orderedWorks;
   let packedGrid;
   let packedOrder;
@@ -278,7 +269,40 @@ export function mountIndex(page, initialCatalog) {
   let previewType;
   const filterPreviews = new Map();
   let resizeFrame;
+  const gridScroll = smoothScroll({ wrapper: root, content: root, eventsTarget: page });
+  let pendingFeedTop;
+  function scrollFeedTop() {
+    const scroller = gridScroll.current;
+    if (scroller && !reducedMotion.matches) {
+      scroller.resize();
+      scroller.scrollTo(0, {duration: scrollSettings.duration, easing: t => 1 - (1 - t) ** 3});
+    } else {
+      root.scrollTo({top: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth'});
+    }
+  }
+
+  function requestFeedTop(filter) {
+    if (current.filter === filter) {
+      pendingFeedTop = undefined;
+      scrollFeedTop();
+      return true;
+    }
+    pendingFeedTop = {filter, from: root.scrollTop};
+    return false;
+  }
+
+  document.addEventListener('click', event => {
+    if (!current || current.id || page.hidden || servicesDialog.open || settings.open ||
+        event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+        event.shiftKey || event.altKey) return;
+    const link = event.target.closest('.index-filters a, .index-all, #mobile-portfolio-nav a:first-child');
+    if (!link) return;
+    const filter = new URLSearchParams(link.hash.split('?')[1]).get('type') || 'All';
+    if (requestFeedTop(filter)) event.preventDefault();
+  }, true);
+
   page.addEventListener('wheel', event => {
+    if (gridScroll.current || event.target.closest('.feed-settings')) return;
     if (!current || current.id || servicesDialog.open || event.defaultPrevented || event.ctrlKey || event.metaKey ||
         root.contains(event.target) || !event.deltaY) return;
     const pixelsPerUnit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 :
@@ -303,6 +327,7 @@ export function mountIndex(page, initialCatalog) {
   let catalogChanged = false;
   let refreshing = false;
   const updates = endpoint && typeof BroadcastChannel === 'function' ? new BroadcastChannel('vanok-index') : null;
+  const localPreviewCatalog = !endpoint && snapshot && ['localhost', '127.0.0.1'].includes(location.hostname);
   const catalogCacheKey = 'index-catalog:' + (endpoint || snapshot);
   function rememberCatalog(data) {
     try {
@@ -313,7 +338,7 @@ export function mountIndex(page, initialCatalog) {
   }
 
   function cachedGrid() {
-    if (current?.id || !initialCatalog) return;
+    if (localPreviewCatalog || current?.id || !initialCatalog) return;
     try {
       const cached = JSON.parse(sessionStorage.getItem(catalogCacheKey));
       if (!cached?.saved || Date.now()-cached.saved > 30000) return;
@@ -376,7 +401,7 @@ export function mountIndex(page, initialCatalog) {
     catalogChanged = true;
     refreshCatalog();
   });
-  if (endpoint) {
+  if (endpoint || localPreviewCatalog) {
     const sync = () => {
       if (document.hidden || !current || !catalog || refreshing) return;
       catalogChanged = true;
@@ -384,7 +409,7 @@ export function mountIndex(page, initialCatalog) {
     };
     document.addEventListener('visibilitychange', sync);
     window.addEventListener('focus', sync);
-    window.setInterval(sync, 60000);
+    window.setInterval(sync, localPreviewCatalog ? 10000 : 60000);
   }
   root.addEventListener('click', event => {
     if (!current?.id || event.defaultPrevented ||
@@ -421,12 +446,12 @@ export function mountIndex(page, initialCatalog) {
         const source = artworkPreview(file);
         if (source) image(source, media, '', 480, true);
         else element('span', workLabel(work), media);
-        const project = catalog.cases.find(item => item.id === work.caseId);
+        const project = viewerCatalog().cases.find(item => item.id === work.caseId);
         const title = detailText(project?.title);
         if (!hasDetails(project)) {
           preview.setAttribute('data-media-only', '');
           const group = project ? 'caseId' : 'seriesId';
-          const related = work[group] && catalog.works.some(item => item.id !== work.id && item[group] === work[group]);
+          const related = work[group] && viewerCatalog().works.some(item => item.id !== work.id && item[group] === work[group]);
           if (related || work.media.length > 1) preview.setAttribute('data-related', '');
         }
         if (title) {
@@ -523,7 +548,28 @@ export function mountIndex(page, initialCatalog) {
     finishViewerSwipe(direction);
   }, {passive:false});
   root.addEventListener('touchcancel', () => finishViewerSwipe(), {passive:true});
+  const settings = mountFeedSettings(page, () => {
+    if (!current || current.id) return;
+    positions.set(current.filter, root.scrollTop);
+    render(true);
+  });
+  mountScrollSettings(settings);
   document.addEventListener('keydown', event => {
+    if (page.hidden || !current || servicesDialog.open || event.defaultPrevented ||
+        event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+    if (event.code === 'KeyM' && !current.id &&
+        (settings.open || !event.target.closest('input, textarea, [contenteditable="true"]'))) {
+      event.preventDefault();
+      if (!event.repeat) settings.open ? settings.close() : settings.openFor(current.filter);
+      return;
+    }
+    if (settings.open) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        settings.close();
+      }
+      return;
+    }
     if (page.hidden || !current || servicesDialog.open || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
         event.target.closest('video, textarea, input, [contenteditable="true"]')) return;
     if (event.key === 'Escape') {
@@ -560,6 +606,7 @@ export function mountIndex(page, initialCatalog) {
   }
 
   function viewerWorks(filter) {
+    if (story) return story.works;
     const works = gridWorks(filter);
     if (packedOrder?.filter !== filter) return works;
     const indexes = packedOrder.indexes;
@@ -567,9 +614,9 @@ export function mountIndex(page, initialCatalog) {
   }
 
   function stepGrid(direction, wrap = false) {
-    if (!catalog) return false;
+    if (!viewerCatalog()) return false;
     const {id, filter} = current;
-    const works = wrap && !orderedWorks ? catalog.works.filter(work => visibleInFilter(work, filter)) : viewerWorks(filter);
+    const works = wrap && !orderedWorks && !story ? catalog.works.filter(work => visibleInFilter(work, filter)) : viewerWorks(filter);
     const index = works.findIndex(work => work.id === id);
     const next = wrap
       ? index < 0 ? works.at(direction > 0 ? 0 : -1) : works[(index + direction + works.length) % works.length]
@@ -590,19 +637,6 @@ export function mountIndex(page, initialCatalog) {
   }
   const visibleVideos = new Set();
   const playingVideos = new Set();
-  let scrollEndTimer;
-  let scrolling = false;
-  root.addEventListener('scroll', () => {
-    if (!mobile.matches || current?.id) return;
-    if (!scrolling) {
-      scrolling = true;
-      stopPosterPrint?.();
-    }
-    clearTimeout(scrollEndTimer);
-    scrollEndTimer = setTimeout(() => {
-      scrolling = false;
-    }, 140);
-  }, {passive:true});
   function updateGridPlayback() {
     const next = new Set(current?.id || document.hidden || reducedMotion.matches ? [] :
       [...visibleVideos].filter(clip => clip.isConnected && clip !== zoom.surface)
@@ -614,13 +648,14 @@ export function mountIndex(page, initialCatalog) {
     }
     for (const clip of next) {
       if (playingVideos.has(clip)) continue;
-      playingVideos.add(clip);
       activateGridVideo(clip);
+      playingVideos.add(clip);
       clip.play().catch(() => {});
     }
   }
   const videoObserver = new IntersectionObserver(entries => {
-    for (const {target, isIntersecting, intersectionRatio} of entries) {
+    for (const {target, isIntersecting, intersectionRatio, boundingClientRect} of entries) {
+      if (!target.isConnected) continue;
       if (isIntersecting && intersectionRatio >= 0.001) {
         if (target.dataset.poster && !target.poster) {
           const preview = new Image();
@@ -633,7 +668,8 @@ export function mountIndex(page, initialCatalog) {
             target.preload = 'auto';
             activateGridVideo(target);
           };
-          preview.src = target.dataset.poster;
+          preview.src = boundingClientRect.width * devicePixelRatio > 480
+            ? target.dataset.fullPoster : target.dataset.poster;
           delete target.dataset.poster;
         }
         visibleVideos.add(target);
@@ -648,22 +684,35 @@ export function mountIndex(page, initialCatalog) {
   }
   document.addEventListener('visibilitychange', updateGridPlayback);
   reducedMotion.addEventListener('change', updateGridPlayback);
-  let nextPosterPrint = 0;
-  let printOnReturn = false;
-  let stopPosterPrint;
-  const posterObserver = new IntersectionObserver(entries => {
-    for (const {target, isIntersecting} of entries) {
-      if (!isIntersecting || current?.id) continue;
-      posterObserver.unobserve(target);
-      if (reducedMotion.matches) continue;
-      if (scrolling) continue;
-      if (!printOnReturn && (Date.now() < nextPosterPrint || Math.random() >= 1 / 5)) continue;
-      printOnReturn = false;
-      nextPosterPrint = Date.now() + (5 + Math.random() * 3) * 1000;
-      stopPosterPrint?.();
-      stopPosterPrint = revealPoster(target, target.currentSrc || target.src, {restoreOnEnd: true});
+  const visiblePosters = new Map();
+  let returningToGrid = false;
+  function resumePosters() {
+    // Treat posters already on screen as seen until they leave the viewport.
+    const bounds = root.getBoundingClientRect();
+    for (const poster of root.querySelectorAll('[data-poster-artwork]')) {
+      const rect = poster.getBoundingClientRect();
+      if (rect.bottom > bounds.top && rect.top < bounds.bottom) visiblePosters.set(poster, null);
     }
-  }, {root, threshold: .6});
+    returningToGrid = false;
+  }
+  function stopPoster(target) {
+    visiblePosters.get(target)?.();
+    visiblePosters.delete(target);
+  }
+  function stopPosterPrint() {
+    for (const target of visiblePosters.keys()) stopPoster(target);
+  }
+  const posterObserver = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting, intersectionRatio} of entries) {
+      if (!isIntersecting || !target.isConnected || current?.id || root.hidden) {
+        stopPoster(target);
+        continue;
+      }
+      if (returningToGrid || !intersectionRatio || reducedMotion.matches || visiblePosters.has(target)) continue;
+      const source = target.currentSrc || target.src;
+      if (source) visiblePosters.set(target, revealPoster(target, source, {restoreOnEnd: true}));
+    }
+  }, {root, threshold: [0, .01]});
 
   function element(tag, value, parent) {
     const node = document.createElement(tag);
@@ -698,30 +747,72 @@ export function mountIndex(page, initialCatalog) {
 
   // At fullscreen use only losslessly encoded derivatives with enough
   // physical pixels for the contained artwork. Always keep the source fallback.
-  function displaySizes(img, src) {
+  let stillRequest;
+  function fetchStill(img, src, media, ratio) {
+    stillRequest?.abort();
+    stillRequest = new AbortController();
     const variants = responsive[gridAssets[catalogAssetPath(src)]];
-    if (!variants || /[?#]/.test(src)) return;
-    const [width,height,...sizes] = variants;
-    const candidates = sizes.filter(w => w > 960).map(w => derivative(src, '-r1-'+w+'.webp')+' '+w+'w');
-    if (!candidates.length) return;
-    img.sizes = 'min(100vw, '+Math.ceil(width / height * 100)+'vh)';
-    img.srcset = [...candidates, src+' '+width+'w'].join(', ');
+    let url = src;
+    if (variants && !/[?#]/.test(src)) {
+      const [width, height, ...sizes] = variants;
+      ratio ||= width / height;
+      const needed = Math.min(innerWidth, innerHeight * ratio) * devicePixelRatio;
+      const size = sizes.filter(w => w > 960 && w >= needed && w < width).sort((a,b) => a-b)[0];
+      if (size) url = derivative(src, '-r1-' + size + '.webp');
+    }
+    const local = catalogAssetPath(url);
+    if (localPreviewCatalog && local !== url && /^(catalog|design)\//.test(local)) url = local;
+    return loadStill(img, url, src, media, ratio || mediaRatios[catalogAssetPath(src)], stillRequest.signal);
   }
 
-  const retinaGrid = new ResizeObserver(entries => {
+  // Only decode larger images near the viewport. The grid mounts lightweight
+  // previews a full screen ahead, including tiles that may never be seen.
+  const gridFiles = new WeakMap();
+  const gridQuality = new ResizeObserver(entries => {
     for (const {target, contentRect} of entries) {
-      if (!target.isConnected || target.closest('[data-featured]')) continue;
+      if (!target.isConnected || target.closest('[data-featured]') || !contentRect.width) continue;
+      if (target.tagName === 'VIDEO') {
+        if (playingVideos.has(target)) activateGridVideo(target, contentRect);
+        continue;
+      }
       const img = target.querySelector('img');
-      if (!img || contentRect.width * devicePixelRatio <= 480) continue;
-      retinaGrid.unobserve(target);
+      const file = gridFiles.get(target);
+      if (!img || !file) continue;
+      const pixels = Math.ceil(contentRect.width * devicePixelRatio);
+      if (pixels <= 480 || pixels <= Number(img.dataset.gridPixels)) continue;
+      const full = originalArtwork(file.webSrc || file.src);
+      const variants = responsive[gridAssets[catalogAssetPath(full)]];
+      const width = variants?.slice(2).find(w => w >= pixels);
+      const displayWidth = Math.min(1600, 2400 * file.width / file.height);
+      const display = file.display && pixels <= displayWidth ? file.display : full;
+      const url = (width && derivative(full, '-r1-' + width + '.webp')) || display;
+      if (img.dataset.upgrade === url) continue;
+      if (img.currentSrc === new URL(full, document.baseURI).href && img.naturalWidth) continue;
+      img.dataset.upgrade = url;
       const large = new Image();
-      large.fetchPriority = 'low';
-      large.src = target.dataset.retina;
-      large.decode().then(() => {
-        if (target.isConnected && !target.closest('[data-featured]')) img.src = large.src;
-      }).catch(() => {});
+      large.fetchPriority = 'auto';
+      large.src = url;
+      const valid = () => target.isConnected && img.dataset.upgrade === url;
+      large.decode().catch(error => {
+        if (!valid() || url === full) throw error;
+        large.src = full;
+        return large.decode();
+      }).then(() => {
+        if (!valid()) return;
+        img.dataset.gridPixels = large.naturalWidth;
+        img.removeAttribute('srcset');
+        img.src = large.src;
+      }).catch(() => {
+        if (valid()) delete img.dataset.upgrade;
+      });
     }
   });
+  const nearbyImages = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (isIntersecting && target.isConnected) gridQuality.observe(target);
+      else gridQuality.unobserve(target);
+    }
+  }, {root, rootMargin:'25% 0px'});
 
   // Keep the sharpest recently decoded preview. Never let a Related tile
   // downgrade a cached grid image, or retain an unbounded number of bitmaps.
@@ -738,13 +829,21 @@ export function mountIndex(page, initialCatalog) {
     return available.get(key)?.src || derivative(key, '-480.webp') || file.display ||
       (key !== (file.webSrc || file.src) ? key : '');
   }
+  function relatedPreview(id) {
+    const thumb = relatedStrip?.nav.querySelector(`[data-work-id="${CSS.escape(id)}"] img`);
+    return thumb?.naturalWidth ? thumb.currentSrc || thumb.src : '';
+  }
   let pendingStill;
-  function showStill(file, media, alt) {
+  function showStill(file, media, alt, id) {
     const source = originalArtwork(file.webSrc || file.src);
     const img = image(source, media, alt, undefined, true);
+    mountFlag(img, id);
     pendingStill = img;
     const frame = img.parentElement;
-    const preview = previewSource(file);
+    const selected = viewerCatalog().works.find(work => work.id === id);
+    const isCover = selected?.media[selected.previewIndex || 0] === file;
+    const preview = story?.zoom?.id === id ? file.src :
+      (isCover && relatedPreview(id)) || previewSource(file);
     if (!preview || preview === source) return;
     const small = new Image();
     small.alt = '';
@@ -774,7 +873,7 @@ export function mountIndex(page, initialCatalog) {
     clearTimeout(warmTimer);
     warmTimer = setTimeout(() => {
       if (current?.id !== work.id) return;
-      const siblings = work.caseId ? catalog.works.filter(w => w.caseId === work.caseId) : gridWorks(current.filter);
+      const siblings = work.caseId ? viewerCatalog().works.filter(w => w.caseId === work.caseId) : gridWorks(current.filter);
       const at = siblings.indexOf(work);
       if (at < 0) return;
       for (const step of [1,-1]) {
@@ -787,18 +886,31 @@ export function mountIndex(page, initialCatalog) {
   function upgradeZoom(surface, preview, file, id) {
     const source = originalArtwork(file.webSrc || file.src);
     if (preview.currentSrc === new URL(source, document.baseURI).href && preview.naturalWidth) return;
+    if (surface.dataset.state === 'loading') {
+      const thumb = relatedPreview(id) || previewSource(file);
+      if (thumb) {
+        const small = new Image();
+        small.className = 'index-low-res';
+        small.alt = '';
+        small.src = thumb;
+        surface.append(small);
+      }
+    }
     const full = new Image();
     full.alt = '';
     full.className = preview.className;
     full.classList.add('index-full-image');
     full.fetchPriority = 'high';
     pendingStill = full;
-    displaySizes(full, source);
-    full.src = source;
+    const media = root.querySelector('.index-detail .index-viewer-media');
+    if (!media) return;
+    const loaded = fetchStill(full, source, media, preview.naturalWidth / preview.naturalHeight);
     const active = () => zoom.surface === surface && current?.id === id && pendingStill === full;
-    full.decode().then(() => {
-      if (active()) surface.append(full);
-    }).catch(() => {
+    loaded.then(ok => {
+      if (ok && active()) {
+        surface.querySelector('.index-low-res')?.remove();
+        return surface.append(full);
+      }
       if (!active()) return;
       zoom.cancel();
       render();
@@ -859,7 +971,7 @@ export function mountIndex(page, initialCatalog) {
           // WebKit can reuse the failed request for an unchanged URL.
           const url = new URL(source, document.baseURI);
           url.searchParams.set('retry', Date.now());
-          img.src = url.href;
+          fetchStill(img, url.href, parent);
         };
         return;
       }
@@ -871,18 +983,23 @@ export function mountIndex(page, initialCatalog) {
       img.sizes = 'auto, (max-width: 700px) 48vw, 32vw';
       img.srcset = [240, 480, 800].map(width => `${previewUrl(source, width)} ${width}w`).join(', ');
     }
-    if (!previewWidth) displaySizes(img, source);
-    if (thumb && previewWidth === 480 && responsive[gridAssets[asset]]?.includes(960) &&
-        parent.matches('.index-grid a, a[data-work-id]')) {
-      frame.dataset.retina = derivative(source, '-r1-960.webp');
-      retinaGrid.observe(frame);
-    }
-    img.src = optimized;
+    if (!previewWidth) fetchStill(img, source, parent);
+    else img.src = optimized;
     return img;
   }
 
-  function activateGridVideo(node) {
-    if (!node.getAttribute('src') && node.dataset.source) node.src = node.dataset.source;
+  function activateGridVideo(node, bounds = node.getBoundingClientRect()) {
+    const {full, source} = node.dataset;
+    const large = bounds.width * devicePixelRatio > 480 || bounds.height * devicePixelRatio > 600;
+    if (large && full && source !== full && !node.hasAttribute('data-full-failed')) {
+      const time = node.currentTime;
+      node.dataset.source = full;
+      node.src = full;
+      if (time) node.addEventListener('loadedmetadata', () => {
+        if (time < node.duration) node.currentTime = time;
+      }, {once:true});
+      if (playingVideos.has(node)) node.play().catch(() => {});
+    } else if (!node.getAttribute('src') && source) node.src = source;
   }
 
   function video(file, parent, autoplay, grid = false) {
@@ -895,17 +1012,23 @@ export function mountIndex(page, initialCatalog) {
       node.dataset.loading = '';
       if (!poster) node.preload = 'metadata';
       node.addEventListener('loadeddata', () => { delete node.dataset.loading; }, {once:true});
-      node.dataset.source = file.clip || derivative(file.src, '.mp4') || source;
-      if (node.dataset.source !== source) {
+      const clip = file.clip || derivative(file.src, '.mp4') || source;
+      node.dataset.full = source;
+      node.dataset.source = clip;
+      if (clip !== source) {
         node.addEventListener('error', () => {
-          if (node.src === node.dataset.source) {
-            node.dataset.source = source;
-            node.src = source;
-            if (playingVideos.has(node)) node.play().catch(() => {});
-          }
+          if (!node.isConnected || !node.getAttribute('src')) return;
+          const failedFull = node.dataset.source === source;
+          if (failedFull) node.dataset.fullFailed = '';
+          node.dataset.source = failedFull ? clip : source;
+          node.src = node.dataset.source;
+          if (playingVideos.has(node) || node === zoom.surface) node.play().catch(() => {});
         }, {once:true});
       }
-      if (poster) node.dataset.poster = poster;
+      if (poster) {
+        node.dataset.poster = poster;
+        node.dataset.fullPoster = file.preview;
+      }
     } else {
       if (poster) {
         const still = new Image();
@@ -1068,92 +1191,12 @@ export function mountIndex(page, initialCatalog) {
   }
 
   function layoutPackedGrid(grid, columns) {
-    grid.style.setProperty('--packed-columns', columns);
-    const styles = getComputedStyle(grid);
-    const width = grid.clientWidth;
-    const gap = parseFloat(styles.columnGap);
-    const rowHeight = parseFloat(styles.gridAutoRows);
-    const trackWidth = Math.max(1, (width - (columns - 1) * gap) / columns);
+    const width = sizeFeedTiles(grid, columns);
     if (packedGrid?.grid !== grid) {
       packedGridObserver.disconnect();
       packedGridObserver.observe(grid);
     }
     packedGrid = {grid, columns, width};
-    const tiles = [...grid.children];
-    const wordmarkIndex = tiles.findIndex(tile => tile.dataset.workId === glukozaWordmarkId);
-    const heights = Array(columns).fill(0);
-    const accentInterval = 5;
-    const openSpaces = [];
-    let accent;
-
-    function tileRows(index, size) {
-      const ratio = Number(tiles[index].style.getPropertyValue('--media-ratio'));
-      const artWidth = (trackWidth + gap) * size - gap;
-      return Math.max(1, Math.ceil((artWidth / ratio + gap) / rowHeight));
-    }
-
-    function placeSingle(rows, skyline, spaces) {
-      const available = spaces.find(space => space.end - space.row >= rows);
-      if (available) {
-        const {start, row} = available;
-        available.row += rows;
-        return {start, row};
-      }
-      const row = Math.min(...skyline);
-      const start = skyline.indexOf(row);
-      skyline[start] += rows;
-      return {start, row};
-    }
-
-    function findWidePlacement(skyline, size) {
-      let best;
-      for (let start = 0; start + size <= columns; start++) {
-        const neighbors = skyline.slice(start, start + size);
-        const row = Math.max(...neighbors);
-        const emptyRows = neighbors.reduce((total, height) => total + row - height, 0);
-        if (!best || emptyRows < best.emptyRows || (emptyRows === best.emptyRows && row < best.row)) {
-          best = {start, row, emptyRows};
-        }
-      }
-      return best;
-    }
-
-    function chooseAccent(first) {
-      const preview = [...heights];
-      const spaces = openSpaces.map(space => ({...space}));
-      let best;
-      // Try each work in this group before placing it, keeping the tightest fit.
-      for (let index = first; index < first + accentInterval; index++) {
-        const placement = findWidePlacement(preview, 2);
-        if (!best || placement.emptyRows <= best.emptyRows) best = {...placement, index};
-        placeSingle(tileRows(index, 1), preview, spaces);
-      }
-      return best;
-    }
-
-    tiles.forEach((tile, index) => {
-      if (columns > 1 && index % accentInterval === 0) {
-        const groupEnd = index + accentInterval;
-        const hasWordmark = wordmarkIndex >= index && wordmarkIndex < groupEnd;
-        accent = !hasWordmark && groupEnd <= tiles.length ? chooseAccent(index) : undefined;
-      }
-      const isWordmark = index === wordmarkIndex;
-      const size = isWordmark ? Math.min(3, columns) : accent?.index === index ? 2 : 1;
-      const rows = tileRows(index, size);
-      let start;
-      let row;
-      if (size === 1) {
-        ({start, row} = placeSingle(rows, heights, openSpaces));
-      } else {
-        ({start, row} = isWordmark ? findWidePlacement(heights, size) : accent);
-        for (let column = start; column < start + size; column++) {
-          if (heights[column] < row) openSpaces.push({start: column, row: heights[column], end: row});
-        }
-        heights.fill(row + rows, start, start + size);
-      }
-      tile.style.gridColumn = `${start + 1} / span ${size}`;
-      tile.style.gridRow = `${row + 1} / span ${rows}`;
-    });
   }
 
   function queuePackedGridLayout() {
@@ -1166,6 +1209,27 @@ export function mountIndex(page, initialCatalog) {
     });
   }
 
+  let posterCatalog;
+  let animatedPosterIds;
+  function animatesPoster(item) {
+    if (!item.types.includes('Posters')) return false;
+    if (posterCatalog !== catalog.works) {
+      posterCatalog = catalog.works;
+      const eligible = posterCatalog.filter(work => {
+        if (!work.types.includes('Posters')) return false;
+        const file = work.media[work.previewIndex || 0];
+        if (!file || file.kind === 'video' || !(file.preview || file.kind === 'image')) return false;
+        const source = artworkPreview(file);
+        return source && !isSvg(source);
+      });
+      // Keep the existing selection and restore one in three skipped candidates.
+      const candidates = eligible.filter((_, i) => Math.round((i + 1) * .3) > Math.round(i * .3));
+      animatedPosterIds = new Set(candidates.filter((_, i) => i % 2 === 0 || i % 6 === 1)
+        .slice(0, Math.round(eligible.length * .20)).map(work => work.id));
+    }
+    return animatedPosterIds.has(item.id);
+  }
+
   function gridTile(item, suffix, priority, packed = false) {
     const tile = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix);
     tile.dataset.workId = item.id;
@@ -1176,13 +1240,13 @@ export function mountIndex(page, initialCatalog) {
     const source = file?.kind === 'video' ? file.src : artworkPreview(file);
     const path = catalogAssetPath(source);
     const ratio = (packed ? measuredGridRatios.get(path) : undefined) ?? mediaRatios[path] ?? (file?.width && file.height ? file.width / file.height : 1);
-    tile.style.setProperty('--media-ratio', ratio);
+    tile.style.setProperty('--media-ratio', flagRatio(item.id, ratio));
 
     function updateRatio(width, height) {
       if (!packed || !width || !height) return;
-      const measured = width / height;
+      const measured = flagRatio(item.id, width / height);
       if (Math.abs(measured - Number(tile.style.getPropertyValue('--media-ratio'))) < .001) return;
-      measuredGridRatios.set(path, measured);
+      measuredGridRatios.set(path, width / height);
       tile.style.setProperty('--media-ratio', measured);
       if (tile.parentElement === packedGrid?.grid) queuePackedGridLayout();
     }
@@ -1191,11 +1255,17 @@ export function mountIndex(page, initialCatalog) {
       if (file?.kind === 'video') {
         const clip = video(file, tile, false, true);
         if (packed) clip.addEventListener('loadedmetadata', () => updateRatio(clip.videoWidth, clip.videoHeight), {once:true});
+        gridQuality.observe(clip);
         videoObserver.observe(clip);
       } else if (source && (file?.preview || file?.kind === 'image')) {
         const poster = image(source, tile, item.title || workLabel(item), 480, priority);
+        if (file.kind === 'image' && !isSvg(source)) {
+          gridFiles.set(poster.parentElement, file);
+          nearbyImages.observe(poster.parentElement);
+        }
+        mountFlag(poster, item.id);
         if (packed) poster.addEventListener('load', () => updateRatio(poster.naturalWidth, poster.naturalHeight), {once:true});
-        if (item.types.includes('Posters') && !isSvg(source)) {
+        if (animatesPoster(item)) {
           poster.dataset.posterArtwork = '';
           posterObserver.observe(poster);
         }
@@ -1220,16 +1290,20 @@ export function mountIndex(page, initialCatalog) {
         const clip = target.querySelector('video');
         if (clip) {
           videoObserver.unobserve(clip);
+          gridQuality.unobserve(clip);
           visibleVideos.delete(clip);
           playingVideos.delete(clip);
           clip.pause();
           clip.removeAttribute('src');
           clip.load();
         }
-        const responsiveFrame = target.querySelector('[data-retina]');
-        if (responsiveFrame) retinaGrid.unobserve(responsiveFrame);
+        const frame = target.querySelector('.index-image');
+        if (frame) {
+          nearbyImages.unobserve(frame);
+          gridQuality.unobserve(frame);
+        }
         const poster = target.querySelector('[data-poster-artwork]');
-        if (poster) posterObserver.unobserve(poster);
+        if (poster) { stopPoster(poster); posterObserver.unobserve(poster); }
         target.replaceChildren();
       }
     }
@@ -1310,8 +1384,9 @@ export function mountIndex(page, initialCatalog) {
   }
 
   function render(reuseTiles = false, transition) {
-    if (!current || !catalog) return;
+    if (!current || !viewerCatalog()) return;
     clearViewerSwipe();
+    stillRequest?.abort();
     if (pendingStill && !pendingStill.complete) {
       pendingStill.removeAttribute('srcset');
       pendingStill.removeAttribute('src');
@@ -1333,8 +1408,7 @@ export function mountIndex(page, initialCatalog) {
         }
         return;
       }
-      stopPosterPrint?.();
-      stopPosterPrint = undefined;
+      stopPosterPrint();
       if (zoom.surface.tagName === 'VIDEO') videoObserver.unobserve(zoom.surface);
       for (const clip of root.querySelectorAll('video')) {
         if (clip !== zoom.surface) clip.pause();
@@ -1345,20 +1419,20 @@ export function mountIndex(page, initialCatalog) {
     if (!existingGrid && !transition) {
       resetGridPlayback();
       posterObserver.disconnect();
-      stopPosterPrint?.();
-      stopPosterPrint = undefined;
+      stopPosterPrint();
       for (const clip of root.querySelectorAll('video')) clip.pause();
     }
     const suffix = filter === 'All' ? '' : '?type=' + encodeURIComponent(filter);
     if (!existingGrid && !transition) clearContent();
     if (id) {
-      const work = catalog.works.find(item => item.id === id);
+      const work = viewerCatalog().works.find(item => item.id === id);
       if (!work) {
         element('p', 'Work unavailable.', root);
         return;
       }
       const view = element('div', '', root);
       view.className = 'index-detail';
+      if (story) view.dataset.storyWork = id;
       const close = link('', back.href, view);
       close.className = 'index-viewer-close';
       close.setAttribute('aria-label', 'Close work');
@@ -1370,7 +1444,7 @@ export function mountIndex(page, initialCatalog) {
       rail.className = 'index-detail-rail';
       const aside = element('aside', '', rail);
       aside.className = 'index-viewer-info';
-      const project = catalog.cases.find(item => item.id === work.caseId);
+      const project = viewerCatalog().cases.find(item => item.id === work.caseId);
       if (project) aside.dataset.caseId = project.id;
       const projectName = detailText(project?.title);
       aside.setAttribute('aria-label', projectName || 'Work details');
@@ -1396,6 +1470,8 @@ export function mountIndex(page, initialCatalog) {
       warmNeighbors(work);
       let activeFile = work.previewIndex || 0;
       function showMedia() {
+        stillRequest?.abort();
+        pendingStill = undefined;
         viewerVideoEvents?.abort();
         media.querySelector('video')?.pause();
         media.replaceChildren();
@@ -1438,7 +1514,7 @@ export function mountIndex(page, initialCatalog) {
             tester.style.fontFamily = family;
           }).catch(() => { tester.disabled = true; tester.value = 'Typeface unavailable.'; });
         } else {
-          showStill(file, media, projectName || workLabel(work));
+          showStill(file, media, projectName || workLabel(work), work.id);
         }
       }
       showMedia();
@@ -1479,8 +1555,8 @@ export function mountIndex(page, initialCatalog) {
       if (project || work.seriesId) {
         const key = (project ? 'case:' + project.id : 'series:' + work.seriesId) + suffix;
         if (relatedStrip?.key !== key) {
-          const projectWorks = project ? catalog.works.filter(item => item.caseId === project.id) :
-            catalog.works.filter(item => item.seriesId === work.seriesId)
+          const projectWorks = project ? viewerCatalog().works.filter(item => item.caseId === project.id) :
+            viewerCatalog().works.filter(item => item.seriesId === work.seriesId)
               .sort((a, b) => a.seriesPosition - b.seriesPosition);
           const strip = createRelatedStrip(projectWorks, 'Related works', (nav, item) => {
             const a = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix);
@@ -1518,69 +1594,37 @@ export function mountIndex(page, initialCatalog) {
       if (!aside.childElementCount) rail.remove();
       else if (!mobile.matches && project?.id && previousCase === project.id) rail.scrollTop = asideScroll;
       view.toggleAttribute('data-media-only', !hasDetails(project));
+      if (story?.zoom) {
+        const opening = story.zoom;
+        story.zoom = null;
+        if (opening.id === id) {
+          const started = opening.open(media, () => {
+            if (!rail.isConnected) return;
+            rail.style.removeProperty('opacity');
+            rail.animate({opacity:[0,1]}, fadeTiming);
+          });
+          if (started) rail.style.opacity = '0';
+        }
+      }
     } else {
       if (!mobile.matches && dartStation.parentElement !== sidebar) sidebar.prepend(dartStation);
       const items = gridWorks(filter);
       const compact = mobile.matches;
-      const lettering = filter === 'Letterings';
-      const packed = lettering || filter === 'Logotypes';
-      const largestTiles = scale.value === scale.max;
-      const columns = 28 - Math.floor(scale.valueAsNumber * 1.5);
-      const compactColumns = largestTiles ? 1 : Math.max(2, Math.ceil(columns / 8));
+      const columns = feedColumns(scale.valueAsNumber, compact);
       const grid = existingGrid || element('div', '', root);
       grid.className = 'index-grid';
-      grid.toggleAttribute('data-packed', packed);
-      if (packed && items.length) {
-        const packedColumns = compact ? compactColumns : Math.max(2, Math.round(columns / (lettering ? 3.5 : 2)));
+      if (items.length) {
+        grid.setAttribute('data-packed', '');
+        grid.setAttribute('data-feed', '');
         if (!existingGrid) grid.append(...items.map((item, index) => gridTile(item, suffix, index < 8, true)));
-        layoutPackedGrid(grid, packedColumns);
-        root.scrollTop = positions.get(filter) || 0;
-        return;
-      }
-      const rows = [];
-      let row = [];
-      let spans = 0;
-      for (const entry of plan(items, catalog.settings, columns)) {
-        row.push(entry);
-        spans += entry.span;
-        if (compact ? row.length === compactColumns : spans >= columns) {
-          rows.push(row);
-          row = [];
-          spans = 0;
-        }
-      }
-      if (row.length) {
-        if (!compact && rows.length && spans < columns / 2) rows.at(-1).push(...row);
-        else rows.push(row);
-      }
-
-      if (existingGrid) {
-        const rowSizes = rows.map(entries => entries.length).join(',');
-        if (grid.dataset.rowSizes === rowSizes) return;
-        const tiles = grid.querySelectorAll('.index-grid-row > a');
-        const oldRows = [...grid.children];
-        let tileIndex = 0;
-        rows.forEach((entries, rowIndex) => {
-          const line = oldRows[rowIndex] || element('div', '', grid);
-          line.className = 'index-grid-row';
-          for (let column = 0; column < entries.length; column++) {
-            const tile = tiles[tileIndex++];
-            const reference = line.children[column] || null;
-            if (tile === reference) continue;
-            if (line.moveBefore) line.moveBefore(tile, reference);
-            else line.insertBefore(tile, reference);
-          }
+        const {options:feedOptions} = layoutFor(filter);
+        grid.style.setProperty('--packed-gap', feedOptions.gap + 'px');
+        grid.style.gridAutoFlow = feedOptions.dense ? 'row dense' : 'row';
+        const spans = feedSpans(items, filter);
+        Array.from(grid.children).forEach((tile, index) => {
+          tile.dataset.feedSpan = items[index].id === glukozaWordmarkId ? 4 : spans[index];
         });
-        for (const line of oldRows.slice(rows.length)) line.remove();
-        grid.dataset.rowSizes = rowSizes;
-        root.scrollTop = positions.get(filter) || 0;
-        return;
-      }
-      grid.dataset.rowSizes = rows.map(entries => entries.length).join(',');
-      for (const [rowIndex, entries] of rows.entries()) {
-        const line = element('div', '', grid);
-        line.className = 'index-grid-row';
-        line.append(...entries.map(({item}) => gridTile(item, suffix, rowIndex < 2)));
+        layoutPackedGrid(grid, columns);
       }
       if (!items.length) element('p', 'No works in this category yet.', root);
     }
@@ -1595,24 +1639,71 @@ export function mountIndex(page, initialCatalog) {
       render(true);
     }
   });
+  const fadeTiming = {duration:180, easing:'ease-out'};
+  let panelMotion, outgoingInfo;
+  function clearPanelMotion() {
+    sidebar.style.removeProperty('opacity');
+    panelMotion?.cancel();
+    panelMotion = null;
+    outgoingInfo?.remove();
+    outgoingInfo = null;
+    sidebar.inert = false;
+  }
+
+  function fadeOutInfo() {
+    const rail = root.querySelector('.index-detail-rail');
+    if (!rail) return;
+    const opacity = Number(getComputedStyle(rail).opacity);
+    if (!opacity) return;
+    const top = rail.scrollTop;
+    const holder = outgoingInfo = element('div', '', page);
+    holder.className = 'index-detail';
+    holder.inert = true;
+    holder.style.cssText = 'position:fixed;z-index:4;pointer-events:none';
+    rail.style.gridColumn = '2';
+    holder.append(rail);
+    rail.scrollTop = top;
+    holder.animate({opacity:[opacity,0]}, fadeTiming).onfinish = () => holder.remove();
+  }
+
+  function fadeControls(opening) {
+    sidebar.inert = opening;
+    panelMotion = sidebar.animate({opacity:opening ? [1,0] : [0,1]}, fadeTiming);
+    panelMotion.onfinish = () => {
+      panelMotion = null;
+      sidebar.inert = false;
+      sidebar.hidden = filters.hidden = Boolean(current?.id);
+    };
+  }
+
   return function show(active) {
+    if (settings.open) settings.close();
+    if (!active) {
+      story = null;
+      relatedStrip = null;
+      pendingFeedTop = undefined;
+      stillRequest?.abort();
+      pendingStill = undefined;
+      gridScroll.setActive(false);
+    }
     if (current && !current.id) positions.set(current.filter, root.scrollTop);
     root.hidden = !active;
     if (!active) {
       dismissServices(true);
       clearTimeout(warmTimer);
       tileObserver.disconnect();
-      retinaGrid.disconnect();
+      gridQuality.disconnect();
+      nearbyImages.disconnect();
       clearViewerSwipe();
       viewerVideoEvents?.abort();
       zoom.cancel();
+      clearPanelMotion();
       chrome.hidden = sidebar.hidden = filters.hidden = true;
       page.removeAttribute('data-index-work');
       resetDartThrow();
       resetGridPlayback();
       posterObserver.disconnect();
-      stopPosterPrint?.();
-      stopPosterPrint = undefined;
+      stopPosterPrint();
       for (const clip of root.querySelectorAll('video')) clip.pause();
       hidePreview();
       orderedWorks = null;
@@ -1630,16 +1721,14 @@ export function mountIndex(page, initialCatalog) {
     const raw = path.split('/')[3] || initialWork || undefined;
     let id = raw;
     try { if (raw) id = decodeURIComponent(raw); } catch {}
+    const collection = page.story?.works.some(w => w.id === id) ? page.story : null;
+    if (story !== collection) relatedStrip = null;
+    story = collection;
     const next = {id: duplicateWorks.get(id) ?? id, filter: types.includes(type) ? type : 'All'};
     if (next.id) dismissServices(true);
     const sameView = current?.id === next.id && current?.filter === next.filter;
-    if (!sameView) {
-      printOnReturn = !next.id && next.filter === 'Posters';
-      if (printOnReturn) nextPosterPrint = 0;
-    }
     if (!sameView && !current?.id && next.id) {
-      stopPosterPrint?.();
-      stopPosterPrint = undefined;
+      stopPosterPrint();
     }
     if (mobile.matches && !sidebar.hidden && next.id) {
       sidebar.style.setProperty('--index-mobile-sidebar-height', sidebar.offsetHeight + 'px');
@@ -1655,9 +1744,19 @@ export function mountIndex(page, initialCatalog) {
         packedOrder = null;
       }
     }
+    if (localPreviewCatalog && !current && catalog) catalogChanged = true;
     const transition = !sameView && catalog ? zoom.capture(current, next) : null;
+    const switchingMode = current && Boolean(current.id) !== Boolean(next.id);
     const flyFilterDot = Boolean(current && !current.id && !next.id && current.filter !== next.filter);
     if (!current || current.filter !== next.filter) restoreGridSize(next.filter);
+    if (!sameView) {
+      returningToGrid = Boolean(current?.id && !next.id);
+      gridScroll.setActive(false);
+    }
+    // Carry the current offset into the new grid only for explicit menu actions.
+    const toTop = !next.id && pendingFeedTop?.filter === next.filter;
+    if (toTop) positions.set(next.filter, pendingFeedTop.from);
+    pendingFeedTop = undefined;
     current = next;
     servicesLabel.textContent = next.filter === 'All' ? 'Services' : `Services・${next.filter}`;
     page.toggleAttribute('data-index-work', Boolean(next.id));
@@ -1665,7 +1764,17 @@ export function mountIndex(page, initialCatalog) {
     back.textContent = next.id ? 'Index' : 'Vanök Regular';
     back.setAttribute('aria-label', next.id ? 'Index' : 'Vanök Regular — Board');
     back.href = next.id ? new URL('#/index' + filterQuery, location.href).href : boardUrl;
-    chrome.hidden = sidebar.hidden = filters.hidden = Boolean(next.id);
+    if (story) {
+      back.href = new URL(story.back, location.href).href;
+      back.textContent = story.name;
+      back.setAttribute('aria-label', story.name);
+    }
+    const swapPanels = catalog && !mobile.matches && !reducedMotion.matches &&
+      switchingMode;
+    if (!sameView) clearPanelMotion();
+    chrome.hidden = Boolean(next.id);
+    if (!sameView || !panelMotion) sidebar.hidden = filters.hidden = Boolean(next.id && !swapPanels);
+    if (swapPanels && !next.id) fadeOutInfo();
     if (!sameView && next.id) {
       hidePreview();
       resetDartThrow();
@@ -1674,15 +1783,32 @@ export function mountIndex(page, initialCatalog) {
       setActiveFilter(current.filter);
       positionFilterDot(flyFilterDot);
     }
-    if (catalog) {
+    if (!next.id) gridScroll.setActive(true);
+    if (viewerCatalog()) {
       if (!sameView) {
         render(false, transition);
+        const rail = swapPanels && next.id && root.querySelector('.index-detail-rail');
+        if (swapPanels && next.id) fadeControls(true);
+        if (rail) rail.style.opacity = '0';
+        if (swapPanels && !next.id) sidebar.style.opacity = '0';
+        const revealPanel = () => {
+          if (!swapPanels || current?.id !== next.id) return;
+          if (rail) {
+            rail.style.removeProperty('opacity');
+            rail.animate({opacity:[0,1]}, fadeTiming);
+          } else if (!next.id) {
+            sidebar.style.removeProperty('opacity');
+            fadeControls(false);
+          }
+        };
+        if (toTop) scrollFeedTop();
+        if (returningToGrid && !transition?.closing) resumePosters();
         zoom.play(transition, clip => videoObserver.observe(clip), () => {
           if (packedGrid?.grid.isConnected) queuePackedGridLayout();
-          if (!printOnReturn) return;
-          posterObserver.disconnect();
-          for (const poster of root.querySelectorAll('[data-poster-artwork]')) posterObserver.observe(poster);
-        });
+          if (returningToGrid && transition?.closing) resumePosters();
+          revealPanel();
+        }, revealPanel);
+        if (!transition) revealPanel();
         if (transition && !transition.closing) {
           const surface = zoom.surface;
           const preview = surface?.querySelector('img');

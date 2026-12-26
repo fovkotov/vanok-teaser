@@ -343,3 +343,52 @@ body[data-route="board"] .chrome.hybrid-header > [data-over-cover] {
 [data-layout="mobile"] .gallery-settings-mobile {
   display: inline;
 }
+
+@keyframes thumbnail-drift {
+  from { transform: translateY(calc(-1 * var(--travel))); }
+  to { transform: translateY(var(--travel)); }
+}
+@supports (animation-timeline: view()) and (animation-range: cover 10% cover 90%) {
+  @media (prefers-reduced-motion: no-preference) {
+    .flat-cases .case:not(.mobile-case) { view-timeline-name: --case-scroll; }
+    .flat-cases .case:not(.mobile-case) > .flat-thumb-band {
+      animation: thumbnail-drift linear both;
+      animation-timeline: --case-scroll;
+      animation-range: cover var(--start, 0%) cover var(--end, 100%);
+    }
+  }
+}
+
+/* Keep scroll-linked transforms independent from the navigation slide. */
+body :is(.chrome.hybrid-header, .mobile-intro-header, #mobile-portfolio-nav,
+         #index-page:not([data-index-work]) .index-back,
+         #index-page:not([data-index-work]) .index-list-nav) {
+  transition: translate 260ms cubic-bezier(.22,.75,.19,1);
+}
+body[data-layout="board"] .chrome.hybrid-header { --nav-exit: -100%; }
+body #mobile-portfolio-nav { --nav-exit: 100%; }
+html.reading-story body .chrome.hybrid-header {
+  --nav-exit: calc(-64px - env(safe-area-inset-top));
+}
+body[data-nav-hidden] :is(.chrome.hybrid-header, .mobile-intro-header, #mobile-portfolio-nav,
+         #index-page:not([data-index-work]) .index-back,
+         #index-page:not([data-index-work]) .index-list-nav):not(:has(:focus-visible), :focus-visible) {
+  translate: 0 var(--nav-exit, calc(-64px - env(safe-area-inset-top)));
+  transition-duration: 190ms;
+}
+body[data-nav-push] :is(.chrome.hybrid-header, .mobile-intro-header) {
+  translate: 0 var(--nav-push) !important;
+  transition: none;
+}
+body > .intro-theme-toggle { transition: transform 260ms cubic-bezier(.22,.75,.19,1); }
+body[data-nav-hidden] > .intro-theme-toggle:not(:focus-visible) {
+  transform: translateY(calc(-100% - var(--theme-exit-top, 100svh)));
+}
+@media (prefers-reduced-motion: reduce) {
+  body :is(.chrome.hybrid-header, .mobile-intro-header, #mobile-portfolio-nav,
+           #index-page .index-back, #index-page .index-list-nav, .intro-theme-toggle) {
+    transition: none !important;
+  }
+}
+
+html.reading-story body > .intro-theme-toggle { --theme-exit-top: calc(12 * var(--k)); }

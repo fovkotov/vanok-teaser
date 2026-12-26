@@ -31,6 +31,7 @@ export function mountIndexZoom(page, root) {
     tile.removeAttribute('data-featured');
     surface.removeAttribute('data-alternate');
     surface.querySelector('.index-full-image')?.remove();
+    surface.querySelector('.index-low-res')?.remove();
     for (const key of ['left','top','width','height']) surface.style.removeProperty(key);
     grid.inert = false;
     page.removeAttribute('data-live-grid');
@@ -91,6 +92,7 @@ export function mountIndexZoom(page, root) {
     const ratio = media.naturalWidth / media.naturalHeight || media.videoWidth / media.videoHeight ||
       parseFloat(tile.style.getPropertyValue('--media-ratio')) || 1;
     const from = fit(start, ratio);
+    if (tile.closest('.index-grid-row')) from.y = start.y;
     const to = fit(hero, ratio);
     const scale = to.width / from.width;
     const others = [];
@@ -152,4 +154,80 @@ export function mountIndexZoom(page, root) {
     });
   }
   return {capture, play, cancel:release, get surface() { return active?.surface; }};
+}
+
+// Keep the clicked image on screen even while the viewer module mounts.
+export function storyZoom(id, tile, source=tile) {
+  const ratio = source.naturalWidth / source.naturalHeight;
+  const art = new Image();
+  art.alt = '';
+  art.src = source.currentSrc;
+  art.className = 'story-zoom-art';
+  const timing = {duration:360, easing:'cubic-bezier(.25,.75,.22,1)', fill:'both'};
+  let flight, viewer, timer, backdrop;
+  function dispose() {
+    clearTimeout(timer);
+    flight?.cancel();
+    flight = null;
+    art.remove();
+    backdrop?.remove();
+    viewer?.style.removeProperty('opacity');
+    tile.style.removeProperty('opacity');
+    tile.parentElement?.removeAttribute('data-zoom-return');
+  }
+  // Animate a single, constant-aspect surface. Clip the part outside a
+  // cover thumbnail instead of stretching it to match the viewer.
+  function frame(rect, width, height) {
+    const scale = Math.max(rect.width/width,rect.height/height);
+    const dx = Math.max(0,(width*scale-rect.width)/2);
+    const dy = Math.max(0,height*scale-rect.height);
+    const top = tile.closest('.story-cover') ? dy : dy/2;
+    return {
+      transform:'translate3d('+(rect.x-dx)+'px,'+(rect.y-top)+'px,0) scale('+scale+')',
+      clipPath:'inset('+[top,dx,dy-top,dx].map(v=>v/scale+'px').join(' ')+')',
+    };
+  }
+  const start = tile.getBoundingClientRect();
+  const width = Math.max(start.width,start.height*ratio);
+  const height = width/ratio;
+  const initial = frame(start,width,height);
+  Object.assign(art.style,{width:width+'px',height:height+'px',...initial});
+  document.body.append(art);
+  tile.style.opacity = '0';
+  timer = setTimeout(dispose,2500);
+  function open(media, onCentered) {
+    clearTimeout(timer);
+    viewer = media;
+    const target = fit(media.getBoundingClientRect(),ratio);
+    if (!target.width || !target.height) return dispose();
+    media.style.opacity = '0';
+    flight = art.animate([initial,frame(target,width,height)],timing);
+    flight.onfinish = () => {
+      dispose();
+      onCentered();
+    };
+    return true;
+  }
+  function close(media, color) {
+    clearTimeout(timer);
+    tile.parentElement.setAttribute('data-zoom-return','');
+    const target = tile.getBoundingClientRect();
+    const full = fit(media.getBoundingClientRect(),ratio);
+    if (!target.width || !target.height || !full.width || !full.height) return dispose();
+    // Reveal the grid underneath the returning artwork, without flashing
+    // adjacent tiles or a second copy of the selected image on the first frame.
+    backdrop = document.createElement('div');
+    backdrop.className = 'story-zoom-backdrop';
+    backdrop.style.backgroundColor = color;
+    document.body.append(backdrop,art);
+    backdrop.animate([{opacity:1},{opacity:0}],{duration:timing.duration,easing:'ease-in-out',fill:'both'});
+    tile.style.opacity = '0';
+    const opacity = getComputedStyle(tile.parentElement).opacity;
+    const from = flight ? getComputedStyle(art) : null;
+    const origin = from ? {transform:from.transform,clipPath:from.clipPath} : frame(full,width,height);
+    flight?.cancel();
+    flight = art.animate([{...origin,opacity:1},{...frame(target,width,height),opacity}],timing);
+    flight.onfinish = dispose;
+  }
+  return {id,open,close,dispose};
 }

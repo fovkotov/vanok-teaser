@@ -285,6 +285,25 @@ async function handle(request, env, ctx) {
     if (request.method !== 'PUT') return error('Method not allowed.', 405);
     const data = await request.json();
     if (path === '/api/admin/work') return writeWork(env, data);
+    if (path === '/api/admin/work/move') {
+      const {ids, source, caseId} = data;
+      if (!Array.isArray(ids) || !ids.length || ids.some(id => typeof id !== 'string' || !idFormat.test(id)) ||
+          [source, caseId].some(id => typeof id !== 'string' || (id && !idFormat.test(id)))) {
+        return error('Invalid selection.');
+      }
+      const moved = await env.DB.prepare(`
+        WITH eligible AS MATERIALIZED (
+          SELECT id FROM works WHERE id IN (SELECT value FROM json_each(?1))
+            AND coalesce(case_id, '') = ?2 AND coalesce(json_extract(data, '$.trashed'), 0) = 0
+        )
+        UPDATE works SET case_id=?3, data=json_set(data, '$.caseId', ?3)
+        WHERE id IN (SELECT id FROM eligible)
+          AND (SELECT count(*) FROM eligible) = json_array_length(?1)
+          AND (?3 IS NULL OR EXISTS (SELECT 1 FROM cases WHERE id=?3))
+        RETURNING id`).bind(JSON.stringify(ids), source, caseId || null).all();
+      if (!moved.results.length) return error('Selection changed. Reload the catalog.', 409);
+      return Response.json({ids});
+    }
     if (path === '/api/admin/work/trash') {
       if (!idFormat.test(data.id ?? '') || typeof data.trashed !== 'boolean') return error('Invalid work.');
       const row = await env.DB.prepare("UPDATE works SET data=json_set(data, '$.trashed', ?) WHERE id=? RETURNING id")

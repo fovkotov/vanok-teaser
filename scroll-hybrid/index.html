@@ -29,7 +29,7 @@
     document.querySelector('base').remove();
   }
 </script>
-<meta name="catalog-snapshot" content="catalog/published.json?v=public-320">
+<meta name="catalog-snapshot" content="catalog/published.json?v=live-preview">
 <script>
   if (['vanokregular.com','www.vanokregular.com'].includes(location.hostname) &&
       !document.querySelector('meta[name="catalog-api"]')) {
@@ -38,7 +38,7 @@
     api.content = 'https://vanok-index.fovkotov.workers.dev/';
     document.head.append(api);
   }
-  const indexEntry = new URL('catalog/index.mjs?v=viewer-release-22', document.baseURI);
+  const indexEntry = new URL('catalog/index.mjs?v=related-preview', document.baseURI);
   let initialCatalog;
   function prepareIndex() {
     initialCatalog ??= loadPublicCatalog();
@@ -49,7 +49,7 @@
     const snapshot = document.querySelector('meta[name="catalog-snapshot"]')?.content;
     if (!api && !snapshot) return;
     const url = api ? new URL('/api/catalog', api) : new URL(snapshot, document.baseURI);
-    return fetch(url, {priority:'high', signal:AbortSignal.timeout(4500)})
+    return fetch(url, {priority:'high', cache:'no-cache', signal:AbortSignal.timeout(4500)})
       .then(response => response.ok ? response.json() : null)
       .catch(() => null);
   }
@@ -58,8 +58,8 @@
     for (const href of [
       'catalog/grid.mjs?v=dec19', 'catalog/responsive.mjs?v=20', 'catalog/vendor/motion-one-10.18.0.mjs',
       'catalog/media-ratios.mjs?v=asset-ratios', 'catalog/model.mjs?v=tag-list-22',
-      'catalog/index-darts.mjs?v=board-insets', 'catalog/index-dart-throw.mjs?v=packed-grid',
-      'catalog/index-zoom.mjs?v=20', 'design/case-covers/poster-reveal.js?v=original-art',
+      'catalog/index-darts.mjs?v=board-insets', 'catalog/index-dart-throw.mjs?v=shared-button',
+      'catalog/index-zoom.mjs?v=related-preview', 'design/case-covers/poster-reveal.js?v=feed-quality',
       'design/case-covers/video-preview.js?v=preview-still', 'design/case-covers/preload.js?v=mobile-intro',
     ]) {
       const preload = document.createElement('link');
@@ -71,7 +71,7 @@
     const mobile = mobileLayout.matches;
     for (const [href, as] of [
       ['design/stub/models/apple-corner.glb', 'fetch'],
-      ['design/assets/apple.bundle.js?v=20', 'script'],
+      ['design/assets/apple.bundle.js?v=green-ink3', 'script'],
       ['design/case-covers/scroll/euphoria' + (mobile ? '-mobile' : '') + '.preview.webp', 'image'],
     ]) {
       const link = document.createElement('link');
@@ -1698,6 +1698,18 @@
   .chrome.hybrid-header :is(a.intro-name, a.index-link, a.soon, a.ig-link) { text-decoration: none; }
   .hybrid-header .intro-name { color: inherit; pointer-events: auto; }
   .email-copy { position: relative; }
+  .index-list-nav a { position: relative; }
+  .index-page .route-dialog-head { --link-reach: var(--index-filter-top); }
+  .hybrid-header { --link-reach: calc(12 * var(--k)); }
+  .hybrid-header .ig-link { --link-reach: calc(12 * var(--k) + .3em); }
+  body[data-layout="mobile"] :is(.hybrid-header, .index-page .route-dialog-head) {
+    --link-reach: var(--mobile-header-top);
+  }
+  :is(.hybrid-header, .index-page .route-dialog-head) a::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--link-reach)) 0;
+  }
   .email-copy-action {
     position: absolute;
     top: 0;
@@ -1718,6 +1730,8 @@
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .hybrid-header :is(.intro-name, .index-link, .soon):hover,
+    .index-page :is(.index-list-nav a:not(.email-copy), .index-back, .index-filters a):hover,
+    .story aside a:hover,
     .email-copy:hover:not([data-copied]) .email-copy-action {
       animation: intro-link-blink 1s step-end infinite;
     }
@@ -2048,6 +2062,28 @@
   body[data-layout="mobile"] .chrome img.theme-mark {
     left: 50%; top: 50%; width: 87%; transform: translate(-50%, -50%); translate: 0 var(--mobile-intro-y, 0px);
   }
+  body[data-route="board"][data-apple-entry] > :is(.chrome, #app, .intro-theme-toggle, #mobile-portfolio-nav) {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .page-stripes {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: flex;
+    overflow: hidden;
+    cursor: progress;
+  }
+  html[data-theme="1"] .page-stripes,
+  html[data-theme="2"] .page-stripes { --stripe-color: var(--board-bg); --stripe-gap: var(--blue); }
+  html[data-theme="3"] .page-stripes { --stripe-color: #65bd4a; }
+  .page-stripes > i {
+    flex: 1 0 0;
+    background: var(--stripe-color, var(--blue));
+    transform: rotateY(-90deg);
+  }
+  .page-stripes > i + i { border-left: 1px solid var(--stripe-gap, var(--board-bg)); }
   .portfolio-loader {
     --loader-unit: min(var(--k), calc(100dvh / 800));
     position: fixed;
@@ -2172,15 +2208,16 @@
 <script>
   const layoutSheet = document.createElement('link');
   layoutSheet.rel = 'stylesheet';
-  layoutSheet.href = 'scroll-hybrid.css?v=mobile-intro-header';
+  layoutSheet.href = 'scroll-hybrid.css?v=story-anchor';
   document.head.append(layoutSheet);
 </script>
-<link rel="stylesheet" href="catalog/index.css?v=viewer-tap-close">
+<link rel="stylesheet" href="catalog/index.css?v=related-preview">
 <style>
   .flat-thumb-band img:is([data-src],[data-loading]),
   .flat-background-plane:has(video[data-awaiting-poster]),
-  .flat-background-plane:has(img:is([data-src],[data-loading])) { background: repeating-linear-gradient(90deg, var(--blue) 0 2px, var(--board-bg) 2px 6px); }
+  .flat-background-plane:has(img:is([data-src],[data-loading])) { background: repeating-linear-gradient(90deg, var(--blue) 0 2px, transparent 2px 6px); }
 </style>
+<link rel="stylesheet" href="catalog/story.css?v=story-anchor">
 </head>
 <body data-route="board">
 <!-- portfolio-fallback -->
@@ -2246,6 +2283,12 @@
     // Paint the completed state before revealing the site.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (loader.hidden || meter.getAttribute('aria-valuenow') !== '100') return;
+      if (document.body.dataset.route === 'board' && !document.documentElement.classList.contains('reading-story') && scrollY <= 8 &&
+          !location.hash.includes('about') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.body.setAttribute('data-apple-entry', '');
+        // Fail open if WebGL stalls before the first frame.
+        setTimeout(() => document.body.removeAttribute('data-apple-entry'), 4500);
+      }
       loader.hidden = true;
       dispatchEvent(new Event('portfolio-revealed'));
     }));
@@ -2387,8 +2430,13 @@ document.querySelector('.intro-name').addEventListener('click', event => {
   if (event.defaultPrevented || event.button !== 0 ||
       event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
+  if(stories.active)return stories.returnToBoard();
   scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 });
+import { smoothScroll } from './catalog/smooth-scroll.mjs?v=tuning';
+const mainScroll = smoothScroll();
+import { mountStories } from './catalog/story.mjs?v=story-anchor';
+
 const portfolioLoader = document.getElementById('portfolio-loader');
 function mountEmailCopy(link) {
   const action = link.querySelector('.email-copy-action');
@@ -3052,6 +3100,46 @@ aboutHeader.querySelector('.index-about').setAttribute('aria-current', 'page');
 routeDialog.querySelector('.index-page').append(aboutHeader);
 mountEmailCopy(aboutHeader.querySelector('.index-email'));
 mountEmailCopy(indexPage.querySelector('.index-email'));
+// Accumulate small trackpad movements and ignore overscroll at either end.
+let navAnchor = 0;
+function trackNavigation(scroller) {
+  const y = Math.max(0, Math.min(scroller.scrollTop, scroller.scrollHeight - scroller.clientHeight));
+  const hidden = document.body.hasAttribute('data-nav-hidden');
+  if (y <= 12 || (hidden && y < navAnchor - 8)) {
+    document.body.removeAttribute('data-nav-hidden');
+  } else if (!hidden && y > navAnchor + 20) {
+    document.body.setAttribute('data-nav-hidden', '');
+  }
+  navAnchor = document.body.hasAttribute('data-nav-hidden') ? Math.max(navAnchor, y) : Math.min(navAnchor, y);
+}
+// Keep the first push tied to the cover, including the frame that crosses y=0.
+// Only hand control back to the sliding menu on an upward scroll.
+let firstCoverPassed = false;
+function trackBoardHeader(top, height) {
+  if (routeDialog.open || stories.active || !indexPage.hidden) return false;
+  const body = document.body;
+  if (top >= height) firstCoverPassed = false;
+  const returning = body.hasAttribute('data-nav-hidden');
+  if (top > 0) {
+    body.removeAttribute('data-nav-hidden');
+    navAnchor = 0;
+  } else {
+    trackNavigation(document.scrollingElement);
+  }
+  if (top < height && returning && !body.hasAttribute('data-nav-hidden'))
+    firstCoverPassed = true;
+  const pushing = !firstCoverPassed && top < height;
+  body.toggleAttribute('data-nav-push', pushing);
+  if (pushing) {
+    const offset = Math.max(-height, top - height);
+    body.style.setProperty('--nav-push', offset + 'px');
+  }
+  return pushing;
+}
+indexPage.addEventListener('scroll', event => {
+  if (!indexPage.hidden && !indexPage.hasAttribute('data-index-work') &&
+      event.target.classList.contains('index-content')) trackNavigation(event.target);
+}, {capture:true, passive:true});
 const mobileNav = document.getElementById('mobile-portfolio-nav');
 mountEmailCopy(mobileNav.querySelector('.email-copy'));
 const mobileDialogNav = mobileNav.cloneNode(true);
@@ -3197,19 +3285,74 @@ let mountedBoardLayout;
 let boardScroll = 0;
 let restoringBoardScroll = false;
 let portfolioLoadId = 0;
+const mainSettings = document.createElement('dialog');
+mainSettings.className = 'feed-settings';
+mainSettings.setAttribute('aria-label', 'Main settings');
+mainSettings.innerHTML = `
+  <header><strong>Main / Apple</strong><button aria-label="Close">×</button></header>
+  <div class="feed-controls">
+    <label><input type="radio" name="apple" value="flat" checked> Green</label>
+    <label><input type="radio" name="apple" value="blue"> Blue</label>
+    <label><input type="radio" name="apple" value="green"> Original 3D</label>
+  </div>
+  <footer><button>Done</button></footer>`;
+document.body.append(mainSettings);
+const appleStyle = mainSettings.querySelector('.feed-controls');
+try {
+  const saved = localStorage.getItem('main-apple');
+  for (const input of appleStyle.querySelectorAll('input')) {
+    if (input.value === saved) input.checked = true;
+  }
+} catch {}
+appleStyle.onchange = event => {
+  try { localStorage.setItem('main-apple', event.target.value); } catch {}
+};
+for (const button of mainSettings.querySelectorAll('button')) button.onclick = () => mainSettings.close();
+document.addEventListener('keydown', event => {
+  if (document.body.dataset.route !== 'board' || event.defaultPrevented || event.repeat ||
+      event.ctrlKey || event.altKey || event.metaKey || document.querySelector(':modal') ||
+      (!mainSettings.open && event.target.closest('textarea, input, [contenteditable=true]'))) return;
+  if (event.code === 'KeyM') {
+    event.preventDefault();
+    mainSettings.open ? mainSettings.close() : mainSettings.show();
+  } else if (event.key === 'Escape') mainSettings.close();
+});
+document.addEventListener('pointerdown', event => {
+  if (mainSettings.open && !mainSettings.contains(event.target)) mainSettings.close();
+});
 let headerAppleLoading;
 const appleStage = document.createElement('div');
 appleStage.className = 'apple-view hybrid-apple-stage';
 appleStage.setAttribute('aria-hidden', 'true');
 document.body.append(appleStage);
 
+let layoutFade = [];
+function revealAppleLayout() {
+  document.body.removeAttribute('data-apple-entry');
+  for (const animation of layoutFade) animation.cancel();
+  layoutFade = [];
+}
+function fadeInAppleLayout() {
+  if (!document.body.hasAttribute('data-apple-entry')) return;
+  revealAppleLayout();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const layers = document.querySelectorAll('body > :is(.chrome, #app, .intro-theme-toggle, #mobile-portfolio-nav)');
+  layoutFade = Array.from(layers, layer => layer.animate(
+    [{ opacity: 0 }, { opacity: 1 }],
+    { duration: 400, easing: 'ease-out' }
+  ));
+}
+addEventListener('scroll', () => {
+  if (scrollY > 8 && (layoutFade.length || document.body.hasAttribute('data-apple-entry'))) revealAppleLayout();
+}, { passive: true });
 function startHeaderApple() {
   if (headerAppleLoading) return headerAppleLoading;
-  const appleModule = new URL('design/assets/apple.bundle.js?v=20', document.baseURI);
+  const appleModule = new URL('design/assets/apple.bundle.js?v=green-ink3', document.baseURI);
   headerAppleLoading = import(appleModule.href).then(({ mountHeaderApple }) => new Promise(resolve => {
     const scrollDistance = () => Math.max(0, Math.min(scrollY, appleStage.clientHeight * 1.6));
     mountHeaderApple(() => mobileLayout.matches ? 0 : scrollDistance() / Math.max(1, appleStage.clientHeight), {
       hostParent: appleStage,
+      appleStyle,
       getPlacement: () => {
         const height = appleStage.clientHeight || innerHeight;
         if (mobileLayout.matches) {
@@ -3220,13 +3363,18 @@ function startHeaderApple() {
         return { x: innerWidth * .54, y: height * .5 - 53 * unit, unit };
       },
       getScrollRollDistance: () => mobileLayout.matches ? 0 : scrollDistance(),
-      getEntryState: () => !portfolioLoader.hidden ? 'wait' : scrollY > 8 ? 'skip' : 'play',
+      getEntryState: () => {
+        if (!portfolioLoader.hidden) return 'wait';
+        return document.body.hasAttribute('data-apple-entry') ? 'play' : 'skip';
+      },
+      onEntryEnd: fadeInAppleLayout,
       onFirstFrame: () => {
         dispatchEvent(new Event('header-apple-mounted'));
         resolve(true);
       },
     });
   })).catch(error => {
+    revealAppleLayout();
     console.warn('The header apple could not start.', error);
     return false;
   });
@@ -3252,7 +3400,7 @@ function mountFlatScroll(root, mobile) {
         </section>`).join('')}
     </main>
     <section class="signoff flat-signoff" aria-label="Leave a stamp">
-      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=library-close-right" title="Sign Here" loading="lazy"></iframe>
+      <iframe class="stamp-teaser" src="stub.html?embed=stamps&amp;surface=signoff&amp;layout=${layout}&amp;experiment=scroll&amp;v=spaced-stamps" title="Sign Here" loading="lazy"></iframe>
     </section>`;
   const list = root.querySelector('.flat-cases');
   const captionObserver = mobile ? new ResizeObserver(entries => {
@@ -3262,6 +3410,7 @@ function mountFlatScroll(root, mobile) {
   }) : null;
   for (const card of list.querySelectorAll('.case')) {
     const cover = card.querySelector('.case-cover');
+    stories.bind(card,cover);
     if (mobile) card.replaceChildren(cover);
     const plane = cover.querySelector('.case-cover-plane');
     const background = document.createElement('div');
@@ -3355,6 +3504,23 @@ function mountFlatScroll(root, mobile) {
     ':scope > :is(.intro-name, .bio, .ig-link, .index-link, .soon)'
   )];
   const rails = [...list.querySelectorAll('.flat-thumb-band')];
+  // Move at 28% of the page speed until the rail reaches a card edge.
+  const compensation = .72;
+  const nativeDrift = !mobile && CSS.supports('animation-timeline: view()') &&
+    CSS.supports('animation-range: cover 10% cover 90%');
+  function sizeRails() {
+    if (!nativeDrift) return;
+    for (const rail of rails) {
+      const height = rail.parentElement.getBoundingClientRect().height;
+      const room = Math.max(0, (height - rail.getBoundingClientRect().height) / 2 - 12);
+      const span = 100 * room / (compensation * (innerHeight + height));
+      rail.style.setProperty('--travel', room + 'px');
+      rail.style.setProperty('--start', (50 - span) + '%');
+      rail.style.setProperty('--end', (50 + span) + '%');
+    }
+  }
+  const railObserver = nativeDrift ? new ResizeObserver(sizeRails) : null;
+  for (const rail of rails) railObserver?.observe(rail);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0;
   let touch = null;
@@ -3382,11 +3548,12 @@ function mountFlatScroll(root, mobile) {
 
   function updateMobileScroll() {
     const { top, bottom } = list.getBoundingClientRect();
+    const pushing = trackBoardHeader(top, root.querySelector('.mobile-intro-header').offsetHeight);
     const navLabel = mobileNav.firstElementChild.getBoundingClientRect();
     const navLabelCenter = (navLabel.top + navLabel.bottom) / 2;
     const nameBounds = nameLink.getBoundingClientRect();
     mobileNav.toggleAttribute('data-over-cover', top <= navLabelCenter && bottom > navLabelCenter);
-    nameLink.toggleAttribute('data-over-cover', nameBounds.bottom > top && nameBounds.top < bottom);
+    nameLink.toggleAttribute('data-over-cover', !pushing && nameBounds.bottom > top && nameBounds.top < bottom);
   }
 
   function updateScroll() {
@@ -3399,6 +3566,7 @@ function mountFlatScroll(root, mobile) {
     const viewportHeight = innerHeight;
     const listTop = list.getBoundingClientRect().top;
     const headerBounds = header.getBoundingClientRect();
+    const pushing = trackBoardHeader(listTop, headerBounds.height);
     const restTop = introArt.getBoundingClientRect().top;
     const headerTop = Math.max(0, Math.min(restTop, listTop - headerBounds.height));
     const touching = listTop <= restTop + headerBounds.height;
@@ -3419,19 +3587,19 @@ function mountFlatScroll(root, mobile) {
         bounds.bottom + shift > cover.top && bounds.top + shift < cover.bottom);
     });
     const themeBounds = themeToggle.getBoundingClientRect();
-    updateThemeToggle(listTop, restTop + headerBounds.height, themeBounds,
+    if(!stories.active)updateThemeToggle(listTop, restTop + headerBounds.height, themeBounds,
       themeBounds.top - themeOffset - restTop, signoffBounds.top, viewportHeight);
-    const offsets = rails.map((rail, index) => {
+    const offsets = nativeDrift ? [] : rails.map((rail, index) => {
       if (coverBounds[index].bottom < -viewportHeight || coverBounds[index].top > 2 * viewportHeight) return null;
       if (reducedMotion.matches) return 0;
       const {top, height} = coverBounds[index];
       const room = Math.max(0, (height - rail.offsetHeight) / 2 - 12);
-      const drift = (viewportHeight / 2 - top - height / 2) * .55;
+      const drift = (viewportHeight / 2 - top - height / 2) * compensation;
       return Math.max(-room, Math.min(room, drift));
     });
 
     header.style.setProperty('--intro-header-top', `${headerTop}px`);
-    if (!touching || headerTop === 0 || reducedMotion.matches) {
+    if (stories.active || !touching || headerTop <= 0 || reducedMotion.matches) {
       headerBounce?.cancel();
       headerBounce = undefined;
     } else if (coverTouchesHeader === false) {
@@ -3453,11 +3621,11 @@ function mountFlatScroll(root, mobile) {
       document.body.style.removeProperty('--apple-cover-clip');
     }
     for (const [index, item] of headerItems.entries()) {
-      item.toggleAttribute('data-over-cover', overlaps[index]);
+      item.toggleAttribute('data-over-cover', !pushing && overlaps[index]);
     }
-    for (const [index, rail] of rails.entries()) {
-      if (offsets[index] === null) continue;
-      rail.style.setProperty('--thumb-drift', `${offsets[index]}px`);
+    for (const [index, offset] of offsets.entries()) {
+      if (offset === null) continue;
+      rails[index].style.setProperty('--thumb-drift', `${offset}px`);
     }
     for (const [index, {top, bottom}] of coverBounds.entries()) {
       const visibleTop = Math.max(0, top);
@@ -3479,6 +3647,7 @@ function mountFlatScroll(root, mobile) {
   function onResize() {
     if (app.hidden) return;
     coverTouchesHeader = undefined;
+    sizeRails();
     if (mobile) {
       const width = list.clientWidth;
       if (width !== mobileWidth) {
@@ -3495,7 +3664,10 @@ function mountFlatScroll(root, mobile) {
     if (type === 'vanok-signoff-modal') {
       document.body.toggleAttribute('data-signoff-modal', open === true);
     } else if (type === 'vanok-scroll') {
-      scrollBy(0, Number(delta) || 0);
+      const amount = Number(delta) || 0;
+      const lenis = mainScroll.current;
+      if (lenis) lenis.scrollTo(lenis.targetScroll + amount, { programmatic: false });
+      else scrollBy(0, amount);
     } else if (type === 'vanok-settings' && code === 'KeyG' &&
                !document.body.hasAttribute('data-signoff-modal') && !routeDialog.open) {
       toggleGallerySettings();
@@ -3557,6 +3729,7 @@ function mountFlatScroll(root, mobile) {
     removeEventListener('resize', onResize);
     if (mobile) window.visualViewport?.removeEventListener('resize', queueScroll);
     removeEventListener('gallery-layout-change', onResize);
+    railObserver?.disconnect();
     removeEventListener('header-apple-mounted', queueScroll);
     reducedMotion.removeEventListener('change', queueScroll);
     removeEventListener('message', onSignoffMessage);
@@ -3628,9 +3801,47 @@ async function preloadMountedPortfolio(mobile) {
   ++portfolioLoadId;
   dispatchEvent(new CustomEvent('portfolio-progress', { detail: 100 }));
   dispatchEvent(new Event('portfolio-ready'));
+  addEventListener('portfolio-revealed', () => {
+    headerAppleLoading?.then(ok => { if (!ok) revealAppleLayout(); });
+  }, { once: true });
 }
 
+function centerBoardCase(id) {
+  const target = app.querySelector(`.flat-cases [data-case="${id}"] .case-cover`);
+  if (!target || app.hidden) return;
+  loadCoverImages(target.querySelector('.flat-background-plane'));
+  const box = target.getBoundingClientRect();
+  const top = scrollY + box.top + (box.height - innerHeight) / 2;
+  if (mainScroll.current) mainScroll.current.scrollTo(top, {immediate:true, force:true});
+  else window.scrollTo({top, behavior:'instant'});
+  boardScroll = scrollY;
+  // A return lands past the intro. Do not replay the first cover's push.
+  firstCoverPassed = true;
+  return target.getBoundingClientRect();
+}
+
+const stories = mountStories(indexPage, loadPublicCatalog, centerBoardCase, (url, stripes) => {
+  if (stripes) return changePage(url, 'board');
+  history.pushState(null, '', url.href);
+  updateLayout();
+});
+stories.scroll.addEventListener('scroll', () => {
+  if (stories.active) trackNavigation(stories.scroll);
+}, {passive:true});
 function paint(name) {
+  document.body.removeAttribute('data-nav-push');
+  const wasStory = stories.active;
+  if (!wasStory) document.body.removeAttribute('data-nav-hidden');
+  stories.sync();
+  if(stories.active){
+    name='board';
+    revealAppleLayout();
+  }else if(wasStory)dispatchEvent(new Event('gallery-layout-change'));
+  if (!stories.active) document.body.removeAttribute('data-nav-hidden');
+  navAnchor = stories.active ? stories.scroll.scrollTop :
+    name === 'index' ? indexPage.querySelector('.index-content')?.scrollTop || 0 : scrollY;
+  mainScroll.setActive(name === 'board' && !stories.active);
+  if (name !== 'board') revealAppleLayout();
   const isIndex = name === 'index';
   const wasIndex = !indexPage.hidden;
   const layout = mobileLayout.matches ? 'mobile' : 'board';
@@ -3647,6 +3858,7 @@ function paint(name) {
     });
     return;
   }
+  if (mainSettings.open) mainSettings.close();
   document.body.dataset.route = isIndex ? 'index' : 'board';
   document.body.dataset.layout = layout;
   app.hidden = isIndex;
@@ -3675,9 +3887,16 @@ function paint(name) {
     dispatchEvent(new Event('gallery-layout-change'));
     const savedScroll = boardScroll;
     restoringBoardScroll = true;
-    scrollTo(0, savedScroll);
+    const restore = () => {
+      scrollTo(0, savedScroll);
+      if (!stories.active) {
+        firstCoverPassed = true;
+        navAnchor = scrollY;
+      }
+    };
+    restore();
     requestAnimationFrame(() => {
-      if (!app.hidden) scrollTo(0, savedScroll);
+      if (!app.hidden) restore();
       restoringBoardScroll = false;
     });
   }
@@ -3700,12 +3919,78 @@ addEventListener('hashchange', () => {
   paint(parseRoute());
 });
 addEventListener('popstate', updateLayout);
-for (const link of [indexLink, indexBack, ...aboutHeader.querySelectorAll('a:not(.email-copy)'), ...mobileNav.querySelectorAll('a:not(.email-copy)'), ...mobileDialogNav.querySelectorAll('a:not(.email-copy)')]) {
+let switchingPage = false;
+const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+async function changePage(url, destination) {
+  if (switchingPage) return;
+  switchingPage = true;
+  const curtain = document.createElement('div');
+  curtain.className = 'page-stripes';
+  curtain.setAttribute('aria-hidden', 'true');
+  const pitch = innerWidth <= 700 ? 15 : 30;
+  const bars = Array.from({length: Math.ceil(innerWidth / pitch)}, () =>
+    curtain.appendChild(document.createElement('i')));
+  const attach = () => (routeDialog.open ? routeDialog : document.body).append(curtain);
+  const original = location.href;
+  try {
+    attach();
+    const ready = destination === 'index'
+      ? (warmIndex(), Promise.all([initialCatalog, indexLoading]))
+      : loadBoardCases(mobileLayout.matches ? 'mobile' : 'board');
+    const stagger = 300 / Math.max(1, bars.length - 1);
+    function turn(opening) {
+      const angles = opening ? [0, 52, 90] : [-90, -52, 0];
+      const light = opening ? [1, 1.18, .72] : [.55, .8, 1];
+      return Promise.all(bars.map((bar, i) => bar.animate(
+        angles.map((angle, j) => ({
+          transform: `rotateY(${angle}deg)`,
+          filter: `brightness(${light[j]})`,
+          opacity: Math.abs(angle) === 90 ? 0 : 1,
+        })),
+        {duration: 260, delay: i * stagger, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'both'}
+      ).finished));
+    }
+    const backdrop = getComputedStyle(document.body).getPropertyValue('--board-bg').trim();
+    function fadePage(reveal) {
+      const colors = ['transparent', backdrop];
+      return curtain.animate({backgroundColor: reveal ? colors.reverse() : colors}, {
+        duration: 480, delay: reveal ? 0 : 80, easing: 'ease-in-out', fill: 'both',
+      }).finished;
+    }
+    await Promise.all([turn(false), fadePage(false), ready.catch(() => {})]);
+    if (location.href !== original) return;
+    history.pushState(null, '', url.href);
+    updateLayout();
+    attach();
+    const deadline = performance.now() + 1500;
+    do {
+      await nextFrame();
+    } while (performance.now() < deadline && (!portfolioLoader.hidden ||
+      (destination === 'index' && !indexPage.querySelector('.index-grid, .index-startup-error:not([hidden])'))));
+    if (destination === 'index') {
+      const first = [...indexPage.querySelectorAll('.index-grid img')].slice(0, 5);
+      await Promise.race([Promise.allSettled(first.map(img => img.decode())), new Promise(resolve => setTimeout(resolve, 450))]);
+    }
+    await nextFrame();
+    await Promise.all([turn(true), fadePage(true)]);
+  } finally {
+    curtain.remove();
+    switchingPage = false;
+  }
+}
+for (const link of document.querySelectorAll('.hybrid-header :is(.index-link,.soon), .index-back, .index-about, .route-dialog .index-all, .mobile-site-nav a:not(.email-copy)')) {
   link.addEventListener('click', event => {
-    if (!usesPortfolioPaths || event.defaultPrevented || event.button !== 0 ||
+    if (event.defaultPrevented || event.button !== 0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const url = new URL(link.href);
-    if (url.pathname === location.pathname) return;
+    const destination = url.hash === '#/about' ? 'about' :
+      url.hash.startsWith('#/index') || url.pathname === '/index' ? 'index' : 'board';
+    if (destination !== parseRoute() && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      event.preventDefault();
+      changePage(url, destination);
+      return;
+    }
+    if (!usesPortfolioPaths || url.pathname === location.pathname) return;
     event.preventDefault();
     history.pushState(null, '', url.href);
     updateLayout();

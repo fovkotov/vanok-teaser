@@ -1,6 +1,12 @@
 const svgNamespace = 'http://www.w3.org/2000/svg';
-const dartShape = 'M0 0 -12 -3 -10 -1 -26 -1 -32 -5 -29 0 -32 5 -26 1 -10 1 -12 3Z';
-const textTargets = '.index-filters a, .index-list-nav a, .index-bio, .index-back, .index-scale span, .index-viewer-info :is(dt,dd,p,h2), .index-grid a > span:not(.index-image)';
+export const dartShape = 'M0 0 -12 -3 -10 -1 -26 -1 -32 -5 -29 0 -32 5 -26 1 -10 1 -12 3Z';
+export const dartButton = `<button class="index-dart-launch" type="button" aria-label="Drag to throw a dart">
+      <svg viewBox="0 0 24 40" aria-hidden="true"><path transform="translate(12 4) rotate(-90)" d="${dartShape}" /></svg>
+    </button>`;
+const filterTarget = '.index-filters a, [data-dart-filter]';
+const boardHeader = ':is(.hybrid-header, .mobile-intro-header, #mobile-portfolio-nav, .intro-theme-toggle)';
+const hiddenTargets = '.story.compact aside, body[data-nav-hidden] ' + boardHeader;
+const textTargets = filterTarget + ', .story-hero h1, .story-body p, .index-list-nav a, .index-bio, .index-back, .index-scale span, .index-viewer-info :is(dt,dd,p,h2), .index-grid a > span:not(.index-image)';
 
 function contains(rect, point) {
   return point.x >= rect.left && point.x < rect.right && point.y >= rect.top && point.y < rect.bottom;
@@ -10,9 +16,13 @@ function contains(rect, point) {
 const inkCache = new WeakMap();
 function textSurfaces(page) {
   const surfaces = [];
-  for (const anchor of page.querySelectorAll(textTargets)) {
-    if (!anchor.getClientRects().length) continue;
-    const clip = anchor.closest('.index-detail-rail')?.getBoundingClientRect();
+  const anchors = [...page.querySelectorAll(textTargets)];
+  if (page.matches('.story')) anchors.push(...document.querySelectorAll(boardHeader + ' :is(a,.bio)'));
+  for (const anchor of anchors) {
+    if (!anchor.getClientRects().length || anchor.closest(hiddenTargets)) continue;
+    const box=anchor.getBoundingClientRect();
+    if (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth) continue;
+    const clip = anchor.closest('.index-detail-rail, .story aside nav')?.getBoundingClientRect();
     const walker = document.createTreeWalker(anchor, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (!node.data.trim()) continue;
@@ -57,7 +67,7 @@ function textSurfaces(page) {
           if (!inkCache.has(node) || inkCache.get(node).size > 32) inkCache.set(node, new Map());
           inkCache.get(node).set(key, ink);
         }
-        surfaces.push({anchor, rect, bounds: () => line.getBoundingClientRect(), test(p) {
+        surfaces.push({anchor, rect, line, bounds: () => line.getBoundingClientRect(), test(p) {
           if (clip && !contains(clip, p)) return false;
           const x = Math.floor((p.x - rect.left)*2), y = Math.floor((p.y - rect.top)*2);
           return ink.data[4*(y*ink.width+x)+3] >= 100;
@@ -106,9 +116,9 @@ function firstContact(page, flight) {
     }};
   }
   // The fixed header is in front of both the scrolling gallery and the board.
-  const headerShot = snap?.surface.anchor.closest('.index-list-nav, .index-back');
+  const headerShot = snap?.surface.anchor.closest('.index-list-nav, .index-back, ' + boardHeader);
   const board = page.querySelector('.index-darts-board');
-  const matrix = board.getScreenCTM();
+  const matrix = board?.getScreenCTM();
   if (!headerShot && matrix && matrix.a) {
     const inverse = matrix.inverse();
     const bull = board.querySelector('circle');
@@ -141,12 +151,14 @@ function firstContact(page, flight) {
     if (!aimedAtThumb) surfaces.push({anchor:slider, rect, test:p =>
       Math.abs(vertical ? p.x-cx : p.y-cy) <= .55});
   }
-  const media = headerShot ? [] : page.querySelectorAll('.index-grid a[data-work-id], .index-viewer-media, .index-related a, .index-file-thumbnails button, .index-theme, .index-category-preview :is(img,video), .index-darts-fallback');
+  const media = headerShot ? [] : [...page.querySelectorAll('.story-cover > :is(img,video), .story-tile > :is(img,video), .index-grid a[data-work-id], .index-viewer-media, .index-related a, .index-file-thumbnails button, .index-theme, .index-category-preview :is(img,video), .index-darts-fallback')];
+  if (!headerShot && page.matches('.story')) media.push(document.querySelector('.intro-theme-toggle'));
   for (const anchor of media) {
+    if (anchor.closest(hiddenTargets)) continue;
     if (page.hasAttribute('data-index-work') && anchor.closest('.index-grid')) continue;
     const rect = anchor.getBoundingClientRect();
     if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight) continue;
-    const clip = anchor.closest('.index-detail-rail')?.getBoundingClientRect();
+    const clip = anchor.closest('.index-detail-rail, .story aside nav')?.getBoundingClientRect();
     surfaces.push({anchor, rect, test:p => !clip || contains(clip,p)});
   }
   // Sweep the tip at subpixel intervals even when rendering skips frames.
@@ -208,11 +220,11 @@ function trajectory(origin, pull) {
   };
 }
 
-export function mountDartThrow(page, button, boardPin) {
+export function mountDartThrow(page, button, boardPin, layerRoot = button.parentElement) {
   const layer = document.createElementNS(svgNamespace, 'svg');
   layer.setAttribute('class', 'index-dart-flight');
   layer.setAttribute('aria-hidden', 'true');
-  button.parentElement.append(layer);
+  layerRoot.append(layer);
   const guide = path(layer, 'index-dart-guide');
   const aimPoint = document.createElementNS(svgNamespace, 'circle');
   aimPoint.setAttribute('class', 'index-dart-aim-point');
@@ -243,7 +255,14 @@ export function mountDartThrow(page, button, boardPin) {
     shape.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
   }
 
+  const arrow = button.querySelector('svg');
+  function aim(angle) {
+    const rest = button.closest('.index-services-panel, .story') ? 90 : -90;
+    arrow.style.rotate = (angle - rest) + 'deg';
+  }
+
   function clearGuide() {
+    arrow.style.removeProperty('rotate');
     guide.removeAttribute('d');
     aimPoint.style.display = 'none';
   }
@@ -254,6 +273,7 @@ export function mountDartThrow(page, button, boardPin) {
       return;
     }
     flight = firstContact(button.closest('dialog') || page, flight);
+    aim(flight.angle(0));
     const start = flight.point(0);
     const middle = flight.point(flight.end / 2);
     const end = flight.point(flight.end);
@@ -264,17 +284,102 @@ export function mountDartThrow(page, button, boardPin) {
     aimPoint.style.display = '';
   }
 
+  // The story renderer replaces its content on navigation. Store coordinates
+  // separately from DOM nodes so inactive projects retain no media or Ranges.
+  const story = page.matches('.story');
+  const hits = new Map();
+  function restoreHits() {
+    const saved = hits.get(page.dataset.project);
+    const retained = new Set();
+    for (let i=pins.length-1;i>=0;i--) {
+      const pin = pins[i];
+      if (!pin.content) continue;
+      if (!page.hidden && saved?.includes(pin.content) && pin.anchor.isConnected &&
+          (!pin.node || pin.node.isConnected)) {
+        retained.add(pin.content);
+        continue;
+      }
+      pins[i].shape.remove();
+      pins.splice(i,1);
+    }
+    if (page.hidden) return;
+    if (!saved) return updatePins();
+    const targets = new Map([...page.querySelectorAll('[data-pin]')].map(el=>[el.dataset.pin,el]));
+    for (const hit of saved) {
+      if (retained.has(hit)) continue;
+      const anchor = targets.get(hit.key);
+      if (!anchor) continue;
+      let bounds = () => anchor.getBoundingClientRect();
+      if (hit.text) {
+        const node = anchor.firstChild;
+        if (node?.data !== hit.text) continue;
+        const range = document.createRange();
+        range.setStart(node,hit.start);
+        range.setEnd(node,hit.end);
+        bounds = () => range.getBoundingClientRect();
+      }
+      const shape = path(layer,'index-dart-pin');
+      shape.setAttribute('d',dartShape);
+      pins.push({...hit,content:hit,node:hit.text && anchor.firstChild,anchor,bounds,shape});
+      if (!reducedMotion.matches) shape.animate([{opacity:0},{opacity:1}],160);
+    }
+    updatePins();
+    queuePins();
+  }
+  if (story) {
+    // The old anchors are about to be removed. Fade only the visible tips
+    // at their last coordinates, independent of the next project's palette.
+    function fadeOut(event) {
+      if (reducedMotion.matches || !pins.length) return;
+      const leaving = event.type === 'storyleave';
+      const ghost = layer.cloneNode(false);
+      ghost.style.color = getComputedStyle(layer).color;
+      ghost.style.zIndex = '101';
+      for (const {shape,content} of pins) {
+        if ((!leaving && !content) || shape.style.display==='none') continue;
+        const copy = shape.cloneNode(false);
+        copy.style.opacity = getComputedStyle(shape).opacity;
+        ghost.append(copy);
+      }
+      if (!ghost.childElementCount) return;
+      document.body.append(ghost);
+      ghost.animate([{opacity:1},{opacity:0}],160).onfinish=()=>ghost.remove();
+    }
+    page.addEventListener('storychange',fadeOut);
+    page.addEventListener('storyleave',fadeOut);
+    const observer = new MutationObserver(records=>{
+      restoreHits();
+      if (!page.hidden && !reducedMotion.matches && records.some(r=>r.attributeName==='hidden')) {
+        for (const pin of pins) if (!pin.content) pin.shape.animate([{opacity:0},{opacity:1}],160);
+      }
+    });
+    for (const el of page.querySelectorAll('.story-hero,.story-body')) {
+      observer.observe(el,{childList:true,subtree:true});
+    }
+    observer.observe(page,{attributes:true,attributeFilter:['hidden','data-project']});
+    new ResizeObserver(queuePins).observe(page.querySelector('.story-body'));
+  }
+
+  function showPin(shape, visible) {
+    if (!story || reducedMotion.matches) {
+      shape.style.display = visible ? '' : 'none';
+      return;
+    }
+    if (visible === !shape.hasAttribute('data-faded')) return;
+    shape.toggleAttribute('data-faded',!visible);
+  }
+
   function updatePins() {
-    pinFrame = undefined;
     for (const {shape, angle, anchor, bounds, track, x, y} of pins) {
-      if (!anchor.isConnected || !anchor.getClientRects().length) {
-        shape.style.display = 'none';
+      if (!anchor.isConnected || !anchor.getClientRects().length || anchor.closest(hiddenTargets)) {
+        showPin(shape,false);
         continue;
       }
       const rect = bounds();
+      if(!rect.width || !rect.height){showPin(shape,false);continue;}
       const position = track?.() ?? {x: rect.x + x * rect.width, y: rect.y + y * rect.height};
-      const clipped = anchor.closest('.index-detail-rail, .index-content')?.getBoundingClientRect();
-      shape.style.display = clipped && (position.y < clipped.top || position.y > clipped.bottom) ? 'none' : '';
+      const clipped = anchor.closest('.index-detail-rail, .index-content, .story aside nav')?.getBoundingClientRect();
+      showPin(shape,!clipped || (position.y >= clipped.top && position.y <= clipped.bottom));
       place(shape, position, angle);
     }
   }
@@ -282,16 +387,34 @@ export function mountDartThrow(page, button, boardPin) {
   function land(position, angle, targetHit) {
     if (!targetHit) return;
     const {anchor, bounds = () => anchor.getBoundingClientRect(), bullseye} = targetHit;
-    const rect = bounds();
+    // Normalize against the hit at release, even if the case scrolls during flight.
+    const rect = anchor.closest('.story') ? targetHit.rect : bounds();
     const shape = path(layer, 'index-dart-pin');
     shape.setAttribute('d', dartShape);
     shape.toggleAttribute('data-bullseye', Boolean(bullseye));
     status.textContent = bullseye ? 'Bullseye!' : '';
     const track = targetHit.local && boardPin(anchor, targetHit.local);
-    pins.push({shape, anchor, bounds, angle, track,
-      x: (position.x - rect.x) / rect.width, y: (position.y - rect.y) / rect.height});
-    if (pins.length > 24) pins.shift().shape.remove();
+    const x = (position.x - rect.x) / rect.width;
+    const y = (position.y - rect.y) / rect.height;
+    const key = story && anchor.dataset.pin;
+    let content;
+    if (key) {
+      const project = page.dataset.project;
+      if (!hits.has(project)) hits.set(project,[]);
+      const line = targetHit.line;
+      content={key,x,y,angle,text:line?.startContainer.data,
+        start:line?.startOffset,end:line?.endOffset};
+      hits.get(project).push(content);
+    }
+    pins.push({shape, anchor, bounds, angle, track, x, y, content,node:targetHit.line?.startContainer});
+    if (!story && pins.length > 24) pins.shift().shape.remove();
     updatePins();
+    // Use the same navigation and dot animation as a direct selection.
+    const filter = anchor.closest(filterTarget);
+    if (filter) {
+      filter.click();
+      queuePins();
+    }
   }
 
   function throwDart(flight) {
@@ -332,7 +455,7 @@ export function mountDartThrow(page, button, boardPin) {
   });
   button.addEventListener('dragstart', event => event.preventDefault());
   button.addEventListener('pointermove', event => {
-    if (drag?.id === event.pointerId) showGuide(pointerFlight(event));
+    if (drag?.id === event.pointerId) return showGuide(pointerFlight(event));
   });
   button.addEventListener('pointerup', event => {
     if (drag?.id !== event.pointerId) return;
@@ -363,13 +486,25 @@ export function mountDartThrow(page, button, boardPin) {
     if (!drag) clearGuide();
   });
   function queuePins() {
-    if (pins.length) pinFrame ??= requestAnimationFrame(updatePins);
+    if (!pins.length || pinFrame != null) return;
+    pinFrame = requestAnimationFrame(() => {
+      pinFrame = undefined;
+      updatePins();
+      // Keep reading the text Range through the final frame, including interrupted moves.
+      const movingStory=page.matches('.story') && [...page.querySelectorAll('.story-cover, .story-body, aside nav')]
+        .some(node=>node.getAnimations().some(a=>a.playState==='running'));
+      if (movingStory || pins.some(({anchor}) => anchor.matches(filterTarget) &&
+          anchor.firstElementChild?.getAnimations().some(animation => animation.playState === 'running'))) {
+        queuePins();
+      }
+    });
   }
-  page.querySelector('.index-darts').addEventListener('boardrotate', () => {
+  page.querySelector('.index-darts')?.addEventListener('boardrotate', () => {
     if (pins.some(pin => pin.track || pin.shape.hasAttribute('data-bullseye'))) updatePins();
   });
+  page.addEventListener('filtermotion', queuePins);
   page.addEventListener('scroll', queuePins, {capture: true, passive: true});
-  page.querySelector('.index-scale input').addEventListener('input', queuePins);
+  page.querySelector('.index-scale input')?.addEventListener('input', queuePins);
   addEventListener('resize', queuePins);
 
   return () => {
@@ -380,7 +515,7 @@ export function mountDartThrow(page, button, boardPin) {
     drag = keyboardPull = undefined;
     clearGuide();
     projectile.style.display = 'none';
-    for (const {shape} of pins.splice(0)) shape.remove();
+    if (!story) for (const {shape} of pins.splice(0)) shape.remove();
     status.textContent = '';
   };
 }

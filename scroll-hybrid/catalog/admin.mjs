@@ -1,4 +1,5 @@
-import { types, withoutDuplicates } from './model.mjs?v=art-direction';
+import { gridAssets } from './grid.mjs?v=dec19';
+import { types, withoutDuplicates } from './model.mjs?v=tag-list-22';
 import { LEGACY_UPLOAD_LIMIT, UPLOAD_PART_BYTES } from './upload-protocol.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -8,6 +9,7 @@ const editorPreview = $('#editor-preview');
 const catalogUpdates = typeof BroadcastChannel === 'function' ? new BroadcastChannel('vanok-index') : null;
 let data, active, busy = false, dirty = false;
 let selectedCase, results = [];
+let selection = new Set(), anchor;
 let saveTimer, pendingSave, changingWork = false;
 let creatingCase = false, presentedCase;
 const workDragType = 'application/x-vanok-work';
@@ -80,6 +82,10 @@ const filePane = $('#file-pane');
 const fileTagFilter = $('#file-tag-filter');
 for (const type of types) fileTagFilter.add(new Option(type, type));
 fileTagFilter.addEventListener('change', () => {
+  if (!active) {
+    selection = new Set();
+    anchor = undefined;
+  }
   filePane.scrollTop = 0;
   renderList();
 });
@@ -97,7 +103,15 @@ function thumbnail(file) {
     img.alt = '';
     img.draggable = false;
     img.loading = 'lazy';
-    img.src = preview;
+    img.decoding = 'async';
+    const path = preview.replace(/^(?:https?:\/\/(?:www\.)?vanokregular\.com)?\/scroll-hybrid\//, '');
+    const key = gridAssets[path];
+    if (key && /\.(?:webp|jpe?g|png)$/i.test(path)) {
+      img.addEventListener('error', () => { img.src = preview; }, {once:true});
+      img.src = new URL('./grid/' + key + '-192.webp', import.meta.url).href;
+    } else {
+      img.src = preview;
+    }
     frame.append(img);
   } else frame.textContent = file?.kind === 'font' ? 'Aa' : 'No preview';
   return frame;
@@ -128,7 +142,14 @@ function renderList() {
   const folderScroll = folderList.scrollTop;
   const fileScroll = filePane.scrollTop;
   folderList.replaceChildren(...folders.map(item => caseFolder(item, byCase.get(item.id).length, showTrash)));
-  workList.replaceChildren(...results.map(workRow));
+  const rows = workList.children;
+  if (rows.length === results.length && results.every((work, i) => rows[i].work === work)) {
+    for (const row of rows) {
+      row.firstElementChild.setAttribute('aria-pressed', String(selection.has(row.work.id) || active === row.work.id));
+    }
+  } else {
+    workList.replaceChildren(...results.map(workRow));
+  }
   folderList.scrollTop = folderScroll;
   filePane.scrollTop = fileScroll;
   bindDrop(filePane, showTrash ? undefined : project?.id);
@@ -182,14 +203,15 @@ function caseFolder(project, count, showTrash) {
 }
 function workRow(work) {
   const row = node('li', 'work-row');
+  row.work = work;
   const select = node('button', 'file-row');
   select.type = 'button';
   select.dataset.workId = work.id;
-  select.setAttribute('aria-pressed', String(active === work.id));
+  select.setAttribute('aria-pressed', String(selection.has(work.id) || active === work.id));
   const file = work.media[work.previewIndex ?? 0];
   const name = file?.name || '';
   if (!name) select.setAttribute('aria-label', work.types.join(', '));
-  select.onclick = () => selectWork(work.id);
+  select.onclick = event => selectWork(work.id, event);
   if (!work.trashed) {
     select.draggable = true;
     select.ondragstart = event => {
@@ -281,10 +303,11 @@ function renderEditorPreview(file) {
     editorPreview.replaceChildren(video);
     return;
   }
-  const src = file?.preview || (file?.kind === 'image' ? file.src : '');
+  const src = file?.webPreview || file?.preview || (file?.kind === 'image' ? file.src : '');
   if (src) {
     const image = new Image();
     image.alt = '';
+    image.fetchPriority = 'high';
     image.src = src;
     image.toggleAttribute('data-vector', /\.svg(?:[?#]|$)/i.test(src));
     editorPreview.replaceChildren(image);
@@ -356,6 +379,8 @@ function updateWorkNavigation() {
 }
 function editWork(work) {
   active = work?.id;
+  anchor = active;
+  selection = new Set(active ? [active] : []);
   dirty = false;
   form.hidden = !work;
   $('#editor-title').textContent = work?.trashed ? 'Work in Trash' : 'Properties';
@@ -412,14 +437,32 @@ async function flushWork() {
   }
   return true;
 }
-async function selectWork(id) {
+async function selectWork(id, event = {}) {
   if (busy || changingWork || savingCase) return;
   changingWork = true;
   updateWorkNavigation();
   try {
     if (!await flushWork()) return;
     creatingCase = false;
-    editWork(data.works.find(work => work.id === id));
+    const additive = event.metaKey || event.ctrlKey;
+    const picked = new Set(results.filter(work => selection.has(work.id)).map(work => work.id));
+    const start = results.findIndex(work => work.id === anchor);
+    const end = results.findIndex(work => work.id === id);
+    if (end < 0) return;
+    let nextAnchor = id;
+    if (event.shiftKey && start >= 0) {
+      nextAnchor = anchor;
+      if (!additive) picked.clear();
+      for (const work of results.slice(Math.min(start, end), Math.max(start, end) + 1)) picked.add(work.id);
+    } else if (additive && picked.has(id)) {
+      picked.delete(id);
+    } else {
+      if (!additive) picked.clear();
+      picked.add(id);
+    }
+    editWork(picked.size === 1 ? results.find(work => picked.has(work.id)) : undefined);
+    selection = picked;
+    anchor = nextAnchor;
     renderList();
     const row = workList.querySelector(`[data-work-id="${CSS.escape(id)}"]`);
     row?.focus({preventScroll:true});
@@ -446,16 +489,17 @@ async function setWorkTrash(trashed) {
 $('#trash-work').onclick = () => setWorkTrash(true);
 $('#restore-work').onclick = () => setWorkTrash(false);
 async function moveWork(id, caseId) {
-  if (changingWork || savingCase || !await flushWork()) return;
-  const index = data.works.findIndex(item => item.id === id && !item.trashed);
-  const work = data.works[index];
-  if (!work || (work.caseId ?? '') === caseId) return;
+  if (busy || changingWork || savingCase || selectedCase === caseId) return;
+  const source = selectedCase;
+  const moving = selection.has(id) ? selection : new Set([id]);
+  const ids = results.filter(work => moving.has(work.id) && !work.trashed).map(work => work.id);
+  if (!ids.length || !await flushWork() || selectedCase !== source) return;
   await run(async () => {
-    const saved = await api('work', 'PUT', {...work, caseId});
-    data.works[index] = {...work, ...saved, media:work.media};
-    creatingCase = false;
-    selectedCase = caseId;
-    editWork(data.works[index]);
+    await api('work/move', 'PUT', {ids, source, caseId});
+    for (const work of data.works) {
+      if (moving.has(work.id)) work.caseId = caseId || null;
+    }
+    if (selection.has(id) || active === id) editWork();
     renderList();
     catalogUpdates?.postMessage('catalog-updated');
   }, 'Moved to case.');
@@ -594,8 +638,6 @@ classifyForm.onsubmit = async event => {
       else data.works[index] = savedWork;
       pendingUploads.shift();
     }
-    if (selectedCase !== caseId) editWork();
-    selectedCase = caseId;
     classifyDialog.close();
     message('Published to Index.');
   } catch (error) {
@@ -617,7 +659,9 @@ const saveCase = caseForm.querySelector('button[type="submit"]');
 const cancelCase = $('#cancel-case');
 let savingCase = false;
 function showInspector(project) {
-  const showCase = !active && (creatingCase || Boolean(project));
+  const multiple = selection.size > 1;
+  $('#empty-inspector').textContent = multiple ? `${selection.size} files selected` : 'Select a case or file to edit its properties.';
+  const showCase = !multiple && !active && (creatingCase || Boolean(project));
   caseForm.hidden = !showCase;
   $('#empty-inspector').hidden = Boolean(active || showCase);
   if (!showCase) return;

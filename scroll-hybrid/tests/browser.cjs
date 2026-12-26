@@ -16,15 +16,24 @@ async function run(engine) {
       page.on('request', request => {
         if (/mobile-apple(?:-intro)?\.(webp|png)/.test(request.url())) applePosters.push(request.url());
       });
+      let qualityTest=false, rejectFull=false;
       let delay=false, fail=false, railTest=false, attempts=0, offline=false, failures=0;
       const warmed=new Set();
       const testWork={id:'slow',status:'published',caseId:null,primary:'Covers',types:['Covers'],media:[{kind:'image',src:origin+'/slow.webp'}]};
       await page.route('**/*',async r=>{
         const url=new URL(r.request().url());
         if(url.protocol==='blob:') return r.continue();
+        if(qualityTest && url.pathname==='/api/catalog'){
+          const works=data.works.filter(w=>/\/(89c58.webp|vedma.mp4)$/.test(w.media[w.previewIndex||0]?.src));
+          return r.fulfill({json:{...data,works},headers:{'Access-Control-Allow-Origin':'*'}});
+        }
         if(url.pathname==='/api/catalog')return r.fulfill({json:{...data,works:[...data.works,testWork,{...testWork,id:'broken',caseId:null,media:[{kind:'image',src:origin+'/broken.webp'}]}]},headers:{'Access-Control-Allow-Origin':'*'}});
         if(url.origin!==origin)return r.abort();
         const route=url.pathname;
+        if(rejectFull && /\/(89c58.webp|vedma.mp4)$/.test(route))return r.abort();
+        if(qualityTest && route==='/index')return r.fulfill({
+          contentType:'text/html',body:fs.readFileSync('index.html','utf8').replace('</head>','<style>.index-grid[data-feed] > a {width:var(--test-size,145px)!important;height:145px!important;grid-column:1/-1!important;grid-row:auto!important} .index-grid[data-feed]{grid-auto-rows:150px!important}</style></head>')
+        });
         if(route==='/slow.webp'||route==='/broken.webp'){
           if(fail)return r.abort();
           await new Promise(resolve=>setTimeout(resolve,700));
@@ -140,6 +149,29 @@ async function run(engine) {
           return [src.size,out?.size,Boolean(globalThis.VideoEncoder)];
         }));
       }
+      qualityTest=true;
+      await page.evaluate(()=>sessionStorage.clear());
+      await open('/index');
+      const check=async (photo,video)=>{
+        await page.waitForFunction(([photo,video])=>{
+          const img=document.querySelector('.index-grid img');
+          const clip=document.querySelector('.index-grid video');
+          return img?.naturalWidth && img.currentSrc.includes(photo) && clip?.readyState>=2 && clip.currentSrc.includes(video);
+        },[photo,video]);
+      };
+      await check('-480.', 'grid/bb934f64d470b2c2.mp4');
+      const resize=size=>page.evaluate(size=>document.documentElement.style.setProperty('--test-size',size+'px'),size);
+      await resize(345);
+      await check('-r1-960.', 'wild-east/vedma.mp4');
+      await resize(750);
+      await check('euphoria/89c58.webp','wild-east/vedma.mp4');
+      rejectFull=true;
+      await page.evaluate(()=>sessionStorage.clear());
+      await open('/index');
+      await check('-480.', 'grid/bb934f64d470b2c2.mp4');
+      await resize(750);
+      await page.waitForSelector('.index-grid video[data-full-failed]');
+      await check('-480.', 'grid/bb934f64d470b2c2.mp4');
       assert.deepEqual(applePosters,[]);
       assert.deepEqual(errors,[]);
       console.log(engine.name(),width,'passed');

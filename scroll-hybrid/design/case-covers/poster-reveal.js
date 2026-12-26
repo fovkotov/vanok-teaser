@@ -159,7 +159,8 @@ export function revealPoster(art, source, {restoreOnEnd = false} = {}) {
     canvas.width = Math.max(1, Math.round(texture.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(texture.naturalHeight * scale));
     const sheet = printOnPaper(texture, paper, canvas.width, canvas.height);
-    art.src = texture.src;
+    // The grid may already have upgraded the image while the paper was decoding.
+    if (!restoreOnEnd) art.src = texture.src;
     art.style.visibility = 'hidden';
     art.after(canvas);
     if (reducedMotion) {
