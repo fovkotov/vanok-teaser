@@ -1,8 +1,8 @@
 export const projects = [
   ['euphoria','Euphoria','#943531','#64fff2'],
-  ['wild-east','Wild East','#e3dec8','#45291c'],
+  ['wild-east','Wild East','#4C4C4C','#FF3D16'],
   ['kaik','Kaik','#173de7','#edff79'],
-  ['beach-rock-hotel','Beach Rock Hotel','#f5b477','#46231b'],
+  ['beach-rock-hotel','Beach Rock Hotel','#FFA911','#BE1E2D'],
   ['karnaval-records','Carnival Records','#171717','#efeeea'],
   ['glukoza','Glukoza','#fcd6ed','#62153b'],
   ['supermetal','Super Metal','#d8dfe1','#17242b'],
