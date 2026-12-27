@@ -597,7 +597,7 @@ export function mountIndex(page, initialCatalog) {
   function gridWorks(filter) {
     if (!orderedWorks) {
       orderedWorks = [...catalog.works];
-      for (let index = orderedWorks.length - 1; index > 0; index--) {
+      for (let index = orderedWorks.length - 1; !catalog.manualOrder && index > 0; index--) {
         const other = Math.floor(Math.random() * (index + 1));
         [orderedWorks[index], orderedWorks[other]] = [orderedWorks[other], orderedWorks[index]];
       }

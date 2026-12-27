@@ -1,3 +1,4 @@
+import {sync,ordered} from './content.mjs';
 import { discover, renderPage } from '../catalog/discovery.mjs';
 import { publishedCatalog } from './catalog-cache.mjs';
 import signaturesAdmin from '../../admin.html';
@@ -23,12 +24,13 @@ async function catalog(env, editor, origin) {
   const worksOrder = editor
     ? " ORDER BY COALESCE((SELECT parent.rowid FROM works AS parent WHERE parent.id=json_extract(works.data,'$.seriesId')), works.rowid), COALESCE(json_extract(works.data,'$.seriesPosition'),0), works.rowid"
     : ' ORDER BY rowid';
-  const [works, cases, files, settings] = await env.DB.batch([
+  const [works, cases, files, settings, ordering] = await env.DB.batch([
     env.DB.prepare('SELECT data FROM works' + where + worksOrder),
     env.DB.prepare(editor ? 'SELECT data FROM cases ORDER BY rowid' :
       'SELECT cases.data FROM cases WHERE EXISTS (SELECT 1 FROM works WHERE case_id=cases.id AND ' + publicWorks + ') ORDER BY rowid'),
     env.DB.prepare('SELECT work_id, object_key, media.preview_key, media.data, variants.preview_key AS web_preview_key, variants.web_key FROM media JOIN works ON works.id=media.work_id LEFT JOIN media_web_variants AS variants ON variants.source_key=media.object_key' + where + ' ORDER BY position'),
     env.DB.prepare('SELECT data FROM settings WHERE id=1'),
+    env.DB.prepare('SELECT work_order,case_order FROM content_sync WHERE id=1'),
   ]);
   const media = new Map();
   for (const row of files.results) {
@@ -54,15 +56,16 @@ async function catalog(env, editor, origin) {
     media.set(row.work_id, list);
   }
   return {
-    works: works.results.map(({data}) => {
+    manualOrder: Boolean(ordering.results[0].work_order),
+    works: ordered(works.results.map(({data}) => {
       const work = JSON.parse(data);
       return {...work, media: media.get(work.id) ?? []};
-    }),
-    cases: cases.results.map(({data}) => {
+    }), ordering.results[0].work_order),
+    cases: ordered(cases.results.map(({data}) => {
       const {description, indexDescription, ...project} = JSON.parse(data);
       const legacy = str(description);
       return {...project, indexDescription: indexDescription ?? (boardCaptions.get(project.id) === legacy ? '' : legacy)};
-    }),
+    }), ordering.results[0].case_order),
     settings: settings.results.length ? JSON.parse(settings.results[0].data) : defaults,
   };
 }
@@ -138,6 +141,10 @@ async function writeWork(env, work) {
 async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname;
+  if (path === '/api/content-status' && request.method === 'GET') {
+    return Response.json(await env.DB.prepare('SELECT applied,attempted,state,updated FROM content_sync WHERE id=1').first(),
+      {headers:{'Cache-Control':'no-store'}});
+  }
   if (path === '/api/catalog' && request.method === 'GET') {
     return publishedCatalog(request, env, () => catalog(env, false, url.origin), ctx);
   }
@@ -344,6 +351,7 @@ async function handle(request, env, ctx) {
 }
 
 export default {
+  async scheduled(event, env) { await sync(env); },
   async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin');
     const publicRoute = new URL(request.url).pathname === '/api/catalog' || new URL(request.url).pathname.startsWith('/media/');
