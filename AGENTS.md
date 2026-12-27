@@ -12,7 +12,7 @@
 
 - Корневой index.html обслуживает заставку на /. Главная /main и каталог /index используют scroll-hybrid/index.html.
 - В scroll-hybrid/catalog/story-data.mjs находятся названия и цвета десяти кейсов, текст и раскладка Euphoria. Сохраняй стабильные идентификаторы кейсов. Проверь связанные файлы в scroll-hybrid/design и использование данных в catalog/story.mjs.
-- Опубликованные работы Index, их подписи, связи и часть медиа приходят из Cloudflare. Для изменений через Codex обязательно следуй content/README.md, запускай node content/edit.mjs start и prepare. Изменения в content/change.json после публикации main автоматически попадут в D1 и админку. Не отправляй следующий пакет до проверки статуса предыдущего. catalog/published.json внутри scroll-hybrid служит локальной копией, его правка не обновит базу.
+- Опубликованные работы Index, их подписи, связи и часть медиа приходят из Cloudflare. Для изменений каталога обязательно следуй content/README.md, запускай node content/edit.mjs start и prepare. Изменения в content/change.json после публикации main автоматически попадут в D1 и админку. Не отправляй следующий пакет до проверки статуса предыдущего. catalog/published.json внутри scroll-hybrid служит локальной копией, его правка не обновит базу.
 - Страницы work/*/index.html генерируются. После изменения шаблона или экспорта запусти из корня node scroll-hybrid/catalog/build-discovery.mjs и проверь diff. На домене прямые ссылки /work/<id> обслуживает отдельный Worker. Git push не обновляет его код.
 
 ## Проверка на Mac
