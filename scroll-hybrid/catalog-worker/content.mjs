@@ -46,7 +46,7 @@ export function ordered(rows, value) {
 
 async function fileData(name) {
   const type=mediaTypes[name.split('.')[1]];
-  const response=await fetch(site+'media/'+name,{redirect:'error'});
+  const response=await fetch(site+'media/'+name,{redirect:'manual'});
   check(response.ok && response.headers.get('content-type')?.split(';')[0]===type);
   const size=Number(response.headers.get('content-length'));
   check(size>0 && size<=MAX_UPLOAD_BYTES);
@@ -112,7 +112,7 @@ export async function apply(env,p,load=fileData) {
 }
 
 export async function sync(env) {
-  const response=await fetch(site+'change.json',{redirect:'error'});
+  const response=await fetch(site+'change.json',{redirect:'manual'});
   if(!response.ok) throw new Error('manifest unavailable');
   const patch=await response.json();
   if(!patch.id) return;
