@@ -31,10 +31,10 @@ export function layoutFor(filter) {
   if (layouts.has(filter)) return layouts.get(filter);
   const storageKey = filter === 'All' ? 'vanok.all.layout.v1' : 'vanok.filter.layout.v1.' + filter;
   const rhythm = new Map();
-  const options = {gap:2, dense:true};
+  const options = {gap:8, dense:true};
   let saved;
   try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
-  if (valid(saved?.gap, 0, 32)) options.gap = saved.gap;
+  if (saved?.gapVersion === 2 && valid(saved.gap, 0, 32)) options.gap = saved.gap;
   if (typeof saved?.dense === 'boolean') options.dense = saved.dense;
   for (const [type, values] of defaults) {
     if (filter !== 'All' && filter !== type) continue;
@@ -73,7 +73,7 @@ export function mountFeedSettings(page, update) {
     panel.querySelector('tbody').replaceChildren();
     function apply() {
       try {
-        localStorage.setItem(storageKey, JSON.stringify({...feedOptions, types:Object.fromEntries(rhythm)}));
+        localStorage.setItem(storageKey, JSON.stringify({...feedOptions, gapVersion:2, types:Object.fromEntries(rhythm)}));
       } catch { /* Keep changes in memory. */ }
       update();
     }
@@ -110,7 +110,7 @@ export function mountFeedSettings(page, update) {
     }
     reset.onclick = () => {
       for (const [type, values] of rhythm) Object.assign(values, defaults.get(type));
-      Object.assign(feedOptions, {gap:2, dense:true});
+      Object.assign(feedOptions, {gap:8, dense:true});
       refresh();
       apply();
     };

@@ -1,5 +1,5 @@
 import { feedColumns, sizeFeedTiles } from './packed-grid.mjs';
-import { layoutFor } from './feed-spans.mjs?v=per-filter';
+import { layoutFor } from './feed-spans.mjs?v=gap8';
 
 const compact = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)');
 const desktopColumns = feedColumns(15,false);

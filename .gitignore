@@ -1,0 +1,9 @@
+.DS_Store
+.env
+.env.*
+.dev.vars
+.wrangler/
+.vercel/
+node_modules/
+__pycache__/
+*.pyc

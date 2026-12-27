@@ -1,7 +1,7 @@
 import { filterMotion } from './filter-motion.mjs';
 import { feedColumns, sizeFeedTiles } from './packed-grid.mjs?v=pixel-gap';
 import { loadStill } from './still-progress.mjs';
-import { feedSpans, layoutFor, mountFeedSettings } from './feed-spans.mjs?v=pixel-gap';
+import { feedSpans, layoutFor, mountFeedSettings } from './feed-spans.mjs?v=gap8';
 import { mountFlag, flagRatio } from './flags.mjs?v=folds';
 import { smoothScroll, scrollSettings, mountScrollSettings } from './smooth-scroll.mjs?v=tuning';
 import { responsive } from './responsive.mjs?v=20';

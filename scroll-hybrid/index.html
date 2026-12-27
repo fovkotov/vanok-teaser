@@ -38,7 +38,7 @@
     api.content = 'https://vanok-index.fovkotov.workers.dev/';
     document.head.append(api);
   }
-  const indexEntry = new URL('catalog/index.mjs?v=related-preview', document.baseURI);
+  const indexEntry = new URL('catalog/index.mjs?v=gap8', document.baseURI);
   let initialCatalog;
   function prepareIndex() {
     initialCatalog ??= loadPublicCatalog();
@@ -2211,13 +2211,13 @@
   layoutSheet.href = 'scroll-hybrid.css?v=story-anchor';
   document.head.append(layoutSheet);
 </script>
-<link rel="stylesheet" href="catalog/index.css?v=related-preview">
+<link rel="stylesheet" href="catalog/index.css?v=gap8">
 <style>
   .flat-thumb-band img:is([data-src],[data-loading]),
   .flat-background-plane:has(video[data-awaiting-poster]),
   .flat-background-plane:has(img:is([data-src],[data-loading])) { background: repeating-linear-gradient(90deg, var(--blue) 0 2px, transparent 2px 6px); }
 </style>
-<link rel="stylesheet" href="catalog/story.css?v=story-anchor">
+<link rel="stylesheet" href="catalog/story.css?v=gap8">
 </head>
 <body data-route="board">
 <!-- portfolio-fallback -->
@@ -2435,7 +2435,7 @@ document.querySelector('.intro-name').addEventListener('click', event => {
 });
 import { smoothScroll } from './catalog/smooth-scroll.mjs?v=tuning';
 const mainScroll = smoothScroll();
-import { mountStories } from './catalog/story.mjs?v=story-anchor';
+import { mountStories } from './catalog/story.mjs?v=gap8';
 
 const portfolioLoader = document.getElementById('portfolio-loader');
 function mountEmailCopy(link) {

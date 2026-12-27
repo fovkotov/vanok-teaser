@@ -4,7 +4,7 @@ import {dartButton,mountDartThrow} from './index-dart-throw.mjs?v=shared-button'
 import {filterMotion} from './filter-motion.mjs';
 import {projects,euphoria,fromCatalog} from './story-data.mjs';
 import {gridAssets} from './grid.mjs?v=dec19';
-import {mountGrid} from './story-grid.mjs';
+import {mountGrid} from './story-grid.mjs?v=gap8';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const projectFor = id => projects.find(p=>p[0]===id);
