@@ -1,3 +1,4 @@
+import { specimens } from './kaik-specimens/families.mjs';
 import { gridAssets } from './grid.mjs?v=dec19';
 import { types, withoutDuplicates } from './model.mjs?v=tag-list-22';
 import { LEGACY_UPLOAD_LIMIT, UPLOAD_PART_BYTES } from './upload-protocol.mjs';
@@ -209,10 +210,10 @@ function workRow(work) {
   select.dataset.workId = work.id;
   select.setAttribute('aria-pressed', String(selection.has(work.id) || active === work.id));
   const file = work.media[work.previewIndex ?? 0];
-  const name = file?.name || '';
+  const name = work.specimen ? work.title : file?.name || '';
   if (!name) select.setAttribute('aria-label', work.types.join(', '));
   select.onclick = event => selectWork(work.id, event);
-  if (!work.trashed) {
+  if (!work.trashed && !work.specimen) {
     select.draggable = true;
     select.ondragstart = event => {
       event.dataTransfer.effectAllowed = 'move';
@@ -223,7 +224,7 @@ function workRow(work) {
   if (name) info.append(node('span', 'file-name', name));
   const tags = node('span', 'file-types');
   for (const type of work.types) tags.append(node('span', 'card-type', type));
-  if (work.media.length > 1) tags.append(node('span', 'card-type', `${work.media.length} files`));
+  if (work.media.length > 1) tags.append(node('span', 'card-type', `${work.media.length} ${work.specimen ? "styles" : "files"}`));
   info.append(tags);
   select.append(thumbnail(file), info);
   row.append(select);
@@ -231,7 +232,7 @@ function workRow(work) {
 }
 async function refresh() {
   const catalog = await api('catalog');
-  data = {...catalog, works: withoutDuplicates(catalog.works)};
+  data = {...catalog, works: withoutDuplicates(catalog.works).concat(specimens)};
   $('#add-case').disabled = false;
   renderList();
 }
@@ -327,6 +328,17 @@ function showWorkFiles(work) {
     return;
   }
   const initial = Math.min(work.previewIndex ?? 0, media.length - 1);
+  if (work.specimen) {
+    section.hidden = false;
+    $('#editor-files-title').textContent = 'Styles (' + media.length + ')';
+    const styles = document.createElement('select');
+    styles.setAttribute('aria-label', 'Typeface style');
+    for (const file of media) styles.add(new Option(file.name));
+    styles.onchange = () => renderEditorPreview({...media[styles.selectedIndex], preview: undefined});
+    list.append(styles);
+    styles.onchange();
+    return;
+  }
   if (media.length === 1) {
     renderEditorPreview(media[initial]);
     return;
@@ -367,7 +379,7 @@ function markDirty() {
 $('#type-tags').onchange = event => {
   if (!$('#type-tags').querySelector(':checked')) event.target.checked = true;
 };
-form.addEventListener('change', markDirty);
+$('#type-tags').addEventListener('change', markDirty);
 function updateWorkNavigation() {
   const trashed = Boolean(data?.works.find(work => work.id === active)?.trashed);
   const locked = busy || changingWork;
@@ -383,7 +395,9 @@ function editWork(work) {
   selection = new Set(active ? [active] : []);
   dirty = false;
   form.hidden = !work;
+  $('.editor-body').hidden = $('.editor-actions').hidden = Boolean(work?.specimen);
   $('#editor-title').textContent = work?.trashed ? 'Work in Trash' : 'Properties';
+  if (work?.specimen) $('#editor-title').textContent = work.title;
   for (const box of form.querySelectorAll('[name=types]')) box.checked = Boolean(work?.types.includes(box.value));
   showWorkFiles(work);
   $('#retry-work').hidden = true;
@@ -492,12 +506,12 @@ async function moveWork(id, caseId) {
   if (busy || changingWork || savingCase || selectedCase === caseId) return;
   const source = selectedCase;
   const moving = selection.has(id) ? selection : new Set([id]);
-  const ids = results.filter(work => moving.has(work.id) && !work.trashed).map(work => work.id);
+  const ids = results.filter(work => moving.has(work.id) && !work.trashed && !work.specimen).map(work => work.id);
   if (!ids.length || !await flushWork() || selectedCase !== source) return;
   await run(async () => {
     await api('work/move', 'PUT', {ids, source, caseId});
     for (const work of data.works) {
-      if (moving.has(work.id)) work.caseId = caseId || null;
+      if (ids.includes(work.id)) work.caseId = caseId || null;
     }
     if (selection.has(id) || active === id) editWork();
     renderList();
