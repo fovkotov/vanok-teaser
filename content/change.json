@@ -1,6 +1,113 @@
 {
-  "id": "sync-check-20261228",
+  "id": "4fb82522-0b32-41b6-91cd-9afa96a0fdaf",
   "base": "23f2a5fb409c80aec511bcacb2b380e2",
-  "works": [],
-  "cases": []
+  "works": [
+    {
+      "id": "dze-khang-2495",
+      "caseId": "dze-khang",
+      "title": "Dzé Khang · Curtain",
+      "primary": "Logotypes",
+      "types": [
+        "Logotypes"
+      ],
+      "file": "48f1cb52278cdfd5de37717cbb4841d55338463ad122b5ecb3955637c881bc05.webp"
+    },
+    {
+      "id": "june-cafe-3205",
+      "caseId": "june-cafe",
+      "title": "June Cafe · T-shirt",
+      "primary": "Clothes",
+      "types": [
+        "Clothes"
+      ],
+      "file": "28917e1e9dae6bbf8545447a0c560bdf78712e490f6b7d21a89bd74b491d8f0b.webp"
+    },
+    {
+      "id": "june-cafe-3707",
+      "caseId": "june-cafe",
+      "title": "June Cafe · Long sleeve",
+      "primary": "Clothes",
+      "types": [
+        "Clothes"
+      ],
+      "file": "f799dcaa552cc6e93d82f816615539b2a65d04df6d7f9ced79640e76ed2d9f59.webp"
+    }
+  ],
+  "cases": [
+    {
+      "id": "7a3963df-b293-43fb-981e-ba77e07c6c25",
+      "indexDescription": "The Vaults is the centre for artistic production at GES-2 in Moscow. Former vodka warehouses of the 1860s now hold workshops for wood, metal, textiles, ceramics, silk-screen printing, photo and sound. The building and its tools are shown as 3D scans in nine short loops.",
+      "title": "GES-2 — The Vaults",
+      "services": "3D\nAnimation"
+    },
+    {
+      "id": "8583a557-0806-4a09-8442-7d4bf1011177",
+      "indexDescription": "G8 is a festival of creative industries. It took place at Khlebozavod No. 9 on 13 September 2024, together with the G8 Creative Awards. The identity is a set of black signs with a grey outline: eight letters G, eight figures 8 and drawings that began in a sketchbook.",
+      "title": "G8 Creative Industries Festival",
+      "team": "Vanek Regular, art and creative director\nBoris Shilin, creative producer\nSabina Cybergothic, designer\nShalenkov Nikita, web tools developer\nPhoto: Dmitry Chuntul"
+    },
+    {
+      "id": "beach-rock-hotel",
+      "indexDescription": "Beach Rock Hotel is an album by Saluki and the second one we designed together, after Wild East. The title was already there and suited the music, so I took the hotel as the theme and built the visuals around it. The lettering comes from research into Art Nouveau and psychedelic rock type, which matched the mood of the tracks. I made the logo and the lettering, art directed the album and SPORT covers and designed the clothing. Everything was released: vinyl, cassette, a 2024 drop with Non Citizen and a 2026 capsule with Carnival Records. The album work took about a month."
+    },
+    {
+      "id": "dze-khang",
+      "indexDescription": "Dzé Khang (媚斋) is a space for clothing and jewellery. Its first season shows Winfarlab and Budahood. The mark is a small house: a black roof, a lilac arch, a pink floor and a lime ball.",
+      "title": "Dzé Khang",
+      "client": "Dzé Khang",
+      "services": "Logo",
+      "date": "2026"
+    },
+    {
+      "id": "euphoria",
+      "indexDescription": "Euphoria is the fourth Saluki album I worked on, an electronic record from 2026. I developed its visual language around the mood of a rave, college aesthetics, oblivion and total release, which is where the snake, the stars, the night field and the checkerboard floor come from. I designed the display font letter by letter, each one an object, so a single word can carry many effects, meanings and moods at once. I also made the lettering, the vinyl, including a zoetrope disc, the merch and the posters for three tours in 2025 and 2026. The album came out on Carnival Records.",
+      "team": "Label: Carnival Records"
+    },
+    {
+      "id": "feduk",
+      "indexDescription": "Identity for Feduk's album Veselaya Muzyka and its tour: six cities in April 2026, with the presentation at Live Arena in Moscow on 11 April. The brief covered a logo and posters, and I proposed adding a font. I started with signs built on the Cyrillic F, the first letter of his name; the diamond around it comes from the logo of Spartak, his favourite football club. The letters were written in Procreate with five brushes for different moods, 170 shapes for 33 letters, then assembled into a font. The font itself didn't make it onto the tour, but the lettering went onto the merch I designed, and elements of the system reached the vinyl.",
+      "services": "Identity\nLettering\nFont\nPosters\nMerch"
+    },
+    {
+      "id": "glukoza",
+      "indexDescription": "For the Harmony EP I drew a display typeface and made the cover, the artbook, vinyl labels, stickers and the posters for the listening party. The case also includes lettering for Aura, Ghost, Frost, Echoes and Gluvanchy.",
+      "team": "Creative direction (Harmony artbook): Mikhail Pashkulsky",
+      "services": "Typeface\nLettering\nCovers\nArtbook\nVinyl\nStickers\nPosters",
+      "date": "Harmony EP, 2025"
+    },
+    {
+      "id": "june-cafe",
+      "indexDescription": "June is a cafe on Gospodar Jevremova in Belgrade. I drew its merch: a T-shirt, a long sleeve, a staff T-shirt and mugs. The prints are built on the cafe’s flower.",
+      "title": "June Cafe",
+      "client": "June cafe, Belgrade",
+      "services": "Merch\nIllustration\nLettering",
+      "date": "2026"
+    },
+    {
+      "id": "karnaval-records",
+      "indexDescription": "Carnival Records is Saluki’s label with its own clothing line. Over two years and four collections I made the marks, the lettering and the prints, designed the clothes and art directed the drops.",
+      "title": "Carnival Records",
+      "client": "Carnival Records (Saluki)",
+      "services": "Marks\nLettering\nPrints\nClothing\nArt Direction"
+    },
+    {
+      "id": "ooes",
+      "indexDescription": "OOES is a singer who re-recorded her Russian-language tracks in Spanish. For three singles released in 2026, La Noche, El Invierno and Derechos, I was asked to make the covers and the identity. The calligraphy carries the tenderness, mystery and melancholy of the songs: every lettering was drawn by hand, then traced in Illustrator. The bird inside the O of the logo is a siren and stands for the mood of the artist. The white portraits are reworked from existing photos. The system extended to a typeface, tour posters and T-shirts for When The World Ends. The work took about a month.",
+      "services": "Logo\nLettering\nCovers\nFont\nPosters\nMerch"
+    },
+    {
+      "id": "sub-urban",
+      "indexDescription": "Titles and four posters for “555”, a music video by Sub Urban directed by Anton Reva. The posters use the same lettering and drawings as the titles.",
+      "title": "Sub Urban — 555",
+      "services": "Titles\nLettering\nPosters",
+      "team": "Director: Anton Reva",
+      "date": "2026"
+    },
+    {
+      "id": "wild-east",
+      "indexDescription": "Wild East is an album by Saluki, the first one we designed together. Each of its twenty-five tracks has its own object, and from there it went into singles, candles, clothes and a tour.",
+      "client": "Saluki, Non Citizen",
+      "services": "Lettering\nCovers\nLabels\nClothing"
+    }
+  ]
 }

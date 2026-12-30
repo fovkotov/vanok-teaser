@@ -5,40 +5,654 @@ export const projects = [
   ['beach-rock-hotel','Beach Rock Hotel','#FFA911','#BE1E2D'],
   ['karnaval-records','Carnival Records','#171717','#efeeea'],
   ['glukoza','Glukoza','#fcd6ed','#62153b'],
-  ['supermetal','Super Metal','#d8dfe1','#17242b'],
+  ['supermetal','Supermetal','#d8dfe1','#17242b'],
   ['feduk','Feduk','#52269d','#feea96'],
   ['ooes','OOES','#accad9','#192639'],
-  ['sub-urban','Sub Urban','#241a18','#ff9368'],
+  ['sub-urban','Sub Urban 555','#241a18','#ff9368'],
+  ["7a3963df-b293-43fb-981e-ba77e07c6c25","GES-2","#ffffff","#111111"],
+  ["8583a557-0806-4a09-8442-7d4bf1011177","G8","#ffffff","#111111"],
+  ["dze-khang","Dzé Khang","#ffffff","#111111"],
+  ["june-cafe","June Cafe","#ffffff","#111111"],
 ];
 
-const copy = [
-  "Euphoria is the fourth Saluki album I worked on, an electronic record from 2026",
-  "I developed its visual language around the mood of a rave, college aesthetics, oblivion and total release, which is where the snake, the stars, the night field and the checkerboard floor come from",
-  "I designed the display font letter by letter, each one an object, so a single word can carry many effects, meanings and moods at once",
-  "I also made the lettering, the vinyl, including a zoetrope disc, the merch and the posters for three tours in 2025 and 2026. The album came out on Carnival Records."
-];
+// Figma 1190:1432. Each row lists the span, aspect ratio and ordered artwork IDs.
+// Keep the original catalog IDs so published works and credits stay linked.
+const galleries = {
+  "7a3963df-b293-43fb-981e-ba77e07c6c25": {
+    folder: "ges-2",
+    lead: "The Vaults is the centre for artistic production at GES-2 in Moscow. Former vodka warehouses of the 1860s now hold workshops for wood, metal, textiles, ceramics, silk-screen printing, photo and sound. The building and its tools are shown as 3D scans in nine short loops.",
+    sections: [
+      ["", [
+        [12,"1440/998",2578],
+      ]],
+      ["Fig. 1–9", [
+        [4,"480/454",2677,2679,2681],
+        [4,"480/454",2683,2685,2584],
+        [4,"480/454",2689,2691,2693],
+      ]],
+      ["Vault", [
+        [6,"720/420",2592,2593],
+        [4,"480/280",2594,2595,2596],
+        [4,"480/280",2597,2598,2599],
+      ]],
+      ["Building, front", [
+        [12,"1440/295",2600],
+        [6,"720/360",2601,2602],
+      ]],
+      ["Fig. 1", [
+        [4,"480/400",2603,2604,2605],
+        [4,"480/400",2606,2607,2608],
+      ]],
+      ["Fig. 2", [
+        [3,"360/236",2609,2610,2615,2616],
+        [3,"360/236",2611,2612,2617,2618],
+        [3,"360/236",2613,2614,2619,2620],
+      ]],
+      ["Ceramics workshop", [
+        [12,"1440/782",2621],
+      ]],
+      ["Fig. 4", [
+        [2,"240/256",2622,2623,2624,2625,2626,2627],
+      ]],
+      ["Fig. 5", [
+        [4,"480/285",2628,2629,2630],
+        [4,"480/285",2631,2632,2633],
+      ]],
+      ["Photo lab", [
+        [6,"720/391",2634,2635],
+        [6,"720/391",2636,2637],
+      ]],
+      ["Bakery and café", [
+        [12,"1440/365",2638],
+      ]],
+      ["Fig. 8", [
+        [2,"240/500",2639,2640,2641,2642,2643,2644],
+      ]],
+      ["Fig. 6. The bakery is the only workshop open to everyone every day", [
+        [12,"1440/557",2645],
+        [4,"480/200",2646,2647,2648],
+        [12,"1440/557",2649],
+        [6,"720/900",2695,2696],
+        [12,"960/1279",2697],
+      ]],
+    ],
+  },
+  "8583a557-0806-4a09-8442-7d4bf1011177": {
+    folder: "g8",
+    lead: "G8 is a festival of creative industries. It took place at Khlebozavod No. 9 on 13 September 2024, together with the G8 Creative Awards. The identity is a set of black signs with a grey outline: eight letters G, eight figures 8 and drawings that began in a sketchbook.",
+    sections: [
+      ["", [
+        [12,"1440/795",2702],
+      ]],
+      ["Letters", [
+        [12,"1440/448",2710],
+        [12,"1440/1085",2780],
+      ]],
+      ["From sketches to signs", [
+        [6,"720/791",2782,2783],
+      ]],
+      ["Ribbon", [
+        [12,"1440/178",2830],
+        [12,"1440/1085",2870],
+      ]],
+      ["Announcement", [
+        [12,"1440/810",2872],
+      ]],
+      ["Medal", [
+        [12,"850/872",2874],
+      ]],
+      ["Diploma", [
+        [12,"1440/537",2876],
+      ]],
+      ["Podiums", [
+        [12,"1440/884",2946],
+      ]],
+      ["Flags", [
+        [4,"480/305",2948,2949,2950],
+        [4,"480/290",2951,2952,2953],
+      ]],
+      ["Merch", [
+        [12,"1440/744",2963],
+      ]],
+      ["Mockups", [
+        [6,"720/960",2965,2966],
+      ]],
+      ["Festival", [
+        [12,"1440/810",2968],
+        [6,"720/480",2969,2970],
+        [6,"720/480",2971,2972],
+      ]],
+    ],
+  },
+  "beach-rock-hotel": {
+    folder: "beach-rock-hotel",
+    lead: "Beach Rock Hotel is an album by Saluki and the second one we designed together, after Wild East. The title was already there and suited the music, so I took the hotel as the theme and built the visuals around it. The lettering comes from research into Art Nouveau and psychedelic rock type, which matched the mood of the tracks. I made the logo and the lettering, art directed the album and SPORT covers and designed the clothing. Everything was released: vinyl, cassette, a 2024 drop with Non Citizen and a 2026 capsule with Carnival Records. The album work took about a month.",
+    sections: [
+      ["", [
+        [12,"1440/592",1607],
+      ]],
+      ["Lettering", [
+        [12,"1440/475",1613],
+        [12,"1440/535",1614],
+      ]],
+      ["Cover, vinyl, cassette", [
+        [12,"850/850",1616],
+        [12,"850/1133",1649],
+      ]],
+      ["Hotel", [
+        [12,"1440/864",1618],
+        [12,"1440/914",1620],
+        [12,"850/1133",1650],
+      ]],
+      ["Film poster", [
+        [12,"1440/638",1623],
+      ]],
+      ["Collection with Non Citizen, 2024", [
+        [12,"1440/602",1625],
+      ]],
+      ["Drop", [
+        [12,"619/1100",1629],
+      ]],
+      ["Summer Season, 2026", [
+        [6,"720/720",1631,1632],
+        [4,"480/480",1633,1634,1635],
+        [6,"720/719",1636,1637],
+        [12,"850/1133",1651],
+      ]],
+      ["Shoot", [
+        [12,"823/1100",1639],
+      ]],
+    ],
+  },
+  "dze-khang": {
+    folder: "dze-khang",
+    lead: "Dzé Khang (媚斋) is a space for clothing and jewellery. Its first season shows Winfarlab and Budahood. The mark is a small house: a black roof, a lilac arch, a pink floor and a lime ball.",
+    sections: [
+      ["", [
+        [12,"1440/859",2529],
+      ]],
+      ["Mark", [
+        [6,"720/956",2548,2499],
+        [12,"850/1128",2495],
+      ]],
+      ["Square marks", [
+        [6,"720/720",2554,2571],
+        [6,"720/956",2497,2498],
+      ]],
+      ["Colours", [
+        [12,"1440/288",2501],
+        [12,"850/1128",2511],
+      ]],
+      ["First sketches", [
+        [6,"720/720",2513,2514],
+        [6,"720/720",2515,2516],
+      ]],
+    ],
+  },
+  "euphoria": {
+    folder: "euphoria",
+    lead: "Euphoria is the fourth Saluki album I worked on, an electronic record from 2026. I developed its visual language around the mood of a rave, college aesthetics, oblivion and total release, which is where the snake, the stars, the night field and the checkerboard floor come from. I designed the display font letter by letter, each one an object, so a single word can carry many effects, meanings and moods at once. I also made the lettering, the vinyl, including a zoetrope disc, the merch and the posters for three tours in 2025 and 2026. The album came out on Carnival Records.",
+    sections: [
+      ["", [
+        [6,"720/964",1969,1970],
+      ]],
+      ["Font", [
+        [12,"1440/321",2425],
+        [12,"1440/276",2479],
+      ]],
+      ["Vinyl", [
+        [12,"1440/1075",2456],
+        [12,"1440/1850",2478],
+        [12,"850/1133",2477],
+      ]],
+      ["Lettering", [
+        [4,"480/420",1973,1975,1976],
+        [4,"480/420",1978,1979,1981],
+        [4,"480/420",1982,1984,2005],
+        [6,"720/960",2471,2472],
+      ]],
+      ["Tracklist", [
+        [12,"611/1189",2008],
+      ]],
+      ["Track titles", [
+        [3,"360/116",2435,2436,2437,2438],
+        [3,"360/108",2439,2440,2441,2442],
+        [3,"360/144",2443,2444,2445,2446],
+        [3,"360/143",2447,2448,2449,2450],
+        [3,"360/146",2451,2452,2453,2454],
+      ]],
+      ["Posters", [
+        [3,"360/482",2064,2065,2066,2067],
+        [3,"360/482",2068,2069,2070,2071],
+        [6,"720/960",2473,2474],
+      ]],
+      ["Alphabet", [
+        [12,"1440/1120",2081],
+        [12,"850/1133",2470],
+        [12,"850/850",2037],
+      ]],
+      ["Crest", [
+        [12,"1440/900",2459],
+      ]],
+      ["Merch", [
+        [12,"1440/931",2457],
+        [3,"360/360",2039,2040,2041,2042],
+        [12,"1440/381",2043],
+      ]],
+      ["EUPHORIA SEASON", [
+        [6,"720/963",2051,2052],
+        [4,"480/643",2053,2054,2055],
+        [4,"480/643",2056,2057,2058],
+      ]],
+      ["Tour posters", [
+        [12,"1440/661",2060],
+        [12,"850/1139",2455],
+      ]],
+    ],
+  },
+  "feduk": {
+    folder: "feduk",
+    lead: "Identity for Feduk's album Veselaya Muzyka and its tour: six cities in April 2026, with the presentation at Live Arena in Moscow on 11 April. The brief covered a logo and posters, and I proposed adding a font. I started with signs built on the Cyrillic F, the first letter of his name; the diamond around it comes from the logo of Spartak, his favourite football club. The letters were written in Procreate with five brushes for different moods, 170 shapes for 33 letters, then assembled into a font. The font itself didn't make it onto the tour, but the lettering went onto the merch I designed, and elements of the system reached the vinyl.",
+    sections: [
+      ["", [
+        [6,"720/825",1656,1657],
+      ]],
+      ["Signs", [
+        [6,"720/692",1660,1661],
+        [12,"850/1133",1724],
+      ]],
+      ["Lettering", [
+        [12,"1440/708",1664],
+      ]],
+      ["Font", [
+        [12,"1440/664",1716],
+        [12,"1440/680",1717],
+        [12,"1440/1294",1719],
+        [12,"1440/703",1720],
+        [12,"1440/809",1722],
+      ]],
+      ["Elements on the vinyl", [
+        [12,"850/850",1667],
+      ]],
+      ["Merch", [
+        [12,"850/850",1669],
+        [6,"720/720",1670,1671],
+        [6,"720/720",1672,1674],
+        [6,"720/720",1673,1675],
+        [12,"850/1062",1723],
+      ]],
+      ["3D mockups", [
+        [12,"850/1133",1726],
+        [6,"720/960",1727,1728],
+      ]],
+      ["Tour poster, square", [
+        [12,"850/850",1677],
+      ]],
+      ["Poster mockup", [
+        [12,"850/1183",1679],
+      ]],
+      ["Work in progress", [
+        [4,"480/686",1681,1682,1683],
+        [4,"480/686",1684,1685,1686],
+        [4,"480/686",1687,1688,1689],
+      ]],
+      ["Wordmark tests", [
+        [12,"1440/122",1691],
+        [4,"480/115",1694,1695,1696],
+        [4,"480/119",1697,1698,1699],
+        [12,"1440/122",1701],
+        [4,"480/135",1703,1704,1705],
+      ]],
+    ],
+  },
+  "glukoza": {
+    folder: "glukoza",
+    lead: "For the Harmony EP I drew a display typeface and made the cover, the artbook, vinyl labels, stickers and the posters for the listening party. The case also includes lettering for Aura, Ghost, Frost, Echoes and Gluvanchy.",
+    sections: [
+      ["", [
+        [6,"720/733",1489,1490],
+        [12,"1440/760",1491],
+      ]],
+      ["Harmony", [
+        [6,"720/720",1495,1496],
+        [4,"480/480",1497,1499,1501],
+        [12,"1440/720",1503],
+        [6,"720/720",1506,1507],
+        [12,"850/850",1508],
+      ]],
+      ["Marks", [
+        [4,"480/344",1510,1513,1519],
+        [4,"480/640",1520,1521,1522],
+        [12,"1440/820",1523],
+      ]],
+      ["Artbook", [
+        [12,"1440/720",1525],
+        [6,"720/720",1526,1528],
+        [6,"720/360",1529,1530],
+      ]],
+      ["Listening party", [
+        [3,"360/488",1532,1533,1534,1535],
+        [12,"850/1133",1536],
+        [6,"720/960",1537,1538],
+        [12,"1440/595",1539],
+        [6,"720/960",1540,1541],
+      ]],
+      ["Live", [
+        [12,"1440/720",1543],
+        [6,"720/380",1544,1546],
+        [12,"1440/610",1548],
+      ]],
+      ["Aura", [
+        [6,"720/720",1551,1552],
+        [4,"480/480",1553,1554,1555],
+        [12,"850/1133",1556],
+      ]],
+      ["Ghost", [
+        [6,"720/960",1558,1559],
+        [12,"1440/1082",1561],
+      ]],
+      ["Frost", [
+        [12,"1440/590",1562],
+        [12,"1440/960",1564],
+      ]],
+      ["Sneg Idyot (Remix)", [
+        [6,"720/720",1566,1568],
+      ]],
+      ["Echoes", [
+        [6,"720/900",1570,1571],
+        [12,"1440/720",1572],
+        [6,"720/720",1579,1581],
+        [12,"1440/480",1582],
+        [12,"850/850",1586],
+      ]],
+      ["Gluvanchy", [
+        [12,"1440/522",1588],
+        [6,"720/960",1589,1590],
+        [12,"1440/186",1591],
+      ]],
+      ["Lettering", [
+        [6,"720/960",1593,1594],
+      ]],
+    ],
+  },
+  "june-cafe": {
+    folder: "june-cafe",
+    lead: "June is a cafe on Gospodar Jevremova in Belgrade. I drew its merch: a T-shirt, a long sleeve, a staff T-shirt and mugs. The prints are built on the cafe’s flower.",
+    sections: [
+      ["", [
+        [12,"1440/960",3215],
+        [6,"720/960",3205,3206],
+      ]],
+      ["T-shirt", [
+        [6,"720/560",3607,3620],
+        [12,"1440/901",3706],
+        [4,"480/640",3212,3213,3214],
+      ]],
+      ["Long sleeve", [
+        [6,"720/372",3679,3219],
+        [12,"1440/941",3707],
+        [4,"480/640",3220,3221,3222],
+        [6,"720/480",3223,3224],
+        [6,"720/960",3225,3226],
+      ]],
+      ["Staff T-shirt", [
+        [12,"1440/1000",3230],
+        [6,"720/960",3708,3709],
+      ]],
+      ["All together", [
+        [4,"480/640",3251,3253,3252],
+        [12,"1440/819",3710],
+        [12,"1440/960",3254],
+      ]],
+      ["Mugs", [
+        [6,"720/417",3256,3262],
+      ]],
+      ["Concepts", [
+        [6,"720/960",3702,3703],
+        [6,"720/960",3704,3705],
+      ]],
+      ["Not used", [
+        [6,"720/355",3315,3348],
+        [4,"480/340",3359,3433,3493],
+        [6,"720/400",3535,3589],
+      ]],
+    ],
+  },
+  "karnaval-records": {
+    folder: "karnaval-records",
+    lead: "Carnival Records is Saluki’s label with its own clothing line. Over two years and four collections I made the marks, the lettering and the prints, designed the clothes and art directed the drops.",
+    sections: [
+      ["", [
+        [12,"1440/960",1847],
+      ]],
+      ["Marks", [
+        [6,"720/619",1850,1851],
+        [12,"850/1133",1852],
+        [12,"1440/1260",1853],
+        [6,"720/1080",1854,1855],
+      ]],
+      ["SS25", [
+        [12,"1440/638",1857],
+        [6,"720/900",1858,1859],
+        [12,"850/1063",1860],
+        [6,"720/720",1861,1862],
+        [6,"720/900",1863,1864],
+      ]],
+      ["Cowboys of the North", [
+        [12,"850/1133",1870],
+        [6,"720/720",1866,1867],
+        [6,"720/960",1868,1869],
+        [12,"850/1133",1871],
+        [4,"480/480",1872,1873,1874],
+        [6,"720/960",1875,1876],
+        [12,"850/850",1877],
+        [6,"720/720",1878,1879],
+        [12,"850/1133",1880],
+      ]],
+      ["Euphoria Season", [
+        [12,"1440/638",1882],
+        [4,"480/643",1883,1884,1885],
+        [4,"480/643",1886,1887,1888],
+        [12,"850/1133",1889],
+        [6,"720/1079",1890,1891],
+        [3,"360/360",1892,1893,1894,1895],
+        [3,"360/360",1896,1897,1898,1899],
+        [12,"850/850",1900],
+        [6,"720/960",1901,1902],
+        [6,"720/964",1903,1904],
+        [6,"720/960",1905,1906],
+        [12,"850/1138",1907],
+        [6,"720/720",1908,1909],
+        [6,"720/720",1910,1911],
+        [4,"480/640",1912,1913,1914],
+        [12,"850/1272",1915],
+        [6,"720/720",1916,1917],
+      ]],
+      ["Euphoria vinyl", [
+        [12,"1440/760",1919],
+        [6,"720/720",1920,1921],
+        [6,"720/720",1922,1923],
+        [6,"720/720",1924,1925],
+      ]],
+      ["Beach Rock Hotel", [
+        [12,"850/850",1927],
+        [12,"1440/1080",1928],
+        [6,"720/720",1929,1930],
+        [6,"720/648",1931,1932],
+        [4,"480/480",1933,1934,1935],
+      ]],
+      ["A Farewell Day 1", [
+        [12,"1440/649",1937],
+        [12,"850/1133",1938],
+        [12,"1440/1080",1939],
+        [12,"1440/1010",1940],
+        [6,"720/720",1941,1942],
+        [6,"720/720",1943,1944],
+        [6,"720/1080",1945,1946],
+        [4,"480/480",1947,1948,1949],
+        [4,"480/480",1950,1951,1952],
+        [6,"720/720",1964,1953],
+        [12,"1440/810",1954],
+      ]],
+    ],
+  },
+  "ooes": {
+    folder: "ooes",
+    lead: "OOES is a singer who re-recorded her Russian-language tracks in Spanish. For three singles released in 2026, La Noche, El Invierno and Derechos, I was asked to make the covers and the identity. The calligraphy carries the tenderness, mystery and melancholy of the songs: every lettering was drawn by hand, then traced in Illustrator. The bird inside the O of the logo is a siren and stands for the mood of the artist. The white portraits are reworked from existing photos. The system extended to a typeface, tour posters and T-shirts for When The World Ends. The work took about a month.",
+    sections: [
+      ["", [
+        [4,"480/480",1733,1734,1735],
+      ]],
+      ["Logo", [
+        [12,"1440/353",1738],
+        [12,"850/1133",1841],
+      ]],
+      ["La Noche", [
+        [12,"1440/522",1748],
+        [12,"1440/644",1749],
+      ]],
+      ["El Invierno", [
+        [12,"1440/430",1752],
+        [6,"720/964",1762,1763],
+      ]],
+      ["Derechos", [
+        [12,"1440/483",1765],
+      ]],
+      ["When The World Ends tour", [
+        [12,"1440/416",1770],
+        [6,"720/960",1771,1773],
+        [6,"720/960",1775,1842],
+        [12,"850/1139",1838],
+      ]],
+      ["T-shirts", [
+        [6,"720/956",1777,1778],
+        [12,"1440/600",1779],
+        [6,"720/956",1781,1780],
+        [6,"720/964",1839,1840],
+      ]],
+      ["From sketch to font", [
+        [12,"850/1173",1783],
+        [12,"1440/250",1837],
+      ]],
+    ],
+  },
+  "sub-urban": {
+    folder: "sub-urban",
+    lead: "Titles and four posters for “555”, a music video by Sub Urban directed by Anton Reva. The posters use the same lettering and drawings as the titles.",
+    sections: [
+      ["", [
+        [12,"1440/841",3102],
+      ]],
+      ["Titles in the video", [
+        [12,"1440/810",3089],
+        [6,"720/405",3090,3091],
+        [6,"720/405",3092,3093],
+        [12,"1440/810",3094],
+      ]],
+      ["Posters", [
+        [6,"720/964",3096,3097],
+        [6,"720/964",3098,3099],
+      ]],
+      ["Lettering", [
+        [12,"1440/749",3101],
+      ]],
+      ["Graphics", [
+        [12,"1440/595",3104],
+        [6,"720/813",3178,3180],
+      ]],
+      ["Mockups", [
+        [12,"1440/694",3186],
+        [6,"720/960",3187,3188],
+        [6,"720/960",3189,3190],
+        [12,"1440/867",3191],
+      ]],
+    ],
+  },
+  "supermetal": {
+    folder: "supermetal",
+    lead: "",
+    sections: [
+      ["", [
+        [12,"1440/151",1439],
+        [12,"1440/460",1437],
+      ]],
+      ["Emboss", [
+        [6,"720/720",1460,1461],
+      ]],
+      ["Logo", [
+        [6,"720/720",1463,1464],
+      ]],
+      ["Objects", [
+        [12,"1440/810",1466],
+        [6,"720/720",1467,1468],
+        [4,"480/480",1469,1470,1471],
+        [12,"1440/1320",1472],
+        [3,"360/360",1473,1474,1475,1476],
+        [6,"720/720",1477,1478],
+      ]],
+    ],
+  },
+  "wild-east": {
+    folder: "wild-east",
+    lead: "Wild East is an album by Saluki, the first one we designed together. Each of its twenty-five tracks has its own object, and from there it went into singles, candles, clothes and a tour.",
+    sections: [
+      ["", [
+        [12,"1440/1440",2994],
+      ]],
+      ["Lettering", [
+        [12,"1440/1000",2998],
+        [12,"1440/549",2997],
+      ]],
+      ["Track list", [
+        [12,"1440/2025",3001],
+        [12,"1440/1045",3078],
+      ]],
+      ["Singles", [
+        [6,"720/720",3003,3004],
+        [6,"720/720",3035,3037],
+        [12,"1440/553",3077],
+        [12,"850/1260",3038],
+        [6,"720/720",3080,3081],
+      ]],
+      ["Candles", [
+        [6,"720/620",3040,3041],
+        [6,"720/900",3042,3043],
+        [6,"720/900",3044,3045],
+      ]],
+      ["Collection with Non Citizen, 2023", [
+        [6,"720/900",3047,3048],
+        [6,"720/956",3049,3050],
+        [6,"720/540",3052,3051],
+        [12,"1440/680",3053],
+        [6,"720/720",3056,3057],
+      ]],
+      ["Cowboys of the Wild East Tour", [
+        [12,"1440/776",3059],
+        [12,"1000/1224",3079],
+      ]],
+      ["For cowboys only", [
+        [12,"850/850",3062],
+        [12,"900/1271",3082],
+      ]],
+    ],
+  },
+};
 
-// Each block starts a new grid. Tiles use 12 columns, with optional art direction.
-function art(id, span, ratio, style = '') {
-  return {id:String(id), span, ratio, style, src:'design/euphoria/'+id+'.webp', kind:'image'};
+function gallery(id, project, videos = []) {
+  const {folder, lead, sections} = galleries[id];
+  const blocks = sections.map(([text, rows]) => ({
+    text, space: 'clamp(36px, 6vw, 100px)',
+    tiles: rows.flatMap(([span, ratio, ...ids]) => ids.map(key => {
+      const src = 'design/cases/'+folder+'/'+key+'.webp';
+      return {id:String(key), label:text || project?.title || folder, span, ratio, kind:'image', src};
+    })),
+  }));
+  if (videos.length) blocks.push({space:'var(--story-gap)', tiles:videos});
+  return {lead:lead || project?.indexDescription || project?.title || 'Supermetal', blocks};
 }
+
 export function euphoria() {
-  return {lead:copy[0], blocks:[
-    {text:copy[1], tiles:[art(2435,5,'583/781'),art('2435-1',7,'821/1100','opacity:.2')]},
-    {text:copy[2],space:'20.83vw', tiles:[art(2434,12,'1416/1102'),art('2434-2',9,'1059/857','background:white;padding:1vw 2.2vw'),art('2434-1',3,'345/385','background:white;padding:3vw')]},
-    {text:copy[3],space:'20.83vw',tiles:[...Array.from({length:9},(_,i)=>art('1652-'+i,4,'472/413'))]},
-    // Fixed editorial sequence, packed continuously like Index / All.
-    {packed:true, tiles:[
-      art(3205,5,'819/663'), art(1727,3,'583/824'),
-      art(1777,5,1), art(1776,3,1), art(1779,2,1), art(1778,1,1),
-      art(2438,8,4), art(2426,4,1), art(2440,4,'702/877'),
-      art(2443,2,1), art(2445,2,1), art(2451,2,1), art(2463,2,1),
-      ...Array.from({length:8},(_,i)=>art(3207+i,[4,4,2,2,2,2,4,4][i],'3/4')),
-      art(3215,2,'3/4'), art(3216,2,'481/661'), art(3217,2,'463/661'),
-      art(3224,2,'850/1139'),
-      ...Array.from({length:6},(_,i)=>art(3218+i,[4,2,2,2,2,4][i],'360/482')),
-    ]},
-  ]};
+  return gallery('euphoria');
 }
 
 export function fromCatalog(data, id) {
@@ -53,5 +667,6 @@ export function fromCatalog(data, id) {
         span:[7,5,4,4,4,6,6,12][tiles.length%8],label:work.title});
     });
   }
+  if (galleries[id]) return gallery(id, project, tiles.filter(tile=>tile.kind==='video'));
   return {lead:project?.indexDescription || project?.title || projects.find(p=>p[0]===id)[1],blocks:[{tiles}]};
 }
