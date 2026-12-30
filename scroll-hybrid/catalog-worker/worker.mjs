@@ -266,7 +266,7 @@ async function handle(request, env, ctx) {
       if (!kind || !Number.isSafeInteger(size) || size <= 0) return error('Unsupported format or empty file.');
       const key = 'file-' + crypto.randomUUID();
       const result = await largeMediaObject(env, key).fetch('https://media.internal/initialize', {
-        method:'POST', body:JSON.stringify({size, contentType}),
+        method:'POST', body:JSON.stringify({key, size, contentType}),
       });
       if (!result.ok) return error('Could not start the upload.', result.status);
       return Response.json({key, src:'/admin-media/' + key, kind});
@@ -294,7 +294,7 @@ async function handle(request, env, ctx) {
       const kind = file instanceof File && formats.get(file.type);
       if (!kind || !file.size) return error('Unsupported format or empty file.');
       if (file.size > MAX_UPLOAD_BYTES) return error('Files must be 24 MiB or smaller.', 413);
-      const key = await uploadMedia(env.MEDIA, file);
+      const key = await uploadMedia(env, file);
       return Response.json({src:'/admin-media/' + key, kind});
     }
     if (request.method !== 'PUT') return error('Method not allowed.', 405);

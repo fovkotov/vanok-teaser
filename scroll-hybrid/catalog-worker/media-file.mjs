@@ -1,16 +1,29 @@
 import { DurableObject } from 'cloudflare:workers';
 import { UPLOAD_PART_BYTES } from '../catalog/upload-protocol.mjs';
+import { beginUpload, appendChunk, cancelUpload } from './multipart.mjs';
 
 export class IndexMediaFile extends DurableObject {
+  // R2 calls yield to other events, including retries of the same chunk.
+  pending = Promise.resolve();
+
+  serialize(action) {
+    const result = this.pending.then(action);
+    this.pending = result.catch(() => {});
+    return result;
+  }
+
   async fetch(request) {
     const {pathname, searchParams} = new URL(request.url);
     const storage = this.ctx.storage;
     if (pathname === '/initialize' && request.method === 'POST') {
-      const {size, contentType} = await request.json();
-      if (await storage.get('info')) return new Response(null, {status:409});
-      await storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
-      await storage.put('info', {size, contentType, received:0});
-      return new Response(null, {status:201});
+      const {key, size, contentType} = await request.json();
+      if (!key) return new Response(null, {status:400});
+      return this.serialize(async () => {
+        if (await storage.get('info')) return new Response(null, {status:409});
+        await storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+        await storage.put('info', await beginUpload(this.env.MEDIA_R2, key, size, contentType));
+        return new Response(null, {status:201});
+      });
     }
     if (pathname === '/chunk' && request.method === 'PUT') {
       const length = Number(request.headers.get('Content-Length'));
@@ -20,24 +33,28 @@ export class IndexMediaFile extends DurableObject {
         return new Response(null, {status:400});
       }
       const bytes = await request.arrayBuffer();
-      const info = await storage.get('info');
-      if (!info) return new Response(null, {status:404});
-      const chunkLength = Math.min(UPLOAD_PART_BYTES, info.size - offset);
-      if (bytes.byteLength !== length || length !== chunkLength) return new Response(null, {status:400});
-      if (offset > info.received) return new Response(null, {status:409});
-      if (offset === info.received) {
-        info.received += length;
-        await storage.put({['part:' + offset]:bytes, info});
-        if (info.received === info.size) await storage.deleteAlarm();
-      }
-      return Response.json({received:info.received});
+      return this.serialize(async () => {
+        let info = await storage.get('info');
+        if (!info) return new Response(null, {status:404});
+        const chunkLength = Math.min(UPLOAD_PART_BYTES, info.size - offset);
+        if (bytes.byteLength !== length || length !== chunkLength) return new Response(null, {status:400});
+        if (offset > info.received) return new Response(null, {status:409});
+        if (offset === info.received) {
+          if (info.key) {
+            info = await appendChunk(this.env.MEDIA_R2, info, bytes);
+            await storage.put('info', info);
+          } else {
+            // Only sessions opened before the migration finish in legacy storage.
+            info.received += length;
+            await storage.put({['part:' + offset]:bytes, info});
+          }
+          if (info.received === info.size) await storage.deleteAlarm();
+        }
+        return Response.json({received:info.received});
+      });
     }
     if (pathname === '/cancel' && request.method === 'DELETE') {
-      const info = await storage.get('info');
-      if (info && info.received !== info.size) {
-        await storage.deleteAll();
-        await storage.deleteAlarm();
-      }
+      await this.discardIncomplete();
       return new Response(null, {status:204});
     }
     if (pathname !== '/object' || !['GET','HEAD'].includes(request.method)) {
@@ -45,7 +62,7 @@ export class IndexMediaFile extends DurableObject {
     }
 
     const info = await storage.get('info');
-    if (!info || info.received !== info.size) return new Response(null, {status:404});
+    if (!info || info.key || info.received !== info.size) return new Response(null, {status:404});
     const {size, contentType} = info;
     const headers = new Headers({
       'Content-Type':contentType,
@@ -83,8 +100,19 @@ export class IndexMediaFile extends DurableObject {
     return new Response(body, {status, headers});
   }
 
+  discardIncomplete() {
+    return this.serialize(async () => {
+      const storage = this.ctx.storage;
+      const info = await storage.get('info');
+      if (info && info.received !== info.size) {
+        if (info.key) await cancelUpload(this.env.MEDIA_R2, info);
+        await storage.deleteAll();
+        await storage.deleteAlarm();
+      }
+    });
+  }
+
   async alarm() {
-    const info = await this.ctx.storage.get('info');
-    if (info && info.received !== info.size) await this.ctx.storage.deleteAll();
+    await this.discardIncomplete();
   }
 }
