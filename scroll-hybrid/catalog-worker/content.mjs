@@ -10,6 +10,27 @@ const mediaTypes = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'ima
 const projectFields = ['title','client','team','services','date','indexDescription'];
 const workFields = ['title','caseId','primary','types','span'];
 
+export const viewerWidths = [1280,1600,2048];
+export const viewerKey = (key,width) => key + '.w' + width + '.webp';
+export const variantFields = ['small','preview','display','clip',...viewerWidths.map(w=>'w'+w)];
+
+function validateVariants(entry) {
+  const v=entry.variants;
+  check(typeof entry.file==='string' && v && typeof v==='object' && !Array.isArray(v));
+  allowed(v,['width','height',...variantFields]);
+  for (const n of [v.width,v.height]) check(Number.isInteger(n) && n>0 && n<=100000);
+  const video=mediaTypes[entry.file.split('.')[1]]?.startsWith('video/');
+  for (const field of variantFields) {
+    if (!own(v,field)) continue;
+    const name=v[field];
+    check(typeof name==='string');
+    if(field==='clip') check(video && /^[a-f0-9]{64}\.mp4$/.test(name));
+    else check(/^[a-f0-9]{64}\.webp$/.test(name));
+    if(field.startsWith('w')) check(!video && v.width>Number(field.slice(1)));
+    if(field==='display') check(!video);
+  }
+}
+
 export function validate(p) {
   allowed(p,['id','base','works','cases','workOrder','caseOrder']);
   check(id(p.id) && /^[a-f0-9]{32}$/.test(p.base));
@@ -17,7 +38,7 @@ export function validate(p) {
     const list=p[key] ?? [];
     check(Array.isArray(list) && new Set(list.map(x=>x.id)).size===list.length);
     for(const entry of list) {
-      allowed(entry,['id',...fields,...(key==='works'?['file']:[])]);
+      allowed(entry,['id',...fields,...(key==='works'?['file','variants']:[])]);
       check(id(entry.id) && Object.keys(entry).length>1);
       for(const field of key==='works'?['title']:fields) if(own(entry,field)) {
         const value=entry[field];
@@ -27,6 +48,7 @@ export function validate(p) {
       if(own(entry,'caseId')) check(entry.caseId===null || id(entry.caseId));
       if(own(entry,'span')) check(Number.isInteger(entry.span) && entry.span>=0 && entry.span<=12);
       if(own(entry,'types') || own(entry,'primary')) check(Array.isArray(entry.types) && entry.types.includes(entry.primary) && entry.types.every(t=>types.includes(t)));
+      if(own(entry,'variants')) validateVariants(entry);
       if(own(entry,'file')) check(typeof entry.file==='string' && /^[a-f0-9]{64}\.(jpg|jpeg|png|webp|avif|gif|mp4|webm)$/.test(entry.file));
     }
   }
@@ -80,7 +102,7 @@ export async function apply(env,p,load=fileData) {
       :query('INSERT INTO cases(id,data) VALUES(?,?)',data.id,JSON.stringify(data)));
   }
   const uploads=[];
-  for(const {file,...patch} of p.works||[]) {
+  for(const {file,variants,...patch} of p.works||[]) {
     const old=items.get(patch.id);
     const data={status:'published',span:0,previewIndex:0,caseId:null,...old,...patch};
     check(old || (file && data.title && data.primary));
@@ -92,7 +114,27 @@ export async function apply(env,p,load=fileData) {
       const key=crypto.randomUUID();
       uploads.push({key,file});
       const media={kind:mediaTypes[file.split('.')[1]].split('/')[0],src:'/admin-media/'+key,preview:''};
-      statements.push(query('INSERT INTO media(work_id,position,object_key,preview_key,data) VALUES(?,0,?,NULL,?) ON CONFLICT(work_id,position) DO UPDATE SET object_key=excluded.object_key,preview_key=NULL,data=excluded.data',data.id,key,JSON.stringify(media)));
+      let previewKey=null;
+      if(variants) {
+        media.width=variants.width;
+        media.height=variants.height;
+        if(variants.display) media.displayWidth=Math.min(960,Math.round(2880*media.width/media.height));
+        for(const field of ['preview','small','display','clip']) {
+          if(!variants[field]) continue;
+          const variantKey=crypto.randomUUID();
+          uploads.push({key:variantKey,file:variants[field]});
+          media[field]='/admin-media/'+variantKey;
+          if(field==='preview') previewKey=variantKey;
+        }
+        // Viewer copies share the original's publication gate and never use an independent public key.
+        const widths=viewerWidths.filter(w=>variants['w'+w]);
+        if(widths.length) media.widths=widths;
+        for(const width of widths) uploads.push({key:viewerKey(key,width),file:variants['w'+width]});
+      }
+      statements.push(query(`INSERT INTO media(work_id,position,object_key,preview_key,data)
+        VALUES(?,0,?,?,?) ON CONFLICT(work_id,position) DO UPDATE SET
+        object_key=excluded.object_key,preview_key=excluded.preview_key,data=excluded.data`,
+        data.id,key,previewKey,JSON.stringify(media)));
     }
   }
   const linked=new Set([...items.values()].map(w=>w.caseId).filter(Boolean));

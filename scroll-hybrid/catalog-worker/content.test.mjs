@@ -51,3 +51,41 @@ test('draft or unexpected fields rejected',async()=>{
   p.works[0].status='published';
   await assert.rejects(apply(env,p),/invalid/);
 });
+test('a replacement stores its own previews and viewer copies, edits preserve them',async()=>{
+  const {db,env,p}=setup();
+  const file='1'.repeat(64)+'.jpg';
+  p.works[0].file=file;
+  p.works[0].variants={width:2400,height:1600,small:'2'.repeat(64)+'.webp',
+    preview:'3'.repeat(64)+'.webp',display:'4'.repeat(64)+'.webp',w1280:'5'.repeat(64)+'.webp'};
+  const uploaded=new Map();
+  const store=env.MEDIA_R2 ?? env.MEDIA;
+  store.put=async(key,bytes)=>uploaded.set(key,bytes);
+  await apply(env,p,async name=>({bytes:name,size:1,type:name.endsWith('jpg')?'image/jpeg':'image/webp'}));
+  const read=()=>db.prepare("SELECT object_key,preview_key,data FROM media WHERE work_id='w'").get();
+  const row=read(), item=JSON.parse(row.data);
+  assert.equal(uploaded.get(row.object_key),file);
+  assert.equal(item.preview,'/admin-media/'+row.preview_key);
+  assert.equal(uploaded.get(row.preview_key),p.works[0].variants.preview);
+  assert.deepEqual(item.widths,[1280]);
+  assert.equal(uploaded.get(row.object_key+'.w1280.webp'),p.works[0].variants.w1280);
+  assert.equal(uploaded.size,5);
+  const next=()=>db.prepare('SELECT revision FROM catalog_revision').get().revision;
+  await apply(env,{id:'rename',base:next(),works:[{id:'w',title:'Renamed'}]});
+  assert.deepEqual(read(),row);
+  await apply(env,{id:'replace',base:next(),works:[{id:'w',file}]},async()=>({bytes:file,size:1,type:'image/jpeg'}));
+  assert.equal(read().preview_key,null);
+  assert.equal(JSON.parse(read().data).widths,undefined);
+});
+
+test('missing preview prevents publication of the entire package',async()=>{
+  const {db,env,p}=setup();
+  p.works[0].file='1'.repeat(64)+'.jpg';
+  p.works[0].variants={width:900,height:600,preview:'3'.repeat(64)+'.webp'};
+  await assert.rejects(apply(env,p,async name=>{
+    if(name.endsWith('webp')) throw Error('missing');
+    return {bytes:name,size:1,type:'image/jpeg'};
+  }),/missing/);
+  assert.equal(db.prepare('SELECT count(*) n FROM media').get().n,0);
+  assert.equal(db.prepare('SELECT revision FROM catalog_revision').get().revision,p.base);
+  assert.equal(db.prepare('SELECT applied FROM content_sync').get().applied,null);
+});

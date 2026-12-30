@@ -748,11 +748,23 @@ export function mountIndex(page, initialCatalog) {
   // At fullscreen use only losslessly encoded derivatives with enough
   // physical pixels for the contained artwork. Always keep the source fallback.
   let stillRequest;
-  function fetchStill(img, src, media, ratio) {
+  function viewerCopy(file, pixels) {
+    const width = file?.widths?.find(w => w >= pixels);
+    if (!width) return;
+    const url = new URL(file.src, document.baseURI);
+    url.searchParams.set('w', width);
+    return url.href;
+  }
+
+  function fetchStill(img, src, media, ratio, file) {
     stillRequest?.abort();
     stillRequest = new AbortController();
     const variants = responsive[gridAssets[catalogAssetPath(src)]];
     let url = src;
+    if (file?.widths?.length) {
+      ratio ||= file.width / file.height;
+      url = viewerCopy(file, Math.min(innerWidth, innerHeight * ratio) * devicePixelRatio) || src;
+    }
     if (variants && !/[?#]/.test(src)) {
       const [width, height, ...sizes] = variants;
       ratio ||= width / height;
@@ -783,8 +795,8 @@ export function mountIndex(page, initialCatalog) {
       const full = originalArtwork(file.webSrc || file.src);
       const variants = responsive[gridAssets[catalogAssetPath(full)]];
       const width = variants?.slice(2).find(w => w >= pixels);
-      const displayWidth = Math.min(1600, 2400 * file.width / file.height);
-      const display = file.display && pixels <= displayWidth ? file.display : full;
+      const displayWidth = file.displayWidth || Math.min(1600, 2400 * file.width / file.height);
+      const display = file.display && pixels <= displayWidth ? file.display : viewerCopy(file, pixels) || full;
       const url = (width && derivative(full, '-r1-' + width + '.webp')) || display;
       if (img.dataset.upgrade === url) continue;
       if (img.currentSrc === new URL(full, document.baseURI).href && img.naturalWidth) continue;
@@ -836,7 +848,7 @@ export function mountIndex(page, initialCatalog) {
   let pendingStill;
   function showStill(file, media, alt, id) {
     const source = originalArtwork(file.webSrc || file.src);
-    const img = image(source, media, alt, undefined, true);
+    const img = image(source, media, alt, undefined, true, file);
     mountFlag(img, id);
     pendingStill = img;
     const frame = img.parentElement;
@@ -904,7 +916,7 @@ export function mountIndex(page, initialCatalog) {
     pendingStill = full;
     const media = root.querySelector('.index-detail .index-viewer-media');
     if (!media) return;
-    const loaded = fetchStill(full, source, media, preview.naturalWidth / preview.naturalHeight);
+    const loaded = fetchStill(full, source, media, preview.naturalWidth / preview.naturalHeight, file);
     const active = () => zoom.surface === surface && current?.id === id && pendingStill === full;
     loaded.then(ok => {
       if (ok && active()) {
@@ -917,7 +929,7 @@ export function mountIndex(page, initialCatalog) {
     });
   }
 
-  function image(src, parent, alt = '', previewWidth, priority = false) {
+  function image(src, parent, alt = '', previewWidth, priority = false, file) {
     const frame = element('span', '', parent);
     frame.className = 'index-image';
     frame.dataset.state = 'loading';
@@ -983,7 +995,7 @@ export function mountIndex(page, initialCatalog) {
       img.sizes = 'auto, (max-width: 700px) 48vw, 32vw';
       img.srcset = [240, 480, 800].map(width => `${previewUrl(source, width)} ${width}w`).join(', ');
     }
-    if (!previewWidth) fetchStill(img, source, parent);
+    if (!previewWidth) fetchStill(img, source, parent, undefined, file);
     else img.src = optimized;
     return img;
   }

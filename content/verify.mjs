@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
 import {pathToFileURL} from 'node:url';
-import {validate} from '../scroll-hybrid/catalog-worker/content.mjs';
+import {validate,variantFields,viewerWidths} from '../scroll-hybrid/catalog-worker/content.mjs';
 import {MAX_UPLOAD_BYTES} from '../scroll-hybrid/catalog-worker/media.mjs';
 
 const origin = 'https://vanok-index.fovkotov.workers.dev';
@@ -48,6 +48,10 @@ async function checkCatalog(data) {
       const url = item[key];
       if (url && new URL(url,origin).pathname.startsWith('/media/')) paths.add(mediaPath(url));
     }
+    for (const w of item.widths ?? []) {
+      check(viewerWidths.includes(w), 'Unexpected viewer width');
+      paths.add(mediaPath(item.src)+'?w='+w);
+    }
   }
   check(paths.size, 'No public Worker media found');
   const pending = [...paths];
@@ -70,32 +74,48 @@ export async function verify(mode, patch, read = readFileSync) {
   if (mode === 'catalog') return checkCatalog(catalog);
   validate(patch);
   const status = await (await get('/api/content-status')).json();
-  const files = patch.works?.filter(w => w.file) ?? [];
+  const uploads = patch.works?.filter(w => w.file) ?? [];
+  const files = uploads.flatMap(({file,variants})=>[file,...variantFields.map(f=>variants?.[f]).filter(Boolean)]);
   if (mode === 'before') {
     check(status.attempted !== patch.id && status.applied !== patch.id, 'Package already processed. Check status.');
     check(response.headers.get('etag')?.endsWith('-' + patch.base + '"'), 'Catalog changed. Start a fresh draft.');
-    for (const {file} of files) {
+    for (const file of files) {
       const bytes = read('content/media/' + file);
       check(bytes.length && bytes.length <= MAX_UPLOAD_BYTES && sha(bytes) === file.split('.')[0],
         file + ' invalid size or SHA-256');
     }
+    if (uploads.some(w=>w.variants)) check(status.mediaVersion>=1,'Worker does not yet support generated media. Do not merge this package.');
     return 'Current revision, verified ' + files.length + ' local files';
   }
   check(status.applied === patch.id, status.attempted === patch.id ? 'Sync: ' + status.state : 'Package not applied yet');
   for (const group of ['cases','works']) {
     const rows = new Map(catalog[group].map(row => [row.id,row]));
-    for (const {id,file,...fields} of patch[group] ?? []) {
+    for (const {id,file,variants,...fields} of patch[group] ?? []) {
       const row = rows.get(id);
       check(row, id + ' is absent from the public catalog');
       for (const [field,value] of Object.entries(fields)) {
         check(isDeepStrictEqual(row[field],value), id + ' differs in ' + field);
       }
       if (!file) continue;
-      const path = mediaPath(row.media[0]?.src);
-      const size = await probe(path);
-      check(size <= MAX_UPLOAD_BYTES, id + ' exceeds package limit');
-      const original = await get(path);
-      check(sha(new Uint8Array(await original.arrayBuffer())) === file.split('.')[0], id + ' SHA-256 mismatch');
+      const item = row.media[0];
+      const source = mediaPath(item?.src);
+      const expected = [[source,file]];
+      if (variants) {
+        check(item.width===variants.width && item.height===variants.height, id + ' wrong dimensions');
+        const widths=viewerWidths.filter(w=>variants['w'+w]);
+        check(isDeepStrictEqual(item.widths??[],widths),id + ' viewer sizes differ');
+        for (const field of variantFields) {
+          if (!variants[field]) continue;
+          const path = field.startsWith('w') ? source+'?w='+field.slice(1) : mediaPath(item[field]);
+          expected.push([path,variants[field]]);
+        }
+      }
+      for (const [path,name] of expected) {
+        const size = await probe(path);
+        check(size <= MAX_UPLOAD_BYTES, id + ' exceeds package limit');
+        const original = await get(path);
+        check(sha(new Uint8Array(await original.arrayBuffer())) === name.split('.')[0], id + ' SHA-256 mismatch '+path);
+      }
     }
     const order = patch[group === 'works' ? 'workOrder' : 'caseOrder'];
     if (order) check(order.every((id,i)=>catalog[group][i]?.id===id), group + ' order differs');

@@ -1,4 +1,4 @@
-import {sync,ordered} from './content.mjs';
+import {sync,ordered,viewerWidths,viewerKey} from './content.mjs';
 import { discover, renderPage } from '../catalog/discovery.mjs';
 import { publishedCatalog } from './catalog-cache.mjs';
 import signaturesAdmin from '../../admin.html';
@@ -120,6 +120,11 @@ async function writeWork(env, work) {
       variants.width = file.width;
       variants.height = file.height;
     }
+    if(variants.display && bounded(file.displayWidth,1,960)) variants.displayWidth=file.displayWidth;
+    if(file.kind === 'image' && objectKey && Array.isArray(file.widths)) {
+      const widths = viewerWidths.filter(w => file.widths.includes(w));
+      if (widths.length) variants.widths = widths;
+    }
     const data = JSON.stringify({...variants, src:file.src, preview:file.preview || '', kind:file.kind, name:str(file.name, 255) || undefined});
     rows.push(env.DB.prepare('INSERT INTO media VALUES (?,?,?,?,?)').bind(id, position, objectKey ?? null, previewKey ?? null, data));
   }
@@ -142,7 +147,7 @@ async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (path === '/api/content-status' && request.method === 'GET') {
-    return Response.json(await env.DB.prepare('SELECT applied,attempted,state,updated FROM content_sync WHERE id=1').first(),
+    return Response.json({mediaVersion:1,...await env.DB.prepare('SELECT applied,attempted,state,updated FROM content_sync WHERE id=1').first()},
       {headers:{'Cache-Control':'no-store'}});
   }
   if (path === '/api/catalog' && request.method === 'GET') {
@@ -189,10 +194,13 @@ async function handle(request, env, ctx) {
         ) LIMIT 1`).bind(key).first();
       if (!published) return error('Not found.', 404);
     }
-    const etag = '"' + key + '"';
+    const width = url.searchParams.get('w');
+    if (width !== null && !viewerWidths.some(w=>String(w)===width)) return error('Unknown size.',404);
+    const storageKey = width === null ? key : viewerKey(key,width);
+    const etag = '"' + storageKey + '"';
     if (publicMedia && request.headers.get('If-None-Match') === etag)
       return new Response(null, {status:304, headers:{ETag:etag, 'Cache-Control':'private, max-age=300'}});
-    const media = await storedMediaResponse(env, key, request);
+    const media = await storedMediaResponse(env, storageKey, request);
     if (!media) return error('Not found.', 404);
     if (privateMedia || !media.ok) return media;
     const result = new Response(media.body, media);

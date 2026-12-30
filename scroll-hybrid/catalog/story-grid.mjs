@@ -1,3 +1,5 @@
+import {gridAssets} from './grid.mjs?v=dec19';
+import {responsive} from './responsive.mjs?v=20';
 import { feedColumns, sizeFeedTiles } from './packed-grid.mjs';
 import { layoutFor } from './feed-spans.mjs?v=gap8';
 
@@ -14,6 +16,26 @@ function pack(grid) {
 }
 
 // Layout storage only contains tile identifiers and spans. Media stays in the catalog.
+function tileSources(tile) {
+  const hash=gridAssets[tile.src];
+  const options=new Map();
+  if (hash) {
+    const [width,,...sizes]=responsive[hash] || [];
+    const copy=suffix=>new URL('./grid/'+hash+suffix+'.webp',import.meta.url).href;
+    options.set(192,copy('-192'));
+    options.set(480,copy('-480'));
+    for (const w of sizes) options.set(w,copy('-r1-'+w));
+    options.set(width || 2048,tile.src);
+  } else if (tile.width && tile.preview && tile.preview!==tile.src) {
+    if (tile.small) options.set(192,tile.small);
+    options.set(480,tile.preview);
+    if (tile.display) options.set(tile.displayWidth || 1600,tile.display);
+    for (const w of tile.widths || []) options.set(w,tile.src+'?w='+w);
+    options.set(tile.width,tile.src);
+  }
+  return Array.from(options,([w,url])=>url+' '+w+'w').join(', ');
+}
+
 export function mountGrid(root,id,blocks,open,local){
   const key='vanok.story.v1.'+id;
   const originals=blocks.map(b=>b.tiles);
@@ -103,9 +125,21 @@ export function mountGrid(root,id,blocks,open,local){
         const media=document.createElement(video?'video':'img');
         media.dataset.pin='tile-'+tile.id;
         if(video){media.muted=true;media.autoplay=media.loop=media.playsInline=true;media.preload='metadata';}
-        else {media.loading='lazy';media.alt=tile.label||'';}
+        else {
+          media.loading='lazy';
+          media.alt=tile.label||'';
+          const candidates=tileSources(tile);
+          if(candidates) {
+            media.sizes='auto, '+Math.ceil(100*tile.span/12)+'vw';
+            media.srcset=candidates;
+          }
+        }
         media.draggable=false;
-        media.onerror=()=>{if(tile.original&&media.src!==tile.original)media.src=tile.original;};
+        media.onerror=()=>{
+          media.onerror=null;
+          media.removeAttribute('srcset');
+          media.src=tile.original || tile.src;
+        };
         media.src=tile.src;
         button.append(media);
         for(const edge of [-1,1]){
