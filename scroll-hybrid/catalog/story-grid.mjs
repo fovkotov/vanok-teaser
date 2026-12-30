@@ -1,3 +1,5 @@
+import {gridAssets} from './grid.mjs?v=dec19';
+import {responsive} from './responsive.mjs?v=20';
 import { feedColumns, sizeFeedTiles } from './packed-grid.mjs';
 import { layoutFor } from './feed-spans.mjs?v=gap8';
 
@@ -11,6 +13,29 @@ function pack(grid) {
     tile.dataset.feedSpan=compact.matches ? [0,1,1,2,2,2,3,3,4][span] : span;
   }
   sizeFeedTiles(grid,columns);
+}
+
+function tileSources(tile) {
+  const hash=gridAssets[tile.src];
+  const options=new Map();
+  if (hash) {
+    const [width,,...sizes]=responsive[hash] || [];
+    const copy=suffix=>new URL('./grid/'+hash+suffix+'.webp',import.meta.url).href;
+    const fullWidth=width || tile.width;
+    if (!fullWidth) return '';
+    if (fullWidth>192) options.set(192,copy('-192'));
+    if (fullWidth>480) options.set(480,copy('-480'));
+    for (const w of sizes) options.set(w,copy('-r1-'+w));
+    options.set(fullWidth,tile.src);
+  } else if (tile.width && tile.height) {
+    const fit=(w,h)=>Math.max(1,Math.round(Math.min(w,tile.width,h*tile.width/tile.height)));
+    if (tile.small) options.set(fit(192,576),tile.small);
+    if (tile.preview && tile.preview!==tile.src) options.set(fit(480,1440),tile.preview);
+    if (tile.display) options.set(tile.displayWidth || fit(1600,2400),tile.display);
+    for (const w of tile.widths || []) options.set(w,tile.src+'?w='+w);
+    if (options.size) options.set(tile.width,tile.src);
+  }
+  return Array.from(options,([w,url])=>url+' '+w+'w').join(', ');
 }
 
 // Layout storage only contains tile identifiers and spans. Media stays in the catalog.
@@ -102,11 +127,31 @@ export function mountGrid(root,id,blocks,open,local){
         const video=tile.kind==='video';
         const media=document.createElement(video?'video':'img');
         media.dataset.pin='tile-'+tile.id;
-        if(video){media.muted=true;media.autoplay=media.loop=media.playsInline=true;media.preload='metadata';}
-        else {media.loading='lazy';media.alt=tile.label||'';}
+        let source=tile.src;
+        if(video){
+          media.muted=true;
+          media.autoplay=media.loop=media.playsInline=true;
+          media.preload='metadata';
+          if(tile.preview) media.poster=tile.preview;
+          const hash=gridAssets[tile.src];
+          const clip=tile.clip || (hash && new URL('./grid/'+hash+'.mp4',import.meta.url).href);
+          if(clip && innerWidth*devicePixelRatio*tile.span/12<=480) source=clip;
+        } else {
+          media.loading='lazy';
+          media.alt=tile.label||'';
+          const candidates=tileSources(tile);
+          if(candidates) {
+            media.sizes='auto, '+Math.ceil(100*tile.span/12)+'vw';
+            media.srcset=candidates;
+          }
+        }
         media.draggable=false;
-        media.onerror=()=>{if(tile.original&&media.src!==tile.original)media.src=tile.original;};
-        media.src=tile.src;
+        media.onerror=()=>{
+          media.onerror=null;
+          media.removeAttribute('srcset');
+          media.src=tile.original || tile.src;
+        };
+        media.src=source;
         button.append(media);
         for(const edge of [-1,1]){
           const handle=document.createElement('i');

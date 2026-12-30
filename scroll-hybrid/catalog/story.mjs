@@ -85,7 +85,7 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
       const hash=gridAssets[tile.src.split(/[?#]/,1)[0]];
       const img=new Image();
       img.alt='';
-      img.src=hash?new URL('./grid/'+hash+'-480.webp',import.meta.url).href:tile.src;
+      img.src=hash?new URL('./grid/'+hash+'-480.webp',import.meta.url).href:(tile.preview || tile.src);
       try{await img.decode();}catch{continue;}
       if(request!==previewRequest)return;
       previousPreview.set(id,tile.src);
