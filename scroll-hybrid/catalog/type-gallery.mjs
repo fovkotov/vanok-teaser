@@ -133,7 +133,7 @@ export function createTypeGallery(root, families, scale, reduced) {
         cell.style = 0;
         cell.axes = undefined;
         const link = box.querySelector('a');
-        link.href = '#/index/work/' + next.id + '?type=Typefaces';
+        link.href = new URL('#/index/work/' + next.id + '?type=Typefaces', location.href).href;
         link.textContent = next.title;
         box.querySelector('img').src = next.media[0].preview;
         input.setAttribute('aria-label','Try ' + next.title);
