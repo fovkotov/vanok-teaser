@@ -447,8 +447,8 @@ export function mountIndex(page, initialCatalog) {
         if (source) image(source, media, '', 480, true);
         else element('span', workLabel(work), media);
         const project = viewerCatalog().cases.find(item => item.id === work.caseId);
-        const title = detailText(project?.title);
-        if (!hasDetails(project)) {
+        const title = detailText(project?.title) || detailText(work.displayTitle);
+        if (!title && !hasDetails(project)) {
           preview.setAttribute('data-media-only', '');
           const group = project ? 'caseId' : 'seriesId';
           const related = work[group] && viewerCatalog().works.some(item => item.id !== work.id && item[group] === work[group]);
@@ -628,6 +628,7 @@ export function mountIndex(page, initialCatalog) {
   }
 
   function workLabel(work) {
+    if (!work.caseId && work.displayTitle) return work.displayTitle;
     const type = work.primary || 'Work';
     return Number.isInteger(work.seriesPosition) ? `${type}, part ${work.seriesPosition + 1}` : type;
   }
@@ -1258,7 +1259,7 @@ export function mountIndex(page, initialCatalog) {
         gridQuality.observe(clip);
         videoObserver.observe(clip);
       } else if (source && (file?.preview || file?.kind === 'image')) {
-        const poster = image(source, tile, item.title || workLabel(item), 480, priority);
+        const poster = image(source, tile, workLabel(item), 480, priority);
         if (file.kind === 'image' && !isSvg(source)) {
           gridFiles.set(poster.parentElement, file);
           nearbyImages.observe(poster.parentElement);
@@ -1446,7 +1447,7 @@ export function mountIndex(page, initialCatalog) {
       aside.className = 'index-viewer-info';
       const project = viewerCatalog().cases.find(item => item.id === work.caseId);
       if (project) aside.dataset.caseId = project.id;
-      const projectName = detailText(project?.title);
+      const projectName = detailText(project?.title) || detailText(work.displayTitle);
       aside.setAttribute('aria-label', projectName || 'Work details');
       const description = detailText(project?.indexDescription);
       if (projectName || description) {
@@ -1593,7 +1594,7 @@ export function mountIndex(page, initialCatalog) {
       renderDetailsTable(aside, project, {Team:'team', Services:'services', Date:'date'});
       if (!aside.childElementCount) rail.remove();
       else if (!mobile.matches && project?.id && previousCase === project.id) rail.scrollTop = asideScroll;
-      view.toggleAttribute('data-media-only', !hasDetails(project));
+      view.toggleAttribute('data-media-only', !projectName && !hasDetails(project));
       if (story?.zoom) {
         const opening = story.zoom;
         story.zoom = null;

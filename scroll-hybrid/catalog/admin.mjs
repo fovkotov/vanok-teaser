@@ -209,7 +209,7 @@ function workRow(work) {
   select.dataset.workId = work.id;
   select.setAttribute('aria-pressed', String(selection.has(work.id) || active === work.id));
   const file = work.media[work.previewIndex ?? 0];
-  const name = file?.name || '';
+  const name = work.displayTitle || file?.name || '';
   if (!name) select.setAttribute('aria-label', work.types.join(', '));
   select.onclick = event => selectWork(work.id, event);
   if (!work.trashed) {
@@ -358,6 +358,7 @@ function showWorkFiles(work) {
   list.append(...buttons);
   selectFile(initial);
 }
+form.elements.displayTitle.addEventListener('input', markDirty);
 function markDirty() {
   dirty = true;
   $('#retry-work').hidden = true;
@@ -367,7 +368,7 @@ function markDirty() {
 $('#type-tags').onchange = event => {
   if (!$('#type-tags').querySelector(':checked')) event.target.checked = true;
 };
-form.addEventListener('change', markDirty);
+$('#type-tags').addEventListener('change', markDirty);
 function updateWorkNavigation() {
   const trashed = Boolean(data?.works.find(work => work.id === active)?.trashed);
   const locked = busy || changingWork;
@@ -383,6 +384,7 @@ function editWork(work) {
   selection = new Set(active ? [active] : []);
   dirty = false;
   form.hidden = !work;
+  form.elements.displayTitle.value = work?.displayTitle || '';
   $('#editor-title').textContent = work?.trashed ? 'Work in Trash' : 'Properties';
   for (const box of form.querySelectorAll('[name=types]')) box.checked = Boolean(work?.types.includes(box.value));
   showWorkFiles(work);
@@ -405,7 +407,7 @@ function saveWork() {
     return false;
   }
   const primary = selectedTypes.includes(existing.primary) ? existing.primary : selectedTypes[0];
-  const work = {...existing, primary, types:selectedTypes,
+  const work = {...existing, primary, types:selectedTypes, displayTitle:fields.get('displayTitle').trim(),
     status:existing.media.length ? 'published' : existing.status};
   dirty = false;
   $('#retry-work').hidden = true;

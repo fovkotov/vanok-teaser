@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="catalog/admin.css?v=multi-move">
   <link rel="stylesheet" href="/catalog/admin-switcher.css">
   <script type="module" src="/catalog/admin-switcher.mjs"></script>
-  <script type="module" src="catalog/admin.mjs?v=compact-previews"></script>
+  <script type="module" src="catalog/admin.mjs?v=work-title"></script>
 </head>
 <body class="admin">
   <nav class="admin-switcher" lang="ru" aria-label="Админки Vanök">
@@ -53,6 +53,7 @@
               <div id="editor-file-list" class="editor-file-list" role="group" aria-labelledby="editor-files-title"></div>
             </section>
             <div class="editor-body">
+              <label>Title <input name="displayTitle" maxlength="180" placeholder="Optional" autocomplete="off"></label>
               <fieldset><legend>Types</legend><div id="type-tags" class="tags"></div></fieldset>
             </div>
             <div class="editor-footer">

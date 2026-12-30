@@ -91,6 +91,7 @@ async function writeWork(env, work) {
     return error('A published work needs at least one file.');
   }
   const clean = {id, title, caseId: caseId || null, primary, types:[...new Set(work.types)], span, status, previewIndex};
+  if (str(work.displayTitle)) clean.displayTitle = str(work.displayTitle, 180);
   if (work.sourceNode) clean.sourceNode = str(work.sourceNode, 80);
   const rows = [];
   for (const [position, file] of work.media.entries()) {
