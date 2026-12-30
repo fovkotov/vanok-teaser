@@ -1,3 +1,4 @@
+import { specimens } from './kaik-specimens/families.mjs';
 import { filterMotion } from './filter-motion.mjs';
 import { feedColumns, sizeFeedTiles } from './packed-grid.mjs?v=pixel-gap';
 import { loadStill } from './still-progress.mjs';
@@ -373,7 +374,7 @@ export function mountIndex(page, initialCatalog) {
     try {
       const data = await fetchCatalog();
       rememberCatalog(data);
-      const updated = {...data, works: withoutDuplicates(data.works)};
+      const updated = {...data, works: withoutDuplicates(data.works).concat(specimens)};
       if (JSON.stringify(updated) === JSON.stringify(catalog)) return;
       catalog = updated;
       relatedStrip = null;
@@ -629,6 +630,7 @@ export function mountIndex(page, initialCatalog) {
 
   function workLabel(work) {
     if (!work.caseId && work.displayTitle) return work.displayTitle;
+    if (work.specimen) return work.title;
     const type = work.primary || 'Work';
     return Number.isInteger(work.seriesPosition) ? `${type}, part ${work.seriesPosition + 1}` : type;
   }
@@ -1447,7 +1449,7 @@ export function mountIndex(page, initialCatalog) {
       aside.className = 'index-viewer-info';
       const project = viewerCatalog().cases.find(item => item.id === work.caseId);
       if (project) aside.dataset.caseId = project.id;
-      const projectName = detailText(project?.title) || detailText(work.displayTitle);
+      const projectName = work.specimen ? work.title : detailText(project?.title) || detailText(work.displayTitle);
       aside.setAttribute('aria-label', projectName || 'Work details');
       const description = detailText(project?.indexDescription);
       if (projectName || description) {
@@ -1519,7 +1521,16 @@ export function mountIndex(page, initialCatalog) {
         }
       }
       showMedia();
-      if (work.media.length > 1) {
+      if (work.specimen && work.media.length > 1) {
+        const styles = element('select', '', aside);
+        styles.setAttribute('aria-label', 'Typeface style');
+        styles.style.cssText = 'font: inherit; color: inherit; background: transparent; max-width: 100%; padding: 5px; border: 1px solid currentColor';
+        for (const file of work.media) styles.add(new Option(file.name));
+        styles.onchange = () => {
+          activeFile = styles.selectedIndex;
+          showMedia();
+        };
+      } else if (work.media.length > 1) {
         const {nav, originals} = createRelatedStrip(work.media, 'Files in this work', (strip, file, index) => {
           const button = element('button');
           button.type = 'button';
@@ -1823,7 +1834,7 @@ export function mountIndex(page, initialCatalog) {
     }
     const cached = cachedGrid();
     if (cached) {
-      catalog = {...cached, works: withoutDuplicates(cached.works)};
+      catalog = {...cached, works: withoutDuplicates(cached.works).concat(specimens)};
       render();
       catalogChanged = true;
       refreshCatalog();
@@ -1832,7 +1843,7 @@ export function mountIndex(page, initialCatalog) {
     clearContent();
     root.setAttribute('aria-busy', 'true');
     request ??= fetchCatalog().then(data => {
-      catalog = {...data, works: withoutDuplicates(data.works)};
+      catalog = {...data, works: withoutDuplicates(data.works).concat(specimens)};
       render();
       rememberCatalog(data);
       if (current && !current.id && previewType) showPreview(previewType);
