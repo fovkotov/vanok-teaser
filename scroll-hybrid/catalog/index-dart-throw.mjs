@@ -409,10 +409,10 @@ export function mountDartThrow(page, button, boardPin, layerRoot = button.parent
     pins.push({shape, anchor, bounds, angle, track, x, y, content,node:targetHit.line?.startContainer});
     if (!story && pins.length > 24) pins.shift().shape.remove();
     updatePins();
-    // Use the same navigation and dot animation as a direct selection.
-    const filter = anchor.closest(filterTarget);
-    if (filter) {
-      filter.click();
+    // Reuse the normal click handlers for filters, view tabs and theme switches.
+    const action = anchor.closest(filterTarget + ', .crosshair');
+    if (action) {
+      action.click();
       queuePins();
     }
   }

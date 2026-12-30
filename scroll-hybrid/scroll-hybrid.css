@@ -53,7 +53,7 @@ body[data-route="board"] .chrome.hybrid-header {
 
 body[data-route="board"]:not([data-layout="mobile"]) .hybrid-header :is(.intro-name, .bio, .ig-link, .index-link, .soon) {
   top: calc(12 * var(--k));
-  font: var(--board-text-size) Arial, sans-serif;
+  font: var(--board-text-size) var(--grotesk);
 }
 
 body[data-route="board"]:not([data-layout="mobile"]) .hybrid-header .intro-name { left: calc(12 * var(--k)); }
@@ -82,7 +82,7 @@ body[data-route="board"][data-layout="mobile"] .chrome.hybrid-header {
 body[data-layout="mobile"] .intro-theme-toggle .desktop-theme-icon { display: none; }
 body[data-layout="mobile"] :is(.hybrid-header .intro-name, .mobile-intro-header .bio) {
   top: var(--mobile-header-top);
-  font: var(--mobile-text)/normal Arial, sans-serif;
+  font: var(--mobile-text)/normal var(--grotesk);
   white-space: normal;
   overflow-wrap: break-word;
 }
