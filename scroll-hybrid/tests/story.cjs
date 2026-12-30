@@ -13,7 +13,7 @@ const assert=require('node:assert/strict');
     const visible=selector=>first(selector).waitFor({state:'visible'});
     await page.goto('http://127.0.0.1:8795/#/board',{waitUntil:'domcontentloaded'});
     await page.waitForTimeout(1200);
-    await first('.flat-cases .case-cover').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await first('.flat-cases [data-case="euphoria"] .case-cover').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await page.waitForTimeout(250);
     await page.evaluate(()=>window.scrollBy(0,-32));
     await page.waitForFunction(()=>!document.body.hasAttribute('data-nav-hidden')&&document.querySelector('.hybrid-header .intro-name').getBoundingClientRect().top>=0);
@@ -36,7 +36,7 @@ const assert=require('node:assert/strict');
         };
       },{once:true});
     });
-    await first('.flat-cases .case-cover').click({position:{x:115,y:300}});
+    await first('.flat-cases [data-case="euphoria"] .case-cover').click({position:{x:115,y:300}});
     await visible('.story-cover');
     await page.waitForFunction(()=>window.entryTiming.headerOpacity!==undefined);
     const entry=await page.evaluate(()=>window.entryTiming);
@@ -72,7 +72,7 @@ const assert=require('node:assert/strict');
     assert.ok(await first('.story aside a:nth-child(2)').evaluate(el=>el.matches(':hover')));
     await checkBlink('.story aside a:nth-child(2)');
     assert.equal(await first('.story aside a:nth-child(2)').evaluate(el=>getComputedStyle(el).animationName),'intro-link-blink');
-    assert.ok(page.url().endsWith('#/case/euphoria'));
+    assert.ok(page.url().endsWith('#/case/euphoria'),page.url());
     await first('.story aside a:nth-child(2)').click();
     await page.waitForURL('**/#/case/wild-east');
     const launcher=first('.story .index-dart-launch');
@@ -122,23 +122,20 @@ const assert=require('node:assert/strict');
     assert.deepEqual(await page.evaluate(()=>window.pinFades),['1,0','0,1']);
     await page.waitForTimeout(430);
     assert.deepEqual(await pin.boundingBox(),impact);
-    const feed=first('.story-grid[data-packed]');
-    assert.equal(await feed.locator('.story-tile').count(),31);
-    assert.equal(await feed.evaluate(el=>getComputedStyle(el).columnGap),'2px');
-    const spacing=await first('.story-body').evaluate(body=>{
+    const storyBody=first('.story-body');
+    assert.equal(await storyBody.locator('.story-tile').count(),69);
+    const spacing=await storyBody.evaluate(body=>{
       const grids=[...body.querySelectorAll('.story-grid')];
       const rect=(grid,i)=>grid.children[i].getBoundingClientRect();
       return [
         ...grids.flatMap(grid=>[grid.getBoundingClientRect().left,innerWidth-grid.getBoundingClientRect().right]),
         ...[...body.querySelectorAll('p')].map(p=>p.nextElementSibling.getBoundingClientRect().top-p.getBoundingClientRect().bottom),
         rect(grids[0],1).left-rect(grids[0],0).right,
-        rect(grids[2],3).top-rect(grids[2],0).bottom,
-        rect(grids[3],0).top-rect(grids[2],8).bottom,
-        rect(grids[3],2).top-rect(grids[3],0).bottom
+        rect(grids[1],1).top-rect(grids[1],0).bottom
       ];
     });
-    const expected=[...Array(11).fill(12),2,2,2,2];
-    assert.ok(spacing.every((gap,i)=>Math.abs(gap-expected[i])<0.05),spacing.join(', '));
+    assert.ok(spacing.slice(0,-2).every(gap=>Math.abs(gap-12)<0.05),spacing.join(', '));
+    assert.ok(spacing.slice(-2).every(gap=>Math.abs(gap-8)<0.05),spacing.join(', '));
     await page.mouse.move(350,350);
     await page.mouse.wheel(0,1000);
     await visible('.story.compact .story-dot');
@@ -151,10 +148,14 @@ const assert=require('node:assert/strict');
     await visible('.story.compact');
     const storyScroll=first('.story-scroll');
     await page.waitForFunction(()=>document.querySelector('.story-scroll').scrollTop===1000);
+    await page.waitForFunction(()=>!document.querySelector('.story-scroll').classList.contains('lenis-scrolling'));
     await storyScroll.evaluate(el=>el.scrollTop=el.scrollHeight);
     await visible('.story.shift:not(.compact)');
     await launcher.waitFor({state:'visible'});
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.story-body')).translate.startsWith('-238px'));
+    await page.waitForFunction(()=>{
+      const body=document.querySelector('.story-body');
+      return Math.abs(body.getBoundingClientRect().left+document.querySelector('.story aside').offsetWidth)<.1;
+    });
     await storyScroll.evaluate(el=>el.scrollTop=1000);
     await visible('.story.compact:not(.shift)');
     const clicked=first('.story-tile');
@@ -178,22 +179,22 @@ const assert=require('node:assert/strict');
     const cursor=await first('#index-page .index-content').evaluate(el=>decodeURIComponent(getComputedStyle(el).cursor));
     assert.ok(cursor.includes(theme[1]),cursor);
     await page.keyboard.press('ArrowRight');
-    await page.waitForURL('**/#/index/work/story-euphoria-2435-1');
+    await page.waitForURL('**/#/index/work/story-euphoria-1970');
     assert.deepEqual(await palette(),theme);
     await page.keyboard.press('Escape');
     await visible('.story.compact');
     const returningArt=first('.story-zoom-art');
     await returningArt.waitFor({state:'visible'});
-    assert.match(await returningArt.getAttribute('src'),/2435-1\.webp/);
+    assert.match(await returningArt.getAttribute('src'),/1970\.webp/);
     await returningArt.waitFor({state:'detached'});
     assert.equal(await page.locator('.story-zoom-backdrop').count(),0);
     await page.keyboard.press('e');
     await first('.story-tile i:last-child').dragTo(first('.story-tile:nth-child(2)'),{targetPosition:{x:200,y:90}});
-    assert.equal(await first('.story-tile').getAttribute('data-span'),'7');
+    assert.equal(await first('.story-tile').getAttribute('data-span'),'8');
     await first('.story-tile').dragTo(first('.story-tile:nth-child(2)'));
     await page.reload({waitUntil:'domcontentloaded'});
     await visible('.story-tile');
-    assert.equal(await first('.story-tile').getAttribute('aria-label'),'euphoria 2435-1');
+    assert.equal(await first('.story-tile').locator('img').getAttribute('data-pin'),'tile-1970');
     const home=first('.hybrid-header .intro-name');
     const wild=first('.flat-cases [data-case="wild-east"] .case-cover');
     await first('.story aside a:nth-child(2)').click();

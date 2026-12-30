@@ -1,4 +1,4 @@
-import {sync,ordered} from './content.mjs';
+import {sync,ordered,viewerWidths,viewerKey} from './content.mjs';
 import { discover, renderPage } from '../catalog/discovery.mjs';
 import { publishedCatalog } from './catalog-cache.mjs';
 import signaturesAdmin from '../../admin.html';
@@ -91,6 +91,7 @@ async function writeWork(env, work) {
     return error('A published work needs at least one file.');
   }
   const clean = {id, title, caseId: caseId || null, primary, types:[...new Set(work.types)], span, status, previewIndex};
+  if (str(work.displayTitle)) clean.displayTitle = str(work.displayTitle, 180);
   if (work.sourceNode) clean.sourceNode = str(work.sourceNode, 80);
   const rows = [];
   for (const [position, file] of work.media.entries()) {
@@ -120,6 +121,11 @@ async function writeWork(env, work) {
       variants.width = file.width;
       variants.height = file.height;
     }
+    if(variants.display && bounded(file.displayWidth,1,960)) variants.displayWidth=file.displayWidth;
+    if(file.kind === 'image' && objectKey && Array.isArray(file.widths)) {
+      const widths = viewerWidths.filter(w => file.widths.includes(w));
+      if (widths.length) variants.widths = widths;
+    }
     const data = JSON.stringify({...variants, src:file.src, preview:file.preview || '', kind:file.kind, name:str(file.name, 255) || undefined});
     rows.push(env.DB.prepare('INSERT INTO media VALUES (?,?,?,?,?)').bind(id, position, objectKey ?? null, previewKey ?? null, data));
   }
@@ -142,7 +148,7 @@ async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (path === '/api/content-status' && request.method === 'GET') {
-    return Response.json(await env.DB.prepare('SELECT applied,attempted,state,updated FROM content_sync WHERE id=1').first(),
+    return Response.json({mediaVersion:1,...await env.DB.prepare('SELECT applied,attempted,state,updated FROM content_sync WHERE id=1').first()},
       {headers:{'Cache-Control':'no-store'}});
   }
   if (path === '/api/catalog' && request.method === 'GET') {
@@ -189,10 +195,13 @@ async function handle(request, env, ctx) {
         ) LIMIT 1`).bind(key).first();
       if (!published) return error('Not found.', 404);
     }
-    const etag = '"' + key + '"';
+    const width = url.searchParams.get('w');
+    if (width !== null && !viewerWidths.some(w=>String(w)===width)) return error('Unknown size.',404);
+    const storageKey = width === null ? key : viewerKey(key,width);
+    const etag = '"' + storageKey + '"';
     if (publicMedia && request.headers.get('If-None-Match') === etag)
       return new Response(null, {status:304, headers:{ETag:etag, 'Cache-Control':'private, max-age=300'}});
-    const media = await storedMediaResponse(env, key, request);
+    const media = await storedMediaResponse(env, storageKey, request);
     if (!media) return error('Not found.', 404);
     if (privateMedia || !media.ok) return media;
     const result = new Response(media.body, media);
@@ -258,7 +267,7 @@ async function handle(request, env, ctx) {
       if (!kind || !Number.isSafeInteger(size) || size <= 0) return error('Unsupported format or empty file.');
       const key = 'file-' + crypto.randomUUID();
       const result = await largeMediaObject(env, key).fetch('https://media.internal/initialize', {
-        method:'POST', body:JSON.stringify({size, contentType}),
+        method:'POST', body:JSON.stringify({key, size, contentType}),
       });
       if (!result.ok) return error('Could not start the upload.', result.status);
       return Response.json({key, src:'/admin-media/' + key, kind});
@@ -286,7 +295,7 @@ async function handle(request, env, ctx) {
       const kind = file instanceof File && formats.get(file.type);
       if (!kind || !file.size) return error('Unsupported format or empty file.');
       if (file.size > MAX_UPLOAD_BYTES) return error('Files must be 24 MiB or smaller.', 413);
-      const key = await uploadMedia(env.MEDIA, file);
+      const key = await uploadMedia(env, file);
       return Response.json({src:'/admin-media/' + key, kind});
     }
     if (request.method !== 'PUT') return error('Method not allowed.', 405);

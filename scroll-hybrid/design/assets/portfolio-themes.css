@@ -1,3 +1,12 @@
+@font-face {
+  font-family: "Letti UI";
+  src: local("Letti Kaik Medium"), local("LettiKaik-Medium");
+  font-weight: 400;
+  font-display: swap;
+}
+body { letter-spacing: calc(.5 * var(--k, 1px)); }
+button, input, select, textarea { letter-spacing: inherit; }
+
 :where(a, button, input, textarea, select, summary, [tabindex]) {
   -webkit-tap-highlight-color: transparent;
 }

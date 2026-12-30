@@ -1,3 +1,7 @@
+import { createTypeGallery } from './type-gallery.mjs';
+import { mountSpecimen } from './specimen-view.mjs';
+import { specimens } from './kaik-specimens/families.mjs';
+import { createDrift } from './drift.mjs';
 import { filterMotion } from './filter-motion.mjs';
 import { feedColumns, sizeFeedTiles } from './packed-grid.mjs?v=pixel-gap';
 import { loadStill } from './still-progress.mjs';
@@ -145,12 +149,14 @@ export function mountIndex(page, initialCatalog) {
     const active = filters.querySelector('[aria-current="page"]');
     if (!active || filters.hidden) return;
     const thumbSize = mobile.matches ? 24 : Number.parseFloat(getComputedStyle(scale).fontSize) * 1.2;
+    sidebar.style.setProperty('--mode-size', thumbSize + 'px');
     const shift = thumbSize + (mobile.matches ? 4 : parseFloat(getComputedStyle(active).fontSize) * .286);
     return moveDot(filterLinks.values(), active, thumbSize, shift, animate);
   }
 
   new ResizeObserver(() => positionFilterDot()).observe(filters);
-  const positions = new Map();
+  const imagePositions = new Map(), textPositions = new Map();
+  let positions = imagePositions;
   const mobile = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)');
   const desktopGridSizes = {All:15, Logotypes:15, Letterings:14};
   const gridSizes = new Map();
@@ -199,13 +205,18 @@ export function mountIndex(page, initialCatalog) {
     );
     servicesAnimation.onfinish = () => servicesDialog.close();
   }
+  let dartsReady;
   services.addEventListener('click', () => {
     if (servicesDialog.open) return;
     setActiveFilter(current?.filter);
     servicesDialog.showModal();
     positionFilterDot();
     servicesDialog.focus({preventScroll:true});
-    dartStation.querySelector('.index-darts').dispatchEvent(new Event('refresh-darts'));
+    const board = dartStation.querySelector('.index-darts');
+    dartsReady ??= mountDarts(board, root).catch(error => {
+      console.warn('Could not animate the darts artwork.', error);
+    });
+    board.dispatchEvent(new Event('refresh-darts'));
     services.setAttribute('aria-expanded', 'true');
     if (!reducedMotion.matches) {
       servicesAnimation = servicesDialog.animate({clipPath:[servicesClosed, servicesOpen]}, servicesTiming);
@@ -237,12 +248,18 @@ export function mountIndex(page, initialCatalog) {
     const order = mobile.matches ? mobileFilterOrder : ['All', ...types];
     for (const label of order) filters.insertBefore(filterLinks.get(label), filterDot);
   }
+  let textObserver;
+  const typeGallery = createTypeGallery(root, specimens, scale, reducedMotion);
   function clearContent() {
+    typeGallery.clear();
+    textObserver?.disconnect();
+    textObserver = null;
     tileObserver.disconnect();
     gridQuality.disconnect();
     nearbyImages.disconnect();
     if (packedGrid) {
       packedGridObserver.disconnect();
+      drift?.clear();
       packedGrid = null;
     }
     root.replaceChildren(...(mobile.matches ? [header, sidebar] : []));
@@ -255,7 +272,60 @@ export function mountIndex(page, initialCatalog) {
   let story;
   const viewerCatalog = () => story || catalog;
   let orderedWorks;
+  const drift = createDrift(root, reducedMotion);
+  let textView = false;
+  if (drift) {
+    scale.step = '0.01';
+    sidebar.dataset.driftSidebar = '';
+    const credits = document.querySelector('.chrome .site-credits');
+    if (credits) sidebar.append(credits.cloneNode(true));
+    const modes = element('div');
+    modes.className = 'index-modes';
+    modes.setAttribute('role', 'group');
+    modes.setAttribute('aria-label', 'Display mode');
+    controls.before(modes);
+    for (const label of ['Gallery','Table']) {
+      const button = element('button', label, modes);
+      button.dataset.dartFilter = '';
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(label === 'Gallery'));
+      button.addEventListener('click', () => {
+        if (!catalog || !current || current.id || textView === (label === 'Table')) return;
+        positions.set(current.filter, root.scrollTop);
+        textView = label === 'Table';
+        positions = textView ? textPositions : imagePositions;
+        for (const item of modes.children) item.setAttribute('aria-pressed', String(item === button));
+        positionModeDot();
+        packedOrder = null;
+        hidePreview();
+        render();
+        if (textView && !reducedMotion.matches) {
+          const bounds = root.getBoundingClientRect();
+          const visible = [...root.querySelectorAll('.index-text-list a')].filter(row => {
+            const rect = row.getBoundingClientRect();
+            return rect.bottom > bounds.top && rect.top < bounds.bottom;
+          });
+          const delay = Math.min(32, 540 / visible.length);
+          visible.forEach((row, i) => row.animate(
+            {visibility:['hidden', 'visible']},
+            {duration:delay*i, easing:'step-end'}
+          ));
+        }
+      });
+    }
+    function positionModeDot() {
+      const active = modes.querySelector('[aria-pressed=true]');
+      const rect = active.getBoundingClientRect();
+      const dot = parseFloat(getComputedStyle(modes, '::before').width);
+      const x = active === modes.firstElementChild ? rect.right - dot : rect.left;
+      modes.style.setProperty('--mode-x', (x - modes.getBoundingClientRect().left) + 'px');
+    }
+    new ResizeObserver(positionModeDot).observe(modes);
+  }
   let packedGrid;
+  if (drift) new ResizeObserver(() => {
+    if (packedGrid && !current?.id && root.clientHeight) queuePackedGridLayout();
+  }).observe(root);
   let packedOrder;
   let packedLayoutFrame;
   const measuredGridRatios = new Map();
@@ -311,15 +381,22 @@ export function mountIndex(page, initialCatalog) {
     root.scrollTop += event.deltaY * pixelsPerUnit;
   }, {passive: false});
   const resetDartThrow = mountDartThrow(page, dartStation.querySelector('.index-dart-launch'), boardPin);
-  mountDarts(dartStation.querySelector('.index-darts'), root).catch(error => {
-    console.warn('Could not animate the darts artwork.', error);
-  });
   scale.addEventListener('input', () => {
     if (current && !current.id) gridSizes.set(gridSizeKey(current.filter), scale.valueAsNumber);
+    if (root.querySelector('.type-gallery')) return typeGallery.resize();
+    if (textView && !current?.id) {
+      root.style.setProperty('--preview-scale', .6 + scale.valueAsNumber / 37.5);
+      return;
+    }
     if (!current || current.id || resizeFrame) return;
     resizeFrame = requestAnimationFrame(() => {
       resizeFrame = null;
       if (!current || current.id) return;
+      if (drift && packedGrid) {
+        drift.resize(packedGrid.grid, scale.valueAsNumber);
+        positions.set(current.filter, root.scrollTop);
+        return;
+      }
       positions.set(current.filter, root.scrollTop);
       render(true);
     });
@@ -373,7 +450,7 @@ export function mountIndex(page, initialCatalog) {
     try {
       const data = await fetchCatalog();
       rememberCatalog(data);
-      const updated = {...data, works: withoutDuplicates(data.works)};
+      const updated = {...data, works: withoutDuplicates(data.works).concat(specimens)};
       if (JSON.stringify(updated) === JSON.stringify(catalog)) return;
       catalog = updated;
       relatedStrip = null;
@@ -413,7 +490,7 @@ export function mountIndex(page, initialCatalog) {
   }
   root.addEventListener('click', event => {
     if (!current?.id || event.defaultPrevented ||
-        event.target.closest('.index-related, .index-dart-station, a, button, input, textarea, select, [contenteditable="true"]') ||
+        event.target.closest('.specimen-panel, .index-related, .index-dart-station, a, button, input, textarea, select, [contenteditable="true"]') ||
         (!event.target.closest('.index-viewer-media') && document.getSelection()?.type === 'Range')) return;
     location.href = back.href;
   });
@@ -447,8 +524,8 @@ export function mountIndex(page, initialCatalog) {
         if (source) image(source, media, '', 480, true);
         else element('span', workLabel(work), media);
         const project = viewerCatalog().cases.find(item => item.id === work.caseId);
-        const title = detailText(project?.title);
-        if (!hasDetails(project)) {
+        const title = detailText(project?.title) || detailText(work.displayTitle);
+        if (!title && !hasDetails(project)) {
           preview.setAttribute('data-media-only', '');
           const group = project ? 'caseId' : 'seriesId';
           const related = work[group] && viewerCatalog().works.some(item => item.id !== work.id && item[group] === work[group]);
@@ -628,6 +705,8 @@ export function mountIndex(page, initialCatalog) {
   }
 
   function workLabel(work) {
+    if (!work.caseId && work.displayTitle) return work.displayTitle;
+    if (work.specimen) return work.title;
     const type = work.primary || 'Work';
     return Number.isInteger(work.seriesPosition) ? `${type}, part ${work.seriesPosition + 1}` : type;
   }
@@ -748,11 +827,23 @@ export function mountIndex(page, initialCatalog) {
   // At fullscreen use only losslessly encoded derivatives with enough
   // physical pixels for the contained artwork. Always keep the source fallback.
   let stillRequest;
-  function fetchStill(img, src, media, ratio) {
+  function viewerCopy(file, pixels) {
+    const width = file?.widths?.find(w => w >= pixels);
+    if (!width) return;
+    const url = new URL(file.src, document.baseURI);
+    url.searchParams.set('w', width);
+    return url.href;
+  }
+
+  function fetchStill(img, src, media, ratio, file) {
     stillRequest?.abort();
     stillRequest = new AbortController();
     const variants = responsive[gridAssets[catalogAssetPath(src)]];
     let url = src;
+    if (file?.widths?.length) {
+      ratio ||= file.width / file.height;
+      url = viewerCopy(file, Math.min(innerWidth, innerHeight * ratio) * devicePixelRatio) || src;
+    }
     if (variants && !/[?#]/.test(src)) {
       const [width, height, ...sizes] = variants;
       ratio ||= width / height;
@@ -783,8 +874,8 @@ export function mountIndex(page, initialCatalog) {
       const full = originalArtwork(file.webSrc || file.src);
       const variants = responsive[gridAssets[catalogAssetPath(full)]];
       const width = variants?.slice(2).find(w => w >= pixels);
-      const displayWidth = Math.min(1600, 2400 * file.width / file.height);
-      const display = file.display && pixels <= displayWidth ? file.display : full;
+      const displayWidth = file.displayWidth || Math.min(1600, 2400 * file.width / file.height);
+      const display = file.display && pixels <= displayWidth ? file.display : viewerCopy(file, pixels) || full;
       const url = (width && derivative(full, '-r1-' + width + '.webp')) || display;
       if (img.dataset.upgrade === url) continue;
       if (img.currentSrc === new URL(full, document.baseURI).href && img.naturalWidth) continue;
@@ -836,7 +927,7 @@ export function mountIndex(page, initialCatalog) {
   let pendingStill;
   function showStill(file, media, alt, id) {
     const source = originalArtwork(file.webSrc || file.src);
-    const img = image(source, media, alt, undefined, true);
+    const img = image(source, media, alt, undefined, true, file);
     mountFlag(img, id);
     pendingStill = img;
     const frame = img.parentElement;
@@ -904,7 +995,7 @@ export function mountIndex(page, initialCatalog) {
     pendingStill = full;
     const media = root.querySelector('.index-detail .index-viewer-media');
     if (!media) return;
-    const loaded = fetchStill(full, source, media, preview.naturalWidth / preview.naturalHeight);
+    const loaded = fetchStill(full, source, media, preview.naturalWidth / preview.naturalHeight, file);
     const active = () => zoom.surface === surface && current?.id === id && pendingStill === full;
     loaded.then(ok => {
       if (ok && active()) {
@@ -917,7 +1008,7 @@ export function mountIndex(page, initialCatalog) {
     });
   }
 
-  function image(src, parent, alt = '', previewWidth, priority = false) {
+  function image(src, parent, alt = '', previewWidth, priority = false, file) {
     const frame = element('span', '', parent);
     frame.className = 'index-image';
     frame.dataset.state = 'loading';
@@ -983,7 +1074,7 @@ export function mountIndex(page, initialCatalog) {
       img.sizes = 'auto, (max-width: 700px) 48vw, 32vw';
       img.srcset = [240, 480, 800].map(width => `${previewUrl(source, width)} ${width}w`).join(', ');
     }
-    if (!previewWidth) fetchStill(img, source, parent);
+    if (!previewWidth) fetchStill(img, source, parent, undefined, file);
     else img.src = optimized;
     return img;
   }
@@ -1191,7 +1282,7 @@ export function mountIndex(page, initialCatalog) {
   }
 
   function layoutPackedGrid(grid, columns) {
-    const width = sizeFeedTiles(grid, columns);
+    const width = drift ? drift.layout(grid, scale.valueAsNumber) : sizeFeedTiles(grid, columns);
     if (packedGrid?.grid !== grid) {
       packedGridObserver.disconnect();
       packedGridObserver.observe(grid);
@@ -1236,7 +1327,7 @@ export function mountIndex(page, initialCatalog) {
     tile.setAttribute('aria-label', workLabel(item));
     const file = item.media[item.previewIndex || 0];
     tile.addEventListener('pointerenter', () => warmPreview(file), {passive:true});
-    if (file?.kind === 'font') tile.dataset.fontTester = '';
+    if (item.specimen || file?.kind === 'font') tile.dataset.fontTester = '';
     const source = file?.kind === 'video' ? file.src : artworkPreview(file);
     const path = catalogAssetPath(source);
     const ratio = (packed ? measuredGridRatios.get(path) : undefined) ?? mediaRatios[path] ?? (file?.width && file.height ? file.width / file.height : 1);
@@ -1258,7 +1349,7 @@ export function mountIndex(page, initialCatalog) {
         gridQuality.observe(clip);
         videoObserver.observe(clip);
       } else if (source && (file?.preview || file?.kind === 'image')) {
-        const poster = image(source, tile, item.title || workLabel(item), 480, priority);
+        const poster = image(source, tile, workLabel(item), 480, priority);
         if (file.kind === 'image' && !isSvg(source)) {
           gridFiles.set(poster.parentElement, file);
           nearbyImages.observe(poster.parentElement);
@@ -1383,6 +1474,124 @@ export function mountIndex(page, initialCatalog) {
     }
   }
 
+  function renderTextIndex(items, suffix) {
+    root.style.setProperty('--preview-scale', .6 + scale.valueAsNumber / 37.5);
+    const list = element('div', '', root);
+    list.className = 'index-text-list';
+    const layer = element('div', '', root);
+    layer.className = 'index-text-preview';
+    layer.setAttribute('aria-hidden', 'true');
+    const projects = new Map(catalog.cases.map(project => [project.id, project]));
+    const groupKey = work => work.caseId ? 'case:' + work.caseId : work.seriesId ? 'series:' + work.seriesId : 'work:' + work.id;
+    const groups = new Map();
+    for (const work of catalog.works) {
+      const key = groupKey(work);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(work);
+    }
+    const seen = new Set();
+    const choices = new Map();
+    const cache = new Map();
+    let active, generation = 0;
+    function prepare(file) {
+      if (!file || mobile.matches) return;
+      if (cache.has(file)) return cache.get(file);
+      const source = artworkPreview(file);
+      if (!source) return;
+      const frame = document.createDocumentFragment();
+      const img = image(source, frame, '', 480);
+      img.loading = 'eager';
+      img.fetchPriority = 'low';
+      const ready = new Promise(resolve => {
+        img.addEventListener('load', () => img.decode().catch(() => {}).then(() => resolve(img)), {once:true});
+        img.addEventListener('error', () => {
+          if (img.parentElement?.dataset.state === 'error') resolve(null);
+        });
+      });
+      const entry = {img, ready};
+      cache.set(file, entry);
+      return entry;
+    }
+    textObserver = new IntersectionObserver(entries => {
+      for (const {target,isIntersecting} of entries) {
+        const files = choices.get(target);
+        if (!files) continue;
+        if (isIntersecting) prepare(files[0]);
+        else if (target !== active) files.forEach(file => cache.delete(file));
+      }
+    }, {root,rootMargin:'35% 0px'});
+    function hide() {
+      generation++;
+      active = null;
+      layer.replaceChildren();
+    }
+    function show(row) {
+      if (mobile.matches || row === active) return;
+      const files = choices.get(row);
+      if (!files) return hide();
+      active = row;
+      const token = ++generation;
+      // Keep the previous preview until the new one is decoded.
+      let index = 0;
+      function display(node) {
+        if (token !== generation || !layer.isConnected) return;
+        if (node) {
+          layer.replaceChildren(node);
+          return;
+        }
+        const file = files[index++];
+        if (!file) return hide();
+        const entry = prepare(file);
+        if (entry) {
+          entry.img.fetchPriority = 'high';
+          entry.ready.then(display);
+        } else {
+          const clip = video(file, document.createDocumentFragment(), !reducedMotion.matches);
+          clip.addEventListener('loadeddata', () => display(clip), {once:true});
+          clip.addEventListener('error', () => display(null), {once:true});
+          clip.preload = 'auto';
+        }
+      }
+      display(null);
+    }
+    list.addEventListener('pointerleave', hide);
+    list.addEventListener('focusout', event => {
+      if (!list.contains(event.relatedTarget)) hide();
+    });
+    for (const item of items) {
+      const key = groupKey(item);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const project = projects.get(item.caseId);
+      const works = groups.get(key);
+      const types = [...new Set(works.flatMap(work => work.types || [work.primary]))];
+      const row = link('', '#/index/work/' + encodeURIComponent(item.id) + suffix, list);
+      element('span', detailText(project?.date) || '—', row);
+      element('span', detailText(project?.title) || detailText(item.displayTitle) || detailText(project?.client) || workLabel(item), row);
+      element('span', detailText(project?.services) || types.join(', '), row);
+      const sources = new Set();
+      const files = [item, ...works.filter(w => w !== item)].flatMap(w => w.media).filter(file => {
+        const src = artworkPreview(file) || (file.kind === 'video' && file.src);
+        if (!src || sources.has(src)) return false;
+        sources.add(src);
+        return true;
+      });
+      const stills = files.filter(file => artworkPreview(file));
+      const pool = stills.length ? stills : files;
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      if (pool.length) choices.set(row, pool);
+      textObserver.observe(row);
+      row.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'touch') show(row);
+      });
+      row.addEventListener('focus', () => { if (row.matches(':focus-visible')) show(row); });
+    }
+    if (!items.length) element('p', 'No works in this category yet.', list);
+  }
+
   function render(reuseTiles = false, transition) {
     if (!current || !viewerCatalog()) return;
     clearViewerSwipe();
@@ -1446,10 +1655,10 @@ export function mountIndex(page, initialCatalog) {
       aside.className = 'index-viewer-info';
       const project = viewerCatalog().cases.find(item => item.id === work.caseId);
       if (project) aside.dataset.caseId = project.id;
-      const projectName = detailText(project?.title);
+      const projectName = work.specimen ? work.title : detailText(project?.title) || detailText(work.displayTitle);
       aside.setAttribute('aria-label', projectName || 'Work details');
       const description = detailText(project?.indexDescription);
-      if (projectName || description) {
+      if (!work.specimen && (projectName || description)) {
         const intro = element('header', '', aside);
         intro.className = 'index-project-intro';
         if (projectName) element('h2', projectName, intro);
@@ -1466,7 +1675,7 @@ export function mountIndex(page, initialCatalog) {
           };
         }
       }
-      renderDetailsTable(aside, project, {Client:'client'});
+      if (!work.specimen) renderDetailsTable(aside, project, {Client:'client'});
       warmNeighbors(work);
       let activeFile = work.previewIndex || 0;
       function showMedia() {
@@ -1505,20 +1714,14 @@ export function mountIndex(page, initialCatalog) {
         if (file.kind === 'video') {
           watchViewerVideo(video(file, media, true), media);
         } else if (file.kind === 'font') {
-          const family = 'IndexTypeface-' + work.id;
-          const tester = element('textarea', 'Type your text here', media);
-          tester.setAttribute('aria-label', 'Typeface tester');
-          const face = new FontFace(family, `url(${JSON.stringify(file.src)})`);
-          face.load().then(font => {
-            document.fonts.add(font);
-            tester.style.fontFamily = family;
-          }).catch(() => { tester.disabled = true; tester.value = 'Typeface unavailable.'; });
+          element('p', 'Typeface preview unavailable.', media);
         } else {
           showStill(file, media, projectName || workLabel(work), work.id);
         }
       }
-      showMedia();
-      if (work.media.length > 1) {
+      if (work.specimen) mountSpecimen(work, media, aside);
+      else showMedia();
+      if (!work.specimen && work.media.length > 1) {
         const {nav, originals} = createRelatedStrip(work.media, 'Files in this work', (strip, file, index) => {
           const button = element('button');
           button.type = 'button';
@@ -1552,7 +1755,7 @@ export function mountIndex(page, initialCatalog) {
         aside.append(nav);
         selectFile(activeFile, originals[activeFile], false);
       }
-      if (project || work.seriesId) {
+      if (!work.specimen && (project || work.seriesId)) {
         const key = (project ? 'case:' + project.id : 'series:' + work.seriesId) + suffix;
         if (relatedStrip?.key !== key) {
           const projectWorks = project ? viewerCatalog().works.filter(item => item.caseId === project.id) :
@@ -1590,10 +1793,10 @@ export function mountIndex(page, initialCatalog) {
         }
       }
       pendingRelatedSlide = undefined;
-      renderDetailsTable(aside, project, {Team:'team', Services:'services', Date:'date'});
+      if (!work.specimen) renderDetailsTable(aside, project, {Team:'team', Services:'services', Date:'date'});
       if (!aside.childElementCount) rail.remove();
       else if (!mobile.matches && project?.id && previousCase === project.id) rail.scrollTop = asideScroll;
-      view.toggleAttribute('data-media-only', !hasDetails(project));
+      view.toggleAttribute('data-media-only', !projectName && !hasDetails(project));
       if (story?.zoom) {
         const opening = story.zoom;
         story.zoom = null;
@@ -1609,6 +1812,15 @@ export function mountIndex(page, initialCatalog) {
     } else {
       if (!mobile.matches && dartStation.parentElement !== sidebar) sidebar.prepend(dartStation);
       const items = gridWorks(filter);
+      if (textView) {
+        renderTextIndex(items, suffix);
+        root.scrollTop = positions.get(filter) || 0;
+        return;
+      }
+      if (drift && filter === 'Typefaces' && typeGallery.enabled) {
+        typeGallery.mount(positions.get(filter));
+        return;
+      }
       const compact = mobile.matches;
       const columns = feedColumns(scale.valueAsNumber, compact);
       const grid = existingGrid || element('div', '', root);
@@ -1708,9 +1920,13 @@ export function mountIndex(page, initialCatalog) {
       hidePreview();
       orderedWorks = null;
       packedOrder = null;
+      drift?.clear();
       packedGrid = null;
       packedGridObserver.disconnect();
-      positions.clear();
+      textObserver?.disconnect();
+      typeGallery.clear();
+      imagePositions.clear();
+      textPositions.clear();
       current = null;
       return;
     }
@@ -1822,7 +2038,7 @@ export function mountIndex(page, initialCatalog) {
     }
     const cached = cachedGrid();
     if (cached) {
-      catalog = {...cached, works: withoutDuplicates(cached.works)};
+      catalog = {...cached, works: withoutDuplicates(cached.works).concat(specimens)};
       render();
       catalogChanged = true;
       refreshCatalog();
@@ -1831,7 +2047,7 @@ export function mountIndex(page, initialCatalog) {
     clearContent();
     root.setAttribute('aria-busy', 'true');
     request ??= fetchCatalog().then(data => {
-      catalog = {...data, works: withoutDuplicates(data.works)};
+      catalog = {...data, works: withoutDuplicates(data.works).concat(specimens)};
       render();
       rememberCatalog(data);
       if (current && !current.id && previewType) showPreview(previewType);
