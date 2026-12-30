@@ -16,7 +16,7 @@ function setup(){
       db.exec('COMMIT');
       return data;
     } catch(e){db.exec('ROLLBACK');throw e;}
-  }},MEDIA:{put:async()=>{}}};
+  }},MEDIA_R2:{put:async()=>{}}};
   const base=db.prepare('SELECT revision FROM catalog_revision').get().revision;
   return {db,env,p:{id:'test',base,cases:[{id:'a',title:'New'}],works:[{id:'w',title:'New work'}],workOrder:['w']}};
 }
@@ -31,7 +31,7 @@ test('content, order, preserved metadata and replay guard',async()=>{
 test('concurrent admin edit rolls back all content writes',async()=>{
   const {db,env,p}=setup();
   p.works[0].file='a'.repeat(64)+'.jpg';
-  env.MEDIA.put=async()=>db.exec("UPDATE cases SET data=json_set(data,'$.title','Admin')");
+  env.MEDIA_R2.put=async()=>db.exec("UPDATE cases SET data=json_set(data,'$.title','Admin')");
   await assert.rejects(apply(env,p,async()=>({})),/UNIQUE/);
   assert.equal(JSON.parse(db.prepare('SELECT data FROM cases').get().data).title,'Admin');
   assert.equal(db.prepare('SELECT count(*) n FROM media').get().n,0);

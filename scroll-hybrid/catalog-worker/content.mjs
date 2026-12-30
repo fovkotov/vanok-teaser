@@ -1,5 +1,5 @@
 import {types} from '../catalog/model.mjs';
-import {MAX_UPLOAD_BYTES} from './media.mjs';
+import {MAX_UPLOAD_BYTES, putMedia} from './media.mjs';
 
 const site = 'https://vanokregular.com/content/';
 const check = ok => {if (!ok) throw new Error('invalid');};
@@ -103,8 +103,8 @@ export async function apply(env,p,load=fileData) {
     statements.push(query('UPDATE content_sync SET '+column+'=? WHERE id=1',p[field].length?JSON.stringify(p[field]):null));
   }
   for(const {key,file} of uploads) {
-    const {bytes,type,size}=await load(file);
-    await env.MEDIA.put(key,bytes,{metadata:{size,contentType:type}});
+    const {bytes,type}=await load(file);
+    await putMedia(env,key,bytes,type);
   }
   statements.push(query("UPDATE content_sync SET applied=?, attempted=?, state='applied', updated=datetime('now') WHERE id=1",p.id,p.id));
   if(own(p,'workOrder') || own(p,'caseOrder')) statements.push(env.DB.prepare('UPDATE catalog_revision SET revision=lower(hex(randomblob(16))) WHERE id=1'));
