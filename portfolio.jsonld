@@ -24,7 +24,7 @@
       "@type": "CreativeWork",
       "name": "Wild East Album Identity",
       "url": "https://vanokregular.com/work/wild-east",
-      "description": "Wild East Album Identity — Titles, Clothes, Covers, Letterings, Objects",
+      "description": "Wild East is an album by Saluki, the first one we designed together. Each of its twenty-five tracks has its own object, and from there it went into singles, candles, clothes and a tour.",
       "image": "https://vanokregular.com/scroll-hybrid/design/case-covers/current/wild-east/vedma-a.webp",
       "creator": {
         "@id": "https://vanokregular.com/#designer"
@@ -34,7 +34,7 @@
       "@type": "CreativeWork",
       "name": "Kaik — educational playground for graphic designers",
       "url": "https://vanokregular.com/work/kaik",
-      "description": "Kaik — educational playground for graphic designers — Video, Tools, Clothes, Posters, Art-Direction",
+      "description": "Kaik — educational playground for graphic designers — Tools, Clothes, Posters, Art-Direction",
       "image": "https://vanokregular.com/scroll-hybrid/design/case-covers/current/kaik/generative-tools.webp",
       "creator": {
         "@id": "https://vanokregular.com/#designer"
@@ -52,9 +52,9 @@
     },
     {
       "@type": "CreativeWork",
-      "name": "Karnaval Records",
+      "name": "Carnival Records",
       "url": "https://vanokregular.com/work/karnaval-records",
-      "description": "Karnaval Records — Posters, Clothes, Art-Direction",
+      "description": "Carnival Records is Saluki’s label with its own clothing line. Over two years and four collections I made the marks, the lettering and the prints, designed the clothes and art directed the drops.",
       "image": "https://vanokregular.com/scroll-hybrid/design/case-covers/preview-assets/karnaval-records/9d9d2.webp",
       "creator": {
         "@id": "https://vanokregular.com/#designer"
@@ -64,7 +64,7 @@
       "@type": "CreativeWork",
       "name": "Glukoza Album Identity",
       "url": "https://vanokregular.com/work/glukoza",
-      "description": "Glukoza Album Identity — Logotypes, Typefaces, Posters, Objects, Titles, Covers, Letterings",
+      "description": "For the Harmony EP I drew a display typeface and made the cover, the artbook, vinyl labels, stickers and the posters for the listening party. The case also includes lettering for Aura, Ghost, Frost, Echoes and Gluvanchy.",
       "image": "https://vanok-index.fovkotov.workers.dev/media/1d82d477-5327-599b-bcc1-4773ae690948",
       "creator": {
         "@id": "https://vanokregular.com/#designer"
@@ -92,7 +92,7 @@
     },
     {
       "@type": "CreativeWork",
-      "name": "Ooes",
+      "name": "OOES",
       "url": "https://vanokregular.com/work/ooes",
       "description": "OOES is a singer who re-recorded her Russian-language tracks in Spanish. For three singles released in 2026, La Noche, El Invierno and Derechos, I was asked to make the covers and the identity. The calligraphy carries the tenderness, mystery and melancholy of the songs: every lettering was drawn by hand, then traced in Illustrator. The bird inside the O of the logo is a siren and stands for the mood of the artist. The white portraits are reworked from existing photos. The system extended to a typeface, tour posters and T-shirts for When The World Ends. The work took about a month.",
       "image": "https://vanok-index.fovkotov.workers.dev/media/673fe06a-e48c-5b76-8332-5fe818c02d37",
@@ -102,10 +102,80 @@
     },
     {
       "@type": "CreativeWork",
-      "name": "Titles and Posters for Sub Urban new music video",
+      "name": "Sub Urban — 555",
       "url": "https://vanokregular.com/work/sub-urban",
-      "description": "Titles and Posters for Sub Urban new music video — Posters",
+      "description": "Titles and four posters for “555”, a music video by Sub Urban directed by Anton Reva. The posters use the same lettering and drawings as the titles.",
       "image": "https://vanokregular.com/scroll-hybrid/design/case-covers/preview-assets/sub-urban/e6629.webp",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Garazh",
+      "url": "https://vanokregular.com/work/0e5ae588-4faa-4c0e-affe-cc603722c0d9",
+      "description": "Garazh — Titles",
+      "image": "https://vanokregular.com/scroll-hybrid/catalog/assets/local-60a9ba33d3c0ee01d896-0.jpg",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "I can't find you",
+      "url": "https://vanokregular.com/work/9fcb705e-1a63-4256-bf1f-5b1a8d81d389",
+      "description": "Titles made for Slava Marlow music video + custom typography\n\nIt was my first time working with 3 languages at once, so it was an interesting experience building layout and complicated type system",
+      "image": "https://vanokregular.com/scroll-hybrid/catalog/assets/local-117092f59e3dc549a7ad-0.jpg",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "FABLE X ANTON REVA campaign",
+      "url": "https://vanokregular.com/work/f5e8fa0f-a9bf-435e-b4f9-9e8416c87050",
+      "description": "Typography and additional graphics system be me",
+      "image": "https://vanokregular.com/scroll-hybrid/catalog/assets/local-1e522ac984bdcb6f5afe-0.jpg",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "GES-2 — The Vaults",
+      "url": "https://vanokregular.com/work/7a3963df-b293-43fb-981e-ba77e07c6c25",
+      "description": "The Vaults is the centre for artistic production at GES-2 in Moscow. Former vodka warehouses of the 1860s now hold workshops for wood, metal, textiles, ceramics, silk-screen printing, photo and sound. The building and its tools are shown as 3D scans in nine short loops.",
+      "image": "https://vanokregular.com/scroll-hybrid/catalog/assets/local-737ab5591b198f395278-0.jpg",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "G8 Creative Industries Festival",
+      "url": "https://vanokregular.com/work/8583a557-0806-4a09-8442-7d4bf1011177",
+      "description": "G8 is a festival of creative industries. It took place at Khlebozavod No. 9 on 13 September 2024, together with the G8 Creative Awards. The identity is a set of black signs with a grey outline: eight letters G, eight figures 8 and drawings that began in a sketchbook.",
+      "image": "https://vanokregular.com/scroll-hybrid/catalog/assets/figma-1054-21101.svg",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "Dzé Khang",
+      "url": "https://vanokregular.com/work/dze-khang",
+      "description": "Dzé Khang (媚斋) is a space for clothing and jewellery. Its first season shows Winfarlab and Budahood. The mark is a small house: a black roof, a lilac arch, a pink floor and a lime ball.",
+      "image": "https://vanokregular.com/content/media/cba477c95434751a3c7231f98f698e3acce2810e01d00ec28b784d2a7e19db1f.webp",
+      "creator": {
+        "@id": "https://vanokregular.com/#designer"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "name": "June Cafe",
+      "url": "https://vanokregular.com/work/june-cafe",
+      "description": "June is a cafe on Gospodar Jevremova in Belgrade. I drew its merch: a T-shirt, a long sleeve, a staff T-shirt and mugs. The prints are built on the cafe’s flower.",
+      "image": "https://vanokregular.com/content/media/1ad3afea6cab069eb2e4a2757c506b95867501645467b15c12850e9ea143b559.webp",
       "creator": {
         "@id": "https://vanokregular.com/#designer"
       }
