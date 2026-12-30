@@ -49,9 +49,95 @@ export function applyShadeSmooth(root, smooth) {
   });
 }
 
-const HEADER_APPLE_FILE = 'design/stub/models/apple-corner.glb';
+const HEADER_APPLE_FILE = 'design/stub/models/apple-skin.glb';
 const HEADER_APPLE_GREEN = 0x56ae08;
 const HEADER_STEM = 0x8b5a2b;
+
+// Each subdivided quad in apple-skin contains eight triangles. Remove only
+// the centre vertex, preserving the boundary and any internal UV seams.
+function scanSurface(source) {
+  const index = source.index?.array;
+  if (index?.length !== 456 * 24) return source;
+  const faces = [];
+  for (let i = 0; i < index.length; i += 24) {
+    const tile = index.subarray(i, i + 24);
+    if (new Set(tile).size !== 9) {
+      faces.push(...tile);
+      continue;
+    }
+    const a = index[i], b = index[i + 7], c = index[i + 14], d = index[i + 23];
+    const ab = index[i + 1], bc = index[i + 8], cd = index[i + 17], da = index[i + 18];
+    faces.push(a, ab, da, b, bc, ab, c, cd, bc, d, da, cd, ab, bc, cd, ab, cd, da);
+  }
+  return source.clone().setIndex(faces);
+}
+
+const scanShader = `
+  varying vec3 scanPos;
+  varying vec2 peelUV;
+  uniform sampler2D applePeel;
+  uniform bool intact, redPeel;
+
+  float scanHash(vec3 p) {
+    p = fract(p * vec3(.1031, .1030, .0973));
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+  }
+
+  float scanNoise(vec3 p) {
+    vec3 i = floor(p), f = smoothstep(0., 1., fract(p));
+    vec3 x = vec3(1,0,0), y = x.zxy, z = x.yzx;
+    return mix(mix(mix(scanHash(i), scanHash(i+x), f.x),
+                   mix(scanHash(i+y), scanHash(i+x+y), f.x), f.y),
+               mix(mix(scanHash(i+z), scanHash(i+x+z), f.x),
+                   mix(scanHash(i+y+z), scanHash(i+x+y+z), f.x), f.y), f.z) - .5;
+  }
+
+  vec3 scannedApple(vec3 n, bool stem, vec3 viewPos) {
+    vec3 p = scanPos;
+    vec3 face = normalize(cross(dFdx(viewPos), dFdy(viewPos)));
+    vec3 surface = stem ? n : normalize(mix(n, face, .14));
+    float light = dot(surface, normalize(vec3(-.6,.72,1.)));
+    if (!stem && !gl_FrontFacing) discard;
+
+    // Use skewed blocks with finer rows across the direction of capture.
+    vec3 grid = vec3(p.x - .36*p.y, p.y + .36*p.x, p.z);
+    vec3 cell = floor(grid * vec3(1., 1.8, 1.25));
+    float pixel = scanHash(cell) - .5;
+    float streak = scanNoise(grid * vec3(.19, .73, .36));
+    float mottle = scanNoise(grid * .26);
+    float block = scanHash(floor(cell * .5)) - .5;
+    if (stem) {
+      float bark = .45 + .40*light + .28*streak + .20*mottle + .13*pixel;
+      return mix(vec3(.16,.095,.04), vec3(.63,.42,.23), bark);
+    }
+
+    vec3 albedo = linearToOutputTexel(texture2D(applePeel, peelUV)).rgb;
+    float value = dot(albedo, vec3(.38,.51,.11));
+    // Use the luminance of the original peel for the green colourway.
+    vec3 peel = redPeel ? albedo * 1.23 : vec3(.53,.75,.165) + vec3(.64,.53,.26)*(value-.44);
+
+    // Thin stepped bands along the far side, fixed in local scan coordinates.
+    if (!intact) {
+      float across = .80*p.x - .60*p.y;
+      float along = .60*p.x + .80*p.y;
+      float row = floor(along * 2.2);
+      float shift = scanHash(vec3(row, .55, 1.8)) - .5;
+      float slip = scanNoise(vec3(.21*along, .3, 5.)) + .66*shift;
+      float edge = across + slip*4. + .11*p.z + 1.5*streak;
+      float gap = smoothstep(7.,10.,along) - smoothstep(16.,17.,along);
+      if (edge + 1.7*gap > 37.5) discard;
+      peel += smoothstep(25.,39.,across)*(.11*streak + .1*block + .12*shift);
+    }
+    float diffuse = smoothstep(-.70,1.11,light);
+    vec3 skin = peel * mix(vec3(.31,.41,.42),vec3(1.12,1.11,1.15),diffuse);
+    float reflection = max(0.,dot(surface,normalize(vec3(-.55,.47,1.))));
+    float shine = .12*pow(reflection, 10.) + .60*pow(reflection, 42.);
+    skin = mix(skin, vec3(1.,.995,.93), shine * (1. + .17*block + .17*streak));
+    float dimple = 1. - smoothstep(0., 11., distance(p, vec3(-15.3,14.4,11.4)));
+    return skin*(1.-.73*dimple);
+  }
+`;
 
 function prepareHeaderApple(gltf) {
   const model = gltf.scene.clone(true);
@@ -85,6 +171,7 @@ function prepareHeaderApple(gltf) {
       }
       return;
     }
+    node.userData.peel = prev[0].map;
     let side = THREE.FrontSide;
     for (const material of prev) {
       if (material && material.side === THREE.DoubleSide) side = THREE.DoubleSide;
@@ -558,6 +645,16 @@ export function mountHeaderApple(getIntroScrollProgress, {
   let appleFrameDirty = true;
   const ink = { value: false };
   const blue = { value: false };
+  const scan = { value: false };
+  const intact = { value: false };
+  const redPeel = { value: false };
+  function updateSkin(node) {
+    if (!node.isMesh || node.userData.appleStem) return;
+    const data = node.userData;
+    if (scan.value && !intact.value) data.scanGeometry ??= scanSurface(data.flatGeometry);
+    node.geometry = !scan.value ? data.smoothGeometry
+      : intact.value ? data.flatGeometry : data.scanGeometry;
+  }
   // Keep a single antialiased edge around the flat cast shadow.
   groundMat.onBeforeCompile = shader => {
     shader.uniforms.flatInk = ink;
@@ -572,12 +669,19 @@ export function mountHeaderApple(getIntroScrollProgress, {
   };
   function updateInk() {
     const style = appleStyle?.querySelector('input:checked')?.value;
-    ink.value = !!style && style !== 'green';
+    intact.value = style === 'whole';
+    redPeel.value = style === 'red';
+    scan.value = style === 'scan' || intact.value || redPeel.value;
+    appleModel?.traverse(updateSkin);
+    ink.value = style === 'flat' || style === 'blue';
     blue.value = style === 'blue';
     groundMat.color.setHex(blue.value ? 0x0a1ae9 : 0);
     appleFrameDirty = true;
   }
-  appleStyle?.addEventListener('change', updateInk);
+  appleStyle?.addEventListener('change', () => {
+    updateInk();
+    placeApple();
+  });
   updateInk();
   function placeApple() {
     if (!alive) return;
@@ -612,8 +716,8 @@ export function mountHeaderApple(getIntroScrollProgress, {
     followPointer(entryProgress, roll);
     tilt.updateMatrixWorld(true);
     shadowBox.setFromObject(tilt);
-    const az = pose.azimuth * Math.PI / 180;
-    const el = Math.max(pose.elevation * Math.PI / 180, 0.087);
+    const az = (scan.value ? -120 : pose.azimuth) * Math.PI / 180;
+    const el = Math.max((scan.value ? 60 : pose.elevation) * Math.PI / 180, 0.087);
     let reach = 1.4;
     let focusX = tilt.position.x;
     let focusZ = tilt.position.z;
@@ -652,10 +756,10 @@ export function mountHeaderApple(getIntroScrollProgress, {
     key.position.copy(key.target.position).addScaledVector(lightDir, pose.distance);
     key.intensity = pose.intensity;
     fill.intensity = pose.ambient;
-    key.shadow.radius = pose.shadowRadius;
-    groundMat.opacity = Math.min(1, pose.shadowDark * (pose.intensity / 2.5));
+    key.shadow.radius = scan.value ? 3.6 : pose.shadowRadius;
+    groundMat.opacity = scan.value ? .18 : Math.min(1, pose.shadowDark * (pose.intensity / 2.5));
     key.target.updateMatrixWorld();
-    ground.position.set(0, 0, 0);
+    ground.position.set(0, scan.value ? -.10 : 0, 0);
     ground.scale.set(viewW * 1.4, viewH * 1.4, 1);
   }
 
@@ -770,6 +874,7 @@ export function mountHeaderApple(getIntroScrollProgress, {
     const fitted = prepareHeaderApple(gltf);
     fitted.traverse((node) => {
       if (!node.isMesh) return;
+      updateSkin(node);
       node.castShadow = true;
       node.receiveShadow = false;
       const mats = Array.isArray(node.material) ? node.material : [node.material];
@@ -782,10 +887,26 @@ export function mountHeaderApple(getIntroScrollProgress, {
           shader.uniforms.flatInk = ink;
           shader.uniforms.blueInk = blue;
           shader.uniforms.stalk = { value: !!node.userData.appleStem };
-          shader.fragmentShader = 'uniform bool flatInk, blueInk, stalk;\n' + shader.fragmentShader.replace(
+          shader.uniforms.rawScan = scan;
+          shader.uniforms.intact = intact;
+          shader.uniforms.redPeel = redPeel;
+          shader.uniforms.applePeel = { value: node.userData.peel || null };
+          // Millimetres in the scan's local frame, centred on apple-skin.
+          shader.vertexShader = 'varying vec2 peelUV; varying vec3 scanPos;\n' + shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            peelUV = uv;
+            vec3 mm = position * 1000. + vec3(.66, 23.26, 4.95);
+            scanPos = mat3(.737,.412,.536, -.676,.433,.596, -.014,.801,-.598) * mm;`);
+          shader.fragmentShader = `
+            uniform bool flatInk, blueInk, stalk, rawScan;
+            ${scanShader}
+          ` + shader.fragmentShader.replace(
             '#include <colorspace_fragment>',
             `#include <colorspace_fragment>
-            if (flatInk) {
+            if (rawScan) {
+              gl_FragColor.rgb = scannedApple(normal, stalk, vViewPosition);
+            } else if (flatInk) {
               float lightBand = dot(normal, normalize(vec3(-0.54, 0.52, 1.0)));
               float edge = max(fwidth(lightBand), 0.001);
               vec3 blue = vec3(10., 26., 233.) / 255.;
