@@ -80,7 +80,7 @@ test('gallery updates keep unrelated assets, responsive sizes and AVIF approvals
   writeFileSync(join(catalog,'grid.mjs'),'export const gridAssets = {"design/old.png":"old"};\nexport const avifGrid = new Set(["old"]);\n');
   writeFileSync(join(catalog,'responsive.mjs'),'export const responsive = {"old":[1100,800,960]};\n');
   execFileSync(python,['-c',"from PIL import Image; Image.new('RGB',(1400,800)).save('scroll-hybrid/design/new.png',compress_level=0)"],{cwd:dir});
-  execFileSync(python,[join(process.cwd(),'content/gallery.py'),'scroll-hybrid/design/new.png'],{cwd:dir});
+  execFileSync(process.execPath,[join(process.cwd(),'content/edit.mjs'),'gallery','scroll-hybrid/design/new.png'],{cwd:dir});
   const grid=readFileSync(join(catalog,'grid.mjs'),'utf8');
   assert.match(grid,/new Set\(\["old"\]\)/);
   assert.match(grid,/design\/old.png/);

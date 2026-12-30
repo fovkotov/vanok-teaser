@@ -2,12 +2,13 @@ import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {prepare} from './prepare.mjs';
+import {fileURLToPath} from 'node:url';
 const api='https://vanok-index.fovkotov.workers.dev/api/';
 const read=path=>JSON.parse(readFileSync(path,'utf8'));
 const write=(path,data)=>writeFileSync(path,JSON.stringify(data,null,2)+'\n');
 const cmd=process.argv[2];
 if (cmd==='gallery') {
-  execFileSync(process.env.PYTHON || 'python3',['content/gallery.py',...process.argv.slice(3)],{stdio:'inherit'});
+  execFileSync(process.env.PYTHON || 'python3',[fileURLToPath(new URL('./gallery.py',import.meta.url)),...process.argv.slice(3)],{stdio:'inherit'});
   process.exit(0);
 }
 const path='content/change.json';

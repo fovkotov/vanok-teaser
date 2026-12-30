@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from PIL import Image, ImageOps
 
 
 def entries(path):
@@ -42,16 +43,24 @@ def build(root, paths):
             if src not in fresh:
                 grid.pop(src, None)
                 print(f'Using original only: {src}')
+        # Keep intrinsic dimensions even when no large copy beat the original.
+        for src, key in fresh.items():
+            if key not in sizes and (target / 'grid' / (key+'-480.webp')).exists():
+                with Image.open(stage / src) as image:
+                    sizes[key] = list(ImageOps.exif_transpose(image).size)
         grid.update(fresh)
         responsive.update(sizes)
         # Keep the existing AVIF allowlist unchanged. New copies use WebP.
-        suffix = current.read_text().split(';', 1)[1]
+        text = current.read_text()
+        start = text.index(' = ') + 3
+        end = json.JSONDecoder().raw_decode(text, start)[1]
+        suffix = text[end:]
         for copy in (target / 'grid').iterdir():
             dest = catalog / 'grid' / copy.name
             dest.parent.mkdir(exist_ok=True)
-            if not dest.exists():
+            if not dest.exists() and (copy.suffix != '.mp4' or copy.stem in fresh.values()):
                 shutil.copyfile(copy, dest)
-        current.write_text('export const gridAssets = '+json.dumps(grid,indent=2)+';'+suffix)
+        current.write_text('export const gridAssets = '+json.dumps(grid,indent=2)+suffix)
         (catalog / 'responsive.mjs').write_text('export const responsive = '+json.dumps(responsive,separators=(',',':'))+';\n')
 
 

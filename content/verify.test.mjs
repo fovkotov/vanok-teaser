@@ -56,3 +56,22 @@ test('catalog deduplicates aliases and rejects broken ranges or off-site media',
   s.work.media[0].src='https://invalid.example'+object;
   await assert.rejects(verify('catalog'),/public Worker/);
 });
+
+test('generated uploads require support and verify each public viewer size',async t=>{
+  const s=fixture(t);
+  const variants={width:2000,height:1600,preview:file,w1280:file};
+  const upload={...patch,works:[{...patch.works[0],variants}]};
+  s.status={};
+  await assert.rejects(verify('before',upload,()=>bytes),/does not yet support/);
+  s.status.mediaVersion=1;
+  assert.match(await verify('before',upload,()=>bytes),/3 local files/);
+  s.status.applied=upload.id;
+  Object.assign(s.work.media[0],{width:2000,height:1600});
+  await assert.rejects(verify('after',upload),/viewer sizes differ/);
+  s.work.media[0].widths=[1280];
+  await verify('after',upload);
+  assert.match(await verify('catalog'),/Checked 2 public/);
+  const calls=globalThis.fetch.mock.calls;
+  assert(calls.some(({arguments:[url,opts]})=>url.endsWith('?w=1280') && opts.headers.Range==='bytes=0-0'));
+  assert(calls.some(({arguments:[url,opts]})=>url.endsWith('?w=1280') && !opts.headers.Range && !opts.method));
+});
