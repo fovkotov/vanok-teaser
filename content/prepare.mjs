@@ -13,6 +13,27 @@ function checkSize(path) {
   if(!size || size>MAX_UPLOAD_BYTES) throw Error(path+' must be 1 byte to 24 MiB');
 }
 
+// Alpha video is exported as a pair of matched VP9 and HEVC files by the editor.
+// H.264 and the default native VP9 decoder would both drop the opacity plane.
+function alphaVideo(file, pair, stage) {
+  function info(path) {
+    checkSize(path);
+    const [video]=JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0',
+      '-show_streams','-of','json',resolve(path)],{encoding:'utf8'})).streams;
+    return video;
+  }
+  const main=info(file), clip=info(pair.clip);
+  for (const [v,apple] of [[main,info(pair.hevc)],[clip,info(pair.hevcClip)]]) {
+    if(v.codec_name!=='vp9' || (v.tags?.alpha_mode ?? v.tags?.ALPHA_MODE)!=='1' || apple.codec_name!=='hevc'
+      || v.width!==apple.width || v.height!==apple.height || v.r_frame_rate!==apple.r_frame_rate)
+      throw Error('Expected matching VP9 alpha and HEVC video exports');
+  }
+  if(clip.width>480 || clip.height>600) throw Error('Oversize grid clip');
+  const variants={width:main.width,height:main.height};
+  for (const key of ['small','preview','clip','hevc','hevcClip']) variants[key]=stage(resolve(pair[key]));
+  return variants;
+}
+
 export function prepare(draft, dest='content/media') {
   const patch=structuredClone(draft);
   const staged=mkdtempSync(join(tmpdir(),'vanok-prepare-'));
@@ -37,6 +58,12 @@ export function prepare(draft, dest='content/media') {
       // Snapshot the input once so concurrent edits cannot mix originals and previews.
       const source=join(dir,'input'+extname(path).toLowerCase());
       copyFileSync(path,source);
+      if (work.alpha) {
+        work.variants=alphaVideo(source,work.alpha,stage);
+        work.file=stage(source);
+        delete work.alpha;
+        continue;
+      }
       const result=execFileSync(process.env.PYTHON || 'python3',[script,source,dir],{encoding:'utf8'});
       const {original,width,height,...outputs}=JSON.parse(result);
       work.file=stage(original?join(dir,original):source);

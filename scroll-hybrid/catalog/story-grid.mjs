@@ -1,3 +1,4 @@
+import {videoSource} from './video-source.mjs';
 import {gridAssets} from './grid.mjs?v=dec19';
 import {responsive} from './responsive.mjs?v=20';
 import { feedColumns, sizeFeedTiles } from './packed-grid.mjs';
@@ -149,9 +150,9 @@ export function mountGrid(root,id,blocks,open,local){
         media.onerror=()=>{
           media.onerror=null;
           media.removeAttribute('srcset');
-          media.src=tile.original || tile.src;
+          media.src=video ? videoSource(tile) : tile.original || tile.src;
         };
-        media.src=source;
+        media.src=video ? videoSource(tile,source) : source;
         button.append(media);
         for(const edge of [-1,1]){
           const handle=document.createElement('i');

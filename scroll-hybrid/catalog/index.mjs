@@ -1,3 +1,4 @@
+import {videoSource} from './video-source.mjs';
 import { createTypeGallery } from './type-gallery.mjs';
 import { mountSpecimen } from './specimen-view.mjs';
 import { specimens } from './kaik-specimens/families.mjs';
@@ -1097,13 +1098,13 @@ export function mountIndex(page, initialCatalog) {
     const node = element('video', '', parent);
     node.muted = node.defaultMuted = node.playsInline = node.loop = true;
     node.preload = autoplay ? 'auto' : 'none';
-    const source = file.webSrc || file.src;
+    const source = videoSource(file);
     const poster = file.preview && (available.get(file.preview)?.src || derivative(file.preview, '-480.webp') || previewUrl(file.preview, grid ? 480 : 800));
     if (grid) {
       node.dataset.loading = '';
       if (!poster) node.preload = 'metadata';
       node.addEventListener('loadeddata', () => { delete node.dataset.loading; }, {once:true});
-      const clip = file.clip || derivative(file.src, '.mp4') || source;
+      const clip = file.clip ? videoSource(file,file.clip) : derivative(file.src, '.mp4') || source;
       node.dataset.full = source;
       node.dataset.source = clip;
       if (clip !== source) {
@@ -1691,7 +1692,7 @@ export function mountIndex(page, initialCatalog) {
           if (zoom.surface.tagName === 'VIDEO') {
             if (preview) {
               watchViewerVideo(zoom.surface, media);
-              const full = file.webSrc || file.src;
+              const full = videoSource(file);
               if (zoom.surface.dataset.source !== full) {
                 const clip = zoom.surface;
                 const time = clip.currentTime;

@@ -89,3 +89,29 @@ test('missing preview prevents publication of the entire package',async()=>{
   assert.equal(db.prepare('SELECT revision FROM catalog_revision').get().revision,p.base);
   assert.equal(db.prepare('SELECT applied FROM content_sync').get().applied,null);
 });
+
+test('VP9 and HEVC use the same publication gates for both video sizes',async()=>{
+  const {db,env,p}=setup();
+  const hash=n=>String(n).repeat(64);
+  const variants={width:1600,height:1600,small:hash(1)+'.webp',preview:hash(2)+'.webp',
+    clip:hash(3)+'.webm',hevc:hash(4)+'.mov',hevcClip:hash(5)+'.mov'};
+  Object.assign(p.works[0],{file:hash(6)+'.webm',variants});
+  const entries=new Map();
+  env.MEDIA_R2.put=async(k,bytes)=>entries.set(k,bytes);
+  const load=async file=>({bytes:file});
+  for(const field of ['hevc','hevcClip','clip','small','preview']) {
+    const bad=structuredClone(p);
+    delete bad.works[0].variants[field];
+    await assert.rejects(apply(env,bad,load),/invalid/);
+  }
+  assert.equal(entries.size,0);
+  await apply(env,p,load);
+  const item=JSON.parse(db.prepare("SELECT data FROM media WHERE work_id='w'").get().data);
+  assert.equal(item.alpha,true);
+  const key=field=>item[field].split('/').pop();
+  assert.equal(entries.size,6);
+  assert.equal(entries.get(key('src')+'.hevc.mov'),variants.hevc);
+  assert.equal(entries.get(key('clip')+'.hevc.mov'),variants.hevcClip);
+  assert.equal(entries.get(key('clip')),variants.clip);
+  assert.equal(entries.get(key('preview')),variants.preview);
+});

@@ -48,6 +48,7 @@ async function checkCatalog(data) {
       const url = item[key];
       if (url && new URL(url,origin).pathname.startsWith('/media/')) paths.add(mediaPath(url));
     }
+    if (item.alpha) for (const src of [item.src,item.clip]) paths.add(mediaPath(src)+'?format=hevc');
     for (const w of item.widths ?? []) {
       check(viewerWidths.includes(w), 'Unexpected viewer width');
       paths.add(mediaPath(item.src)+'?w='+w);
@@ -85,6 +86,7 @@ export async function verify(mode, patch, read = readFileSync) {
         file + ' invalid size or SHA-256');
     }
     if (uploads.some(w=>w.variants)) check(status.mediaVersion>=1,'Worker does not yet support generated media. Do not merge this package.');
+    if (uploads.some(w=>w.variants?.hevc)) check(status.mediaVersion>=2,'Worker does not yet support alpha video.');
     return 'Current revision, verified ' + files.length + ' local files';
   }
   check(status.applied === patch.id, status.attempted === patch.id ? 'Sync: ' + status.state : 'Package not applied yet');
@@ -106,6 +108,11 @@ export async function verify(mode, patch, read = readFileSync) {
         check(isDeepStrictEqual(item.widths??[],widths),id + ' viewer sizes differ');
         for (const field of variantFields) {
           if (!variants[field]) continue;
+          if (field==='hevc' || field==='hevcClip') {
+            check(item.alpha === true,id+' missing alpha marker');
+            expected.push([mediaPath(field==='hevc' ? item.src : item.clip)+'?format=hevc',variants[field]]);
+            continue;
+          }
           const path = field.startsWith('w') ? source+'?w='+field.slice(1) : mediaPath(item[field]);
           expected.push([path,variants[field]]);
         }

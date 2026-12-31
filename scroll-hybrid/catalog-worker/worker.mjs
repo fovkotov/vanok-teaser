@@ -1,4 +1,4 @@
-import {sync,ordered,viewerWidths,viewerKey} from './content.mjs';
+import {sync,ordered,viewerWidths,viewerKey,hevcKey} from './content.mjs';
 import { discover, renderPage } from '../catalog/discovery.mjs';
 import { publishedCatalog } from './catalog-cache.mjs';
 import signaturesAdmin from '../../admin.html';
@@ -113,9 +113,15 @@ async function writeWork(env, work) {
       const key = objectFormat.exec(file[field])?.[1];
       const meta = key && await storedMediaMetadata(env, key);
       if (field === 'clip' && file.kind !== 'video') return error('Unexpected video variant.');
-      if (!meta || !(field === 'clip' ? ['video/mp4'] : ['image/webp','image/png','image/jpeg']).includes(meta.contentType))
+      if (!meta || !(field === 'clip' ? ['video/mp4','video/webm'] : ['image/webp','image/png','image/jpeg']).includes(meta.contentType))
         return error('Invalid media variant.');
       variants[field] = '/admin-media/' + key;
+    }
+    if (file.alpha && object?.contentType === 'video/webm' && variants.clip) {
+      const pair = await Promise.all([objectKey,objectFormat.exec(variants.clip)[1]].map(key =>
+        env.MEDIA_R2.head(hevcKey(key))));
+      if (pair.some(item => item?.httpMetadata?.contentType !== 'video/quicktime')) return error('Missing HEVC variant.');
+      variants.alpha = true;
     }
     if (bounded(file.width,1,100000) && bounded(file.height,1,100000)) {
       variants.width = file.width;
@@ -148,7 +154,7 @@ async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (path === '/api/content-status' && request.method === 'GET') {
-    return Response.json({mediaVersion:1,...await env.DB.prepare('SELECT applied,attempted,state,updated FROM content_sync WHERE id=1').first()},
+    return Response.json({mediaVersion:2,...await env.DB.prepare('SELECT applied,attempted,state,updated FROM content_sync WHERE id=1').first()},
       {headers:{'Cache-Control':'no-store'}});
   }
   if (path === '/api/catalog' && request.method === 'GET') {
@@ -197,7 +203,9 @@ async function handle(request, env, ctx) {
     }
     const width = url.searchParams.get('w');
     if (width !== null && !viewerWidths.some(w=>String(w)===width)) return error('Unknown size.',404);
-    const storageKey = width === null ? key : viewerKey(key,width);
+    const hevc = url.searchParams.get('format') === 'hevc';
+    if (hevc && width !== null) return error('Unknown video size.',404);
+    const storageKey = hevc ? hevcKey(key) : width === null ? key : viewerKey(key,width);
     const etag = '"' + storageKey + '"';
     if (publicMedia && request.headers.get('If-None-Match') === etag)
       return new Response(null, {status:304, headers:{ETag:etag, 'Cache-Control':'private, max-age=300'}});

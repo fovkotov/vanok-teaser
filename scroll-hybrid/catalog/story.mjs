@@ -2,9 +2,9 @@ import {smoothScroll} from './smooth-scroll.mjs?v=tuning';
 import {storyZoom} from './index-zoom.mjs?v=panel-fade';
 import {dartButton,mountDartThrow} from './index-dart-throw.mjs?v=shared-button';
 import {filterMotion} from './filter-motion.mjs';
-import {projects,euphoria,fromCatalog} from './story-data.mjs';
+import {projects,euphoria,fromCatalog} from './story-data.mjs?v=alpha-1';
 import {gridAssets} from './grid.mjs?v=dec19';
-import {mountGrid} from './story-grid.mjs?v=gap8';
+import {mountGrid} from './story-grid.mjs?v=alpha-1';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const projectFor = id => projects.find(p=>p[0]===id);
@@ -280,15 +280,15 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
     grid=null;
     body.replaceChildren();
     title.textContent=name;
-    if(id==='euphoria')setGrid(euphoria());
+    if(id==='euphoria')title.textContent=euphoria().lead;
     if(!source&&!reduced.matches){
       cover.animate([{transform:'scale(.965)'},{transform:'scale(1.0125)',offset:.65},{transform:'none'}],{duration:270,easing:'ease-out'});
       title.animate([{opacity:0},{opacity:1}],160);
     }
     catalog().then(result=>{
       records=result;
-      if(revision===ticket&&id!=='euphoria')setGrid(fromCatalog(result,id));
-    }).catch(()=>{if(revision===ticket&&!grid){data=null;body.textContent='Catalog unavailable';}});
+      if(revision===ticket)setGrid(fromCatalog(result,id));
+    }).catch(()=>{if(revision===ticket&&!grid){data=null;if(id==='euphoria')setGrid(euphoria());else body.textContent='Catalog unavailable';}});
   }
 
   const zoomTiming={duration:600,easing:'cubic-bezier(.22,.75,.19,1)',fill:'both'};
