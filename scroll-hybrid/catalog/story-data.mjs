@@ -20,7 +20,7 @@ export const projects = [
 const galleries = {
   "7a3963df-b293-43fb-981e-ba77e07c6c25": {
     folder: "ges-2",
-    lead: "The Vaults is the centre for artistic production at GES-2 in Moscow. Former vodka warehouses of the 1860s now hold workshops for wood, metal, textiles, ceramics, silk-screen printing, photo and sound. The building and its tools are shown as 3D scans in nine short loops.",
+    lead: "The Vaults is the centre for artistic production at GES-2. Former vodka warehouses of the 1860s now hold workshops for wood, metal, textiles, ceramics, silk-screen printing, photo and sound. I spent a day there, scanned everything myself and turned the scans into nine short loops.",
     sections: [
       ["", [
         [12,"1440/998",2578],
@@ -79,20 +79,18 @@ const galleries = {
   },
   "8583a557-0806-4a09-8442-7d4bf1011177": {
     folder: "g8",
-    lead: "G8 is a festival of creative industries. It took place at Khlebozavod No. 9 on 13 September 2024, together with the G8 Creative Awards. The identity is a set of black signs with a grey outline: eight letters G, eight figures 8 and drawings that began in a sketchbook.",
+    lead: "G8 is a big festival of the creative industries. The brief was completely open and we could choose any theme. I took sport, because it inspires me and because 2024 was a summer Olympics year. The eights stand in a circle like the Olympic rings, and there are eight of them because of G8.",
     sections: [
       ["", [
         [12,"1440/795",2702],
       ]],
       ["Letters", [
-        [12,"1440/448",2710],
         [12,"1440/1085",2780],
       ]],
       ["From sketches to signs", [
         [6,"720/791",2782,2783],
       ]],
       ["Ribbon", [
-        [12,"1440/178",2830],
         [12,"1440/1085",2870],
       ]],
       ["Announcement", [
@@ -134,6 +132,13 @@ const galleries = {
       ["Lettering", [
         [12,"1440/475",1613],
         [12,"1440/535",1614],
+        [12,"850/648",3301],
+        [12,"1440/542",3302],
+        [12,"1440/778",3303],
+        [12,"850/687",3304],
+        [12,"850/1102",3305],
+        [12,"1440/672",3306],
+        [12,"850/1074",3307],
       ]],
       ["Cover, vinyl, cassette", [
         [12,"850/850",1616],
@@ -166,7 +171,7 @@ const galleries = {
   },
   "dze-khang": {
     folder: "dze-khang",
-    lead: "Dzé Khang (媚斋) is a space for clothing and jewellery. Its first season shows Winfarlab and Budahood. The mark is a small house: a black roof, a lilac arch, a pink floor and a lime ball.",
+    lead: "Dzé Khang (媚斋) is a clothing store in Belgrade, opened by the White Egg cafe. I was looking for a way to turn a monogram into a symbol. Khang is Tibetan for house, and 斋 in the Chinese name can mean a house or a shop too, so the mark became a small house with a black roof, a lilac arch, a pink floor and a lime ball.",
     sections: [
       ["", [
         [12,"1440/859",2529],
@@ -181,7 +186,6 @@ const galleries = {
       ]],
       ["Colours", [
         [12,"1440/288",2501],
-        [12,"850/1128",2511],
       ]],
       ["First sketches", [
         [6,"720/720",2513,2514],
@@ -307,7 +311,7 @@ const galleries = {
   },
   "glukoza": {
     folder: "glukoza",
-    lead: "For the Harmony EP I drew a display typeface and made the cover, the artbook, vinyl labels, stickers and the posters for the listening party. The case also includes lettering for Aura, Ghost, Frost, Echoes and Gluvanchy.",
+    lead: "Harmony is a hyperpop EP by Glukoza, her first after the rebrand. I did all the graphic design: typeface, cover, artbook, vinyl, stickers and posters. The typeface is a writing system of its own that looks for a balance between legible and futuristic and matches the sound. The case also includes lettering for Aura, Ghost, Frost, Echoes and Gluvanchy.",
     sections: [
       ["", [
         [6,"720/733",1489,1490],
@@ -377,7 +381,7 @@ const galleries = {
   },
   "june-cafe": {
     folder: "june-cafe",
-    lead: "June is a cafe on Gospodar Jevremova in Belgrade. I drew its merch: a T-shirt, a long sleeve, a staff T-shirt and mugs. The prints are built on the cafe’s flower.",
+    lead: "June is a cafe in Belgrade. They asked for a mini drop of clothes, and I made the graphics and developed the collection. The flower comes from the cafe’s logo. I drew my own versions of it and put them into little scenes, so the prints are more interesting to look at.",
     sections: [
       ["", [
         [12,"1440/960",3215],
@@ -528,7 +532,6 @@ const galleries = {
         [6,"720/956",1777,1778],
         [12,"1440/600",1779],
         [6,"720/956",1781,1780],
-        [6,"720/964",1839,1840],
       ]],
       ["From sketch to font", [
         [12,"850/1173",1783],
@@ -538,7 +541,7 @@ const galleries = {
   },
   "sub-urban": {
     folder: "sub-urban",
-    lead: "Titles and four posters for “555”, a music video by Sub Urban directed by Anton Reva. The posters use the same lettering and drawings as the titles.",
+    lead: "Titles for “555”, a music video by Sub Urban directed by Anton Reva, and a series of four posters that grew out of them. The titles continue the look of the video, a medieval château, and its architecture inspired the graphics. In 2026 the series was selected for the International Poster Competition, run by INTL in Glasgow.",
     sections: [
       ["", [
         [12,"1440/841",3102],
@@ -570,7 +573,7 @@ const galleries = {
   },
   "supermetal": {
     folder: "supermetal",
-    lead: "",
+    lead: "Identity for Supermetal, an agency from Belgium. It is built around an oval. In one form or another it appears on every piece, holds the attention and works as the focal point. The second part is a set of 3D elements that open up the aesthetic world of the agency.",
     sections: [
       ["", [
         [12,"1440/151",1439],
@@ -594,7 +597,7 @@ const galleries = {
   },
   "wild-east": {
     folder: "wild-east",
-    lead: "Wild East is an album by Saluki, the first one we designed together. Each of its twenty-five tracks has its own object, and from there it went into singles, candles, clothes and a tour.",
+    lead: "Wild East is an album by Saluki, the first one we designed together. He wrote it for three years and it came out very detailed. I wanted people to see that detail and step into the world of the album, so each of its twenty-five tracks has its own object. The objects then became a graphic system for singles, clothes and a tour.",
     sections: [
       ["", [
         [12,"1440/1440",2994],
