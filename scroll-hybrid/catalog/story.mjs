@@ -1,10 +1,11 @@
 import {smoothScroll} from './smooth-scroll.mjs?v=tuning';
-import {storyZoom} from './index-zoom.mjs?v=panel-fade';
-import {dartButton,mountDartThrow} from './index-dart-throw.mjs?v=shared-button';
+import {storyZoom} from './index-zoom.mjs?v=hero21';
+import {dartButton,mountDartThrow} from './index-dart-throw.mjs?v=case-aim';
 import {filterMotion} from './filter-motion.mjs';
-import {projects,euphoria,fromCatalog,caseIds} from './story-data.mjs?v=g8-cover';
-import {gridAssets} from './grid.mjs?v=g8-cover';
-import {mountGrid} from './story-grid.mjs?v=g8-cover';
+import {projects,credits,coverSource,introduction,fromCatalog,caseIds} from './story-data.mjs?v=g8-cover';
+import {gridAssets} from './grid.mjs?v=hero21';
+import {mountGrid} from './story-grid.mjs?v=case-captions';
+import {mountCaseSettings} from './story-spans.mjs?v=case-gap';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const projectFor = id => projects.find(p=>p[0]===id);
@@ -12,21 +13,25 @@ const projectFor = id => projects.find(p=>p[0]===id);
 const caseSlugs = new Map(Object.entries(caseIds).map(([slug,id])=>[id,slug]));
 const route = id => '#/case/'+(caseSlugs.get(id) || id);
 
+function creditRows(id){
+  const {Client,Discipline,Work,Year,'Full film':film,...team}=Object.fromEntries(credits[id] || []);
+  const roles=Object.entries(team).map(([role,name])=>role+': '+name);
+  const services=(Discipline || Work || '').split(', ').map(s=>s.charAt(0).toUpperCase()+s.slice(1));
+  return [
+    ['Client',Client],['Team',roles.join('\n')],['Services',services.join('\n')],
+    ['Date',Year],['Full film',film],
+  ].filter(([,value])=>value);
+}
+
 export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBoard) {
   const panel = document.createElement('section');
   panel.className='story';
+  panel.style.setProperty('--case-count',projects.length);
   panel.hidden=true;
   panel.innerHTML=`
     <div class="story-scroll">
-      <div class="story-controls">
-        <aside>
-          ${dartButton}
-          <button class="story-dot" aria-label="Cases" aria-expanded="true"></button>
-          <nav aria-label="Cases"></nav>
-          <div class="index-category-preview" aria-hidden="true"></div>
-        </aside>
-      </div>
       <section class="story-hero">
+        <aside>${dartButton}</aside>
         <h1 data-pin="title"></h1>
         <button class="story-cover" aria-label="View cover"></button>
       </section>
@@ -58,35 +63,48 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
     root.classList.remove('reading-story');
     root.style.removeProperty('--story-ink');
   }
-  const scroll=get('.story-scroll'), body=get('.story-body'), menu=get('aside nav');
+  const scroll=get('.story-scroll'), body=get('.story-body');
   const caseScroll=smoothScroll({wrapper:scroll,content:scroll,eventsTarget:panel});
   function resetScroll(){
     if(caseScroll.current)caseScroll.current.scrollTo(0,{immediate:true,force:true});
     else scroll.scrollTop=0;
   }
-  const cover=get('.story-cover'), title=get('h1'), dot=get('.story-dot');
+  const cover=get('.story-cover'), title=get('h1');
   const local=['localhost','127.0.0.1'].includes(location.hostname);
-  let current, source, data, grid, revision=0, pinned=false;
-  const catalog=()=>data ||= loadCatalog().then(result=>result || fetch('catalog/published.json').then(r=>r.json()));
-  const preview=get('.index-category-preview');
+  let current, source, data, grid, revision=0;
+  const settings=mountCaseSettings(()=>{
+    // Keep the artwork being inspected in view while previewing new rules.
+    const anchor=document.elementFromPoint(innerWidth*.36,innerHeight*.5)?.closest('.story-tile');
+    const before=anchor?.getBoundingClientRect().top;
+    grid?.pack();
+    if(anchor){
+      const top=scroll.scrollTop+anchor.getBoundingClientRect().top-before;
+      if(caseScroll.current)caseScroll.current.scrollTo(top,{immediate:true,force:true});
+      else scroll.scrollTop=top;
+    }
+  });
+  const catalog=()=>data ||= Promise.resolve(loadCatalog()).catch(()=>null)
+    .then(result=>result || fetch('catalog/published.json').then(r=>r.json()))
+    .catch(()=>{data=null;return {cases:[],works:[]};});
   const previousPreview=new Map();
   let previewRequest=0;
   function hidePreview(){
     previewRequest++;
-    preview.replaceChildren();
+    for(const preview of panel.querySelectorAll('.index-category-preview'))preview.replaceChildren();
   }
-  async function showPreview(id){
-    if(panel.hidden || panel.classList.contains('compact') || matchMedia('(hover:none)').matches)return;
+  async function showPreview(id,preview){
+    if(panel.hidden || matchMedia('(hover:none)').matches)return;
     const request=++previewRequest;
     // Only the case body supplies candidates. The banner is a separate asset.
-    const content=id==='euphoria'?euphoria():fromCatalog(await catalog(),id);
-    const images=content.blocks.flatMap(block=>block.tiles).filter(tile=>tile.kind==='image');
+    const content=fromCatalog(await catalog(),id);
+    const images=content.blocks.flatMap(block=>block.tiles).filter(tile=>tile.kind==='image' && tile.src!==coverSource(id));
     const choices=images.length>1?images.filter(tile=>tile.src!==previousPreview.get(id)):images;
     while(choices.length && request===previewRequest){
       const [tile]=choices.splice(Math.floor(Math.random()*choices.length),1);
       const hash=gridAssets[tile.src.split(/[?#]/,1)[0]];
       const img=new Image();
       img.alt='';
+      if(tile.darkPanel)img.dataset.darkPanel='';
       img.src=hash?new URL('./grid/'+hash+'-480.webp',import.meta.url).href:(tile.preview || tile.src);
       try{await img.decode();}catch{continue;}
       if(request!==previewRequest)return;
@@ -99,91 +117,60 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
       return;
     }
   }
-  const items=projects.map(([id,name],index)=>{
-    const a=document.createElement('a');
-    a.href=new URL(route(id),location.href);
-    a.setAttribute('aria-label',name);
-    a.setAttribute('data-dart-filter','');
-    const caption=document.createElement('span');
-    a.style.setProperty('--row',index);
-    const label=document.createElement('span');
-    label.className='story-label';
-    caption.append(label);
-    a.append(caption);
-    Array.from(name).forEach((letter,i)=>{
-      const glyph=document.createElement('span');
-      glyph.textContent=letter;
-      glyph.style.setProperty('--in',i*11+'ms');
-      glyph.style.setProperty('--out',(name.length-i-1)*11+'ms');
-      label.append(glyph);
+  // Both lists live in the document flow, alongside their own preview.
+  function mountMenu(aside){
+    const menu=document.createElement('nav');
+    menu.setAttribute('aria-label','Cases');
+    const preview=document.createElement('div');
+    preview.className='index-category-preview';
+    preview.setAttribute('aria-hidden','true');
+    aside.append(menu,preview);
+    const items=projects.map(([id,name])=>{
+      const a=document.createElement('a');
+      a.href=new URL(route(id),location.href);
+      a.setAttribute('aria-label',name);
+      a.setAttribute('data-dart-filter','');
+      const caption=document.createElement('span');
+      caption.textContent=name;
+      a.append(caption);
+      const reveal=()=>showPreview(id,preview).catch(()=>{});
+      a.onpointerenter=e=>{if(e.pointerType!=='touch')reveal();};
+      a.onpointerleave=hidePreview;
+      a.onfocus=()=>{if(a.matches(':focus-visible'))reveal();};
+      a.onblur=hidePreview;
+      a.onclick=e=>{e.preventDefault();select(id);};
+      menu.append(a);
+      return a;
     });
-    const reveal=()=>showPreview(id).catch(()=>{});
-    a.onpointerenter=e=>{if(e.pointerType!=='touch')reveal();};
-    a.onpointerleave=hidePreview;
-    a.onfocus=()=>{if(a.matches(':focus-visible'))reveal();};
-    a.onblur=hidePreview;
-    a.onclick=e=>{e.preventDefault();select(id);};
-    menu.append(a);
-    return a;
-  });
-  // Keep the flight in viewport coordinates while the sidebar slides.
-  const launcher=get('.index-dart-launch');
-  const resetDart=mountDartThrow(panel,launcher,null,panel);
-  // Follow the moving content until the menu finishes opening or closing.
-  panel.addEventListener('transitionrun',e=>{
-    if(e.propertyName==='translate' && (e.target===body||e.target===menu)){
-      panel.dispatchEvent(new Event('filtermotion'));
+    const indicator=document.createElement('span');
+    indicator.className='index-filter-dot';
+    indicator.setAttribute('aria-hidden','true');
+    menu.append(indicator);
+    const moveDot=filterMotion(menu,indicator);
+    function positionDot(animate){
+      if(panel.hidden||!menu.isConnected||!current)return;
+      const active=menu.querySelector('[aria-current]');
+      const size=parseFloat(getComputedStyle(menu).lineHeight);
+      moveDot(items,active,size,size+4,animate);
     }
-  });
-  launcher.addEventListener('pointerdown',()=>{
-    if(scroll.scrollTop>10)expand(true);
-  });
-  const indicator=document.createElement('span');
-  indicator.className='index-filter-dot';
-  indicator.setAttribute('aria-hidden','true');
-  menu.append(indicator);
-  const moveDot=filterMotion(menu,indicator);
-  function positionDot(animate){
-    if(panel.hidden||!current)return;
-    const compact=panel.classList.contains('compact');
-    const active=compact?null:menu.querySelector('[aria-current]');
-    const size=parseFloat(getComputedStyle(menu).fontSize)*1.15;
-    moveDot(items,active,size,size+4,animate);
+    new ResizeObserver(()=>positionDot(false)).observe(menu);
+    return function markCurrent(animate){
+      items.forEach((item,i)=>{
+        if(projects[i][0]===current)item.setAttribute('aria-current','page');
+        else item.removeAttribute('aria-current');
+      });
+      positionDot(animate);
+    };
   }
-  new ResizeObserver(()=>positionDot(false)).observe(menu);
+  const endAside=document.createElement('aside');
+  const markIntro=mountMenu(get('.story-hero aside'));
+  const markEnd=mountMenu(endAside);
+  const resetDart=mountDartThrow(panel,get('.index-dart-launch'),null,panel);
   function select(id){
     if(id===current)return resetScroll();
     history.replaceState(history.state,'',route(id));
     render(id);
   }
-  function expand(value){
-    pinned=value;
-    collapse();
-  }
-  function collapse(){
-    const down=scroll.scrollTop>10;
-    const atEnd=down && scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop<=12;
-    const open=pinned || atEnd;
-    const changed=panel.classList.contains('compact')!==(down&&!open);
-    panel.classList.toggle('peek',open);
-    panel.classList.toggle('compact',down&&!open);
-    if(changed){
-      if(!open && down)hidePreview();
-      positionDot(true);
-    }
-    panel.classList.toggle('shift',down&&open);
-    dot.setAttribute('aria-expanded',String(!down||open));
-  }
-  scroll.addEventListener('scroll',collapse,{passive:true});
-  const endObserver=new ResizeObserver(()=>{if(!panel.hidden)collapse();});
-  endObserver.observe(body);
-  endObserver.observe(scroll);
-  dot.onpointerenter=e=>{if(e.pointerType==='mouse'&&scroll.scrollTop>10)expand(true);};
-  dot.onclick=()=>expand(!pinned);
-  get('aside').onpointerleave=()=>expand(false);
-  menu.onfocusin=()=>expand(true);
-  get('aside').onfocusout=e=>{if(!get('aside').contains(e.relatedTarget))expand(false);};
-  scroll.onpointerdown=e=>{if(!e.target.closest('aside'))expand(false);};
   theme.addEventListener('click',event=>{
     if(panel.hidden)return;
     event.stopPropagation();
@@ -204,7 +191,9 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
       id:'story-'+current+'-'+item.id,caseId:current,title:item.label||name,
       primary:'Artwork',types:['Artwork'],status:'published',previewIndex:0,media:[item],
     }));
-    indexPage.story={works,name,back:route(current),cases:records?.cases||[{id:current,title:name,indexDescription:title.textContent}]};
+    const project=records?.cases.find(item=>item.id===current);
+    const cases=[{id:current,title:name,...project,indexDescription:title.textContent}];
+    indexPage.story={works,name,back:route(current),cases};
     const id=works[images.indexOf(tile)].id;
     indexPage.story.palette={background:panel.style.backgroundColor,ink:panel.style.color};
     if(!reduced.matches && media instanceof HTMLImageElement && media.naturalWidth){
@@ -229,7 +218,6 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
     const rect=target.getBoundingClientRect();
     if(rect.bottom<=0 || rect.top>=scroll.clientHeight){
       scroll.scrollTop+=rect.top+(rect.height-scroll.clientHeight)/2;
-      collapse();
     }
     if(imageZoom?.id!==work.id){
       imageZoom?.dispose();
@@ -241,10 +229,32 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
   let records;
   function setGrid(content){
     title.textContent=content.lead;
-    grid=mountGrid(body,current,content.blocks,showImage,local);
-
+    grid=mountGrid(body,current,content.blocks,showImage,local,settings);
+    const finale=document.createElement('footer');
+    finale.className='story-end';
+    const table=document.createElement('dl');
+    table.className='story-credits';
+    for(const [label,value] of creditRows(current)){
+      const pair=document.createElement('div');
+      const term=document.createElement('dt'), description=document.createElement('dd');
+      term.dataset.pin='credit-label-'+label;
+      description.dataset.pin='credit-value-'+label;
+      term.textContent=label;
+      if(label==='Full film' && value.startsWith('vimeo.com/')){
+        const link=document.createElement('a');
+        link.href='https://'+value;
+        link.textContent=value;
+        description.append(link);
+      }else description.textContent=value;
+      pair.append(term,description);
+      table.append(pair);
+    }
+    finale.append(table,endAside);
+    body.append(finale);
+    markEnd(false);
   }
   function render(id){
+    hidePreview();
     if(current)panel.dispatchEvent(new Event('storychange'));
     grid?.destroy();
     cover.getAnimations().forEach(animation=>animation.finish());
@@ -256,13 +266,8 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
     panel.style.color=ink;
     setInk();
     panel.setAttribute('aria-label',name);
-    items.forEach((item,i)=>{
-      if(projects[i][0]===id)item.setAttribute('aria-current','page');
-      else item.removeAttribute('aria-current');
-    });
     resetScroll();
-    expand(false);
-    positionDot(!source);
+    markIntro(!source);
     const video=id==='kaik';
     const art=document.createElement(video?'video':'img');
     art.dataset.pin='cover';
@@ -275,14 +280,13 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
       if(boardVideo?.currentTime)art.currentTime=boardVideo.currentTime;
     }else{
       art.alt=name;
-      art.src='design/case-covers/scroll/'+id+(id==='sub-urban'?'.preview':'.1600')+'.webp';
+      art.src=coverSource(id);
     }
     cover.replaceChildren(art);
     cover.onclick=()=>showImage({kind:video?'video':'image',src:art.src,id:'cover'},art);
     grid=null;
     body.replaceChildren();
-    title.textContent=name;
-    if(id==='euphoria')title.textContent=euphoria().lead;
+    title.textContent=introduction(id);
     if(!source&&!reduced.matches){
       cover.animate([{transform:'scale(.965)'},{transform:'scale(1.0125)',offset:.65},{transform:'none'}],{duration:270,easing:'ease-out'});
       title.animate([{opacity:0},{opacity:1}],160);
@@ -290,7 +294,7 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
     catalog().then(result=>{
       records=result;
       if(revision===ticket)setGrid(fromCatalog(result,id));
-    }).catch(()=>{if(revision===ticket&&!grid){data=null;if(id==='euphoria')setGrid(euphoria());else body.textContent='Catalog unavailable';}});
+    });
   }
 
   const zoomTiming={duration:600,easing:'cubic-bezier(.22,.75,.19,1)',fill:'both'};
@@ -432,6 +436,7 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
       if(indexPage.story)indexPage.story.zoom=null;
     }
     if(!active&&!panel.hidden){
+      settings.panel.close();
       hidePreview();
       if(!returning)panel.dispatchEvent(new Event('storyleave'));
       resetDart();
@@ -461,16 +466,30 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
       revision++;
     }
     caseScroll.setActive(active);
-    for(const video of panel.querySelectorAll('video')) active?video.play().catch(()=>{}):video.pause();
+    const film=cover.querySelector('video');
+    if(film)active?film.play().catch(()=>{}):film.pause();
   }
+  // The previous view may still be mounted while board assets are loading.
+  // Let the visible case claim its shortcut before the other views handle it.
   addEventListener('keydown',e=>{
-    if(panel.hidden||e.defaultPrevented)return;
+    if(panel.hidden||e.defaultPrevented||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.repeat||document.querySelector(':modal'))return;
+    if(e.code==='KeyM' && (settings.panel.open || !e.target.closest?.('input, textarea, [contenteditable=true]'))){
+      e.preventDefault();
+      settings.toggle();
+      return;
+    }
+    if(settings.panel.open && e.key==='Escape'){
+      e.preventDefault();
+      settings.panel.close();
+    }
+  },{capture:true});
+  addEventListener('keydown',e=>{
+    if(panel.hidden||settings.panel.open||e.defaultPrevented||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
     if(e.key==='Escape'){
       if(grid?.editing)grid.toggle();
-      else if(pinned)expand(false);
       else returnToBoard();
     }
-    if(local&&e.code==='KeyE'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat)grid?.toggle();
+    if(local&&e.code==='KeyE')grid?.toggle();
   });
   return {sync,scroll,returnToBoard,get active(){return !panel.hidden;},bind(card,target){
     target.tabIndex=0;

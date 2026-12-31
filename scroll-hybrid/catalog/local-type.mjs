@@ -23,7 +23,11 @@ export function fitSample(node, face) {
   measure.font = '100px "' + face + '"';
   const m = measure.measureText(text);
   const width = Math.max(m.width,m.actualBoundingBoxRight) + Math.max(0,m.actualBoundingBoxLeft);
-  const height = Math.max(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent,65);
+  // Inputs center the font's line box, not the ink. Leave room on both
+  // sides of that center, including accents and descenders.
+  const baseline = ((m.fontBoundingBoxAscent ?? 85) - (m.fontBoundingBoxDescent ?? 20)) / 2;
+  const height = Math.max(2 * (m.actualBoundingBoxAscent - baseline),
+    2 * (m.actualBoundingBoxDescent + baseline), 65);
   node.style.fontFamily = '"' + face + '"';
   node.style.fontSize = Math.max(1,Math.min((w-4)/width,h*.92/height)*100) + 'px';
 }

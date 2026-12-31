@@ -5,8 +5,8 @@ export const dartButton = `<button class="index-dart-launch" type="button" aria-
     </button>`;
 const filterTarget = '.index-filters a, [data-dart-filter]';
 const boardHeader = ':is(.hybrid-header, .mobile-intro-header, #mobile-portfolio-nav, .intro-theme-toggle)';
-const hiddenTargets = '.story.compact aside, body[data-nav-hidden] ' + boardHeader;
-const textTargets = filterTarget + ', .story-hero h1, .story-body p, .index-list-nav a, .index-bio, .index-back, .index-scale span, .index-viewer-info :is(dt,dd,p,h2), .index-grid a > span:not(.index-image)';
+const hiddenTargets = 'body[data-nav-hidden] ' + boardHeader;
+const textTargets = filterTarget + ', .story-hero h1, .story-caption, .story-credits :is(dt,dd), .index-list-nav a, .index-bio, .index-back, .index-scale > span:last-child, .index-viewer-info :is(dt,dd,p,h2), .index-grid a > span:not(.index-image)';
 
 function contains(rect, point) {
   return point.x >= rect.left && point.x < rect.right && point.y >= rect.top && point.y < rect.bottom;
@@ -17,6 +17,14 @@ const inkCache = new WeakMap();
 function textSurfaces(page) {
   const surfaces = [];
   const anchors = [...page.querySelectorAll(textTargets)];
+  // Only test the ink of visible List cells. Keep the gaps between columns open.
+  if (!page.hasAttribute('data-index-work')) {
+    for (const row of page.querySelectorAll('.index-text-list a')) {
+      const rect = row.getBoundingClientRect();
+      if (rect.top > innerHeight) break;
+      if (rect.bottom > 0) anchors.push(...row.children);
+    }
+  }
   if (page.matches('.story')) anchors.push(...document.querySelectorAll(boardHeader + ' :is(a,.bio)'));
   for (const anchor of anchors) {
     if (!anchor.getClientRects().length || anchor.closest(hiddenTargets)) continue;
@@ -78,18 +86,17 @@ function textSurfaces(page) {
   return surfaces;
 }
 
-function thumbBounds(input) {
-  const box = input.getBoundingClientRect();
-  const diameter = parseFloat(getComputedStyle(input).fontSize) * 1.2;
-  const fraction = (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
-  const vertical = getComputedStyle(input).writingMode === 'vertical-lr';
-  const x = vertical ? (box.width - diameter)/2 : fraction * (box.width - diameter);
-  const y = vertical ? (1 - fraction) * (box.height - diameter) : (box.height - diameter)/2;
-  return new DOMRect(box.x + x, box.y + y, diameter, diameter);
-}
-
 function firstContact(page, flight) {
   const surfaces = textSurfaces(page);
+  const story = page.matches('.story');
+  if (story) {
+    for (const anchor of page.querySelectorAll('.index-filter-dot[data-positioned]')) {
+      const rect = anchor.getBoundingClientRect();
+      const radius = rect.width/2;
+      surfaces.push({anchor, rect, test:p =>
+        Math.hypot(p.x-rect.left-radius, p.y-rect.top-radius) <= radius});
+    }
+  }
   // A small pull can move the endpoint several pixels. Snap only
   // to actual ink, never to the whitespace of a link's bounding box.
   const end = flight.point(flight.end);
@@ -114,6 +121,11 @@ function firstContact(page, flight) {
       const p = point(t);
       return {x:p.x + snap.dx*t/tMax, y:p.y + snap.dy*t/tMax};
     }};
+    // Let a deliberate shot at a case name clear the rows below it. A miss
+    // still catches the first visible surface along the ordinary trajectory.
+    if (story && snap.surface.anchor.matches('[data-dart-filter], .index-filter-dot')) {
+      return {...flight, hit:snap.surface};
+    }
   }
   // The fixed header is in front of both the scrolling gallery and the board.
   const headerShot = snap?.surface.anchor.closest('.index-list-nav, .index-back, ' + boardHeader);
@@ -138,7 +150,7 @@ function firstContact(page, flight) {
   }
   const slider = page.querySelector('.index-scale input');
   if (slider?.getClientRects().length && !headerShot) {
-    const bounds = () => thumbBounds(slider);
+    const bounds = () => slider.nextElementSibling.getBoundingClientRect();
     const thumb = bounds();
     const radius = thumb.width / 2;
     const cx = thumb.x + radius, cy = thumb.y + radius;
@@ -152,14 +164,18 @@ function firstContact(page, flight) {
       Math.abs(vertical ? p.x-cx : p.y-cy) <= .55});
   }
   const media = headerShot ? [] : [...page.querySelectorAll('.story-cover > :is(img,video), .story-tile > :is(img,video), .index-grid a[data-work-id], .index-viewer-media, .index-related a, .index-file-thumbnails button, .index-theme, .index-category-preview :is(img,video), .index-darts-fallback')];
-  if (!headerShot && page.matches('.story')) media.push(document.querySelector('.intro-theme-toggle'));
+  if (!headerShot && story) media.push(...document.querySelectorAll('.intro-theme-toggle'));
   for (const anchor of media) {
     if (anchor.closest(hiddenTargets)) continue;
     if (page.hasAttribute('data-index-work') && anchor.closest('.index-grid')) continue;
     const rect = anchor.getBoundingClientRect();
     if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight) continue;
-    const clip = anchor.closest('.index-detail-rail, .story aside nav')?.getBoundingClientRect();
-    surfaces.push({anchor, rect, test:p => !clip || contains(clip,p)});
+    const clip = anchor.closest('.index-detail-rail, .story aside nav, .story-cover, .story-tile')?.getBoundingClientRect();
+    const test = p => !clip || contains(clip,p);
+    // A cover can share the page background. When aimed inside the artwork,
+    // stick at the aim point instead of an invisible edge of the image.
+    const aimed = story && anchor.matches('img,video') && contains(rect,end) && test(end);
+    surfaces.push({anchor, rect, test, aimed});
   }
   // Sweep the tip at subpixel intervals even when rendering skips frames.
   // An unimpeded miss keeps going until the tip exits the viewport.
@@ -179,7 +195,7 @@ function firstContact(page, flight) {
     for (const surface of surfaces) {
       if (!contains(surface.rect, point)) continue;
       const hit = surface.test(point);
-      if (hit) return {...flight, end:t, hit:{...surface, ...hit}};
+      if (hit) return {...flight, end:surface.aimed ? flight.end : t, hit:{...surface, ...hit}};
     }
   }
   return snap ? {...flight, hit:snap.surface} : {...flight, end:limit};
@@ -257,7 +273,7 @@ export function mountDartThrow(page, button, boardPin, layerRoot = button.parent
 
   const arrow = button.querySelector('svg');
   function aim(angle) {
-    const rest = button.closest('.index-services-panel, .story') ? 90 : -90;
+    const rest = button.closest('.index-services-panel') ? 90 : -90;
     arrow.style.rotate = (angle - rest) + 'deg';
   }
 
@@ -388,7 +404,8 @@ export function mountDartThrow(page, button, boardPin, layerRoot = button.parent
     if (!targetHit) return;
     const {anchor, bounds = () => anchor.getBoundingClientRect(), bullseye} = targetHit;
     // Normalize against the hit at release, even if the case scrolls during flight.
-    const rect = anchor.closest('.story') ? targetHit.rect : bounds();
+    const email = anchor.matches('.email-copy');
+    const rect = email || anchor.closest('.story, .index-text-list') ? targetHit.rect : bounds();
     const shape = path(layer, 'index-dart-pin');
     shape.setAttribute('d', dartShape);
     shape.toggleAttribute('data-bullseye', Boolean(bullseye));
@@ -406,11 +423,19 @@ export function mountDartThrow(page, button, boardPin, layerRoot = button.parent
         start:line?.startOffset,end:line?.endOffset};
       hits.get(project).push(content);
     }
-    pins.push({shape, anchor, bounds, angle, track, x, y, content,node:targetHit.line?.startContainer});
+    let pinBounds = bounds;
+    if (email) {
+      // The action text is replaced on copy, so the original Range goes stale.
+      const address = anchor.querySelector('.email-copy-address');
+      const action = anchor.querySelector('.email-copy-action');
+      pinBounds = () => (getComputedStyle(action).visibility === 'visible' ? action : address).getBoundingClientRect();
+      if (!reducedMotion.matches) shape.style.transition = 'transform 150ms ease-out';
+    }
+    pins.push({shape, anchor, bounds:pinBounds, angle, track, x, y, content,node:targetHit.line?.startContainer});
     if (!story && pins.length > 24) pins.shift().shape.remove();
     updatePins();
-    // Reuse the normal click handlers for filters, view tabs and theme switches.
-    const action = anchor.closest(filterTarget + ', .crosshair');
+    // Keep dart hits and normal clicks on the same navigation path.
+    const action = anchor.closest(filterTarget + ', .crosshair, .index-text-list a');
     if (action) {
       action.click();
       queuePins();
@@ -425,6 +450,12 @@ export function mountDartThrow(page, button, boardPin, layerRoot = button.parent
     projectile.style.display = '';
     const started = performance.now();
     const duration = reducedMotion.matches ? 0 : Math.max(130, Math.min(750, flight.distance * flight.end * .52));
+    // Clipboard access needs the original release gesture, especially in Safari.
+    let landed;
+    if (flight.hit?.anchor.matches('.email-copy')) {
+      const detail = {landed:new Promise(resolve => { landed = resolve; })};
+      flight.hit.anchor.dispatchEvent(new CustomEvent('dart-copy', {detail}));
+    }
     function paint(now) {
       const progress = duration ? Math.max(0, Math.min((now - started) / duration, 1)) : 1;
       const t = progress * flight.end;
@@ -437,6 +468,7 @@ export function mountDartThrow(page, button, boardPin, layerRoot = button.parent
         projectile.style.display = 'none';
         flightFrame = undefined;
         land(point, angle, flight.hit);
+        landed?.();
       }
     }
     flightFrame = requestAnimationFrame(paint);
@@ -493,8 +525,12 @@ export function mountDartThrow(page, button, boardPin, layerRoot = button.parent
       // Keep reading the text Range through the final frame, including interrupted moves.
       const movingStory=page.matches('.story') && [...page.querySelectorAll('.story-cover, .story-body, aside nav')]
         .some(node=>node.getAnimations().some(a=>a.playState==='running'));
-      if (movingStory || pins.some(({anchor}) => anchor.matches(filterTarget) &&
-          anchor.firstElementChild?.getAnimations().some(animation => animation.playState === 'running'))) {
+      if (movingStory || pins.some(({anchor}) => {
+        const target = anchor.matches('.index-filter-dot') ? anchor :
+          anchor.matches('.index-scale input') ? anchor.nextElementSibling :
+          anchor.matches(filterTarget) && anchor.firstElementChild;
+        return target && target.getAnimations().some(animation => animation.playState === 'running');
+      })) {
         queuePins();
       }
     });
@@ -502,6 +538,12 @@ export function mountDartThrow(page, button, boardPin, layerRoot = button.parent
   page.querySelector('.index-darts')?.addEventListener('boardrotate', () => {
     if (pins.some(pin => pin.track || pin.shape.hasAttribute('data-bullseye'))) updatePins();
   });
+  const emails = story ? document.querySelectorAll(boardHeader + ' .email-copy') : page.querySelectorAll('.email-copy');
+  const emailObserver = new MutationObserver(queuePins);
+  for (const link of emails) {
+    emailObserver.observe(link, {attributes:true,attributeFilter:['data-copied'],childList:true,subtree:true});
+    for (const event of ['pointerenter','pointerleave','focus','blur']) link.addEventListener(event,queuePins);
+  }
   page.addEventListener('filtermotion', queuePins);
   page.addEventListener('scroll', queuePins, {capture: true, passive: true});
   page.querySelector('.index-scale input')?.addEventListener('input', queuePins);
