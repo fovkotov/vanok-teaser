@@ -1,5 +1,5 @@
 import {videoSource} from './video-source.mjs';
-import {gridAssets} from './grid.mjs?v=dec19';
+import {gridAssets} from './grid.mjs?v=g8-cover';
 import {responsive} from './responsive.mjs?v=20';
 import { feedColumns, sizeFeedTiles } from './packed-grid.mjs';
 import { layoutFor } from './feed-spans.mjs?v=gap8';

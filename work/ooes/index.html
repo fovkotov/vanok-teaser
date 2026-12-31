@@ -40,7 +40,7 @@
     api.content = 'https://vanok-index.fovkotov.workers.dev/';
     document.head.append(api);
   }
-  const indexEntry = new URL('catalog/index.mjs?v=work-title', document.baseURI);
+  const indexEntry = new URL('catalog/index.mjs?v=g8-cover', document.baseURI);
   let initialCatalog;
   function prepareIndex() {
     initialCatalog ??= loadPublicCatalog();
@@ -58,7 +58,7 @@
   if (startsInIndex) {
     prepareIndex();
     for (const href of [
-      'catalog/grid.mjs?v=dec19', 'catalog/responsive.mjs?v=20', 'catalog/vendor/motion-one-10.18.0.mjs',
+      'catalog/grid.mjs?v=g8-cover', 'catalog/responsive.mjs?v=20', 'catalog/vendor/motion-one-10.18.0.mjs',
       'catalog/media-ratios.mjs?v=asset-ratios', 'catalog/model.mjs?v=tag-list-22',
       'catalog/index-darts.mjs?v=board-insets', 'catalog/index-dart-throw.mjs?v=shared-button',
       'catalog/index-zoom.mjs?v=related-preview', 'design/case-covers/poster-reveal.js?v=feed-quality',
@@ -1642,7 +1642,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: #000;
+    background: var(--case-preview-bg, #000);
   }
   .case:not(.mobile-case) .case-cover[data-preview-open] :is(.case-cover-plane, .case-caption-layer)::after { visibility: visible; }
   .case:not(.mobile-case) .case-caption-layer::after {
@@ -2011,7 +2011,7 @@
   }
   .mobile-case .case-hover-preview {
     --preview-label-top: calc(var(--mobile-thumb-top, 555px) - 32px);
-    background: black;
+    background: var(--case-preview-bg, #000);
     clip-path: none;
   }
   .mobile-preview-media {
@@ -2154,6 +2154,49 @@
   }
   .mobile-case[data-case="beach-rock-hotel"] .flat-export-cover img {
     object-position: 70% center;
+  }
+  .garazh-case .flat-background-plane { background: #000; }
+  .garazh-case .flat-background-plane img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: .6;
+  }
+  .g8-case { --case-preview-bg: #f00; }
+  .g8-case .flat-background-plane { background: var(--case-preview-bg); }
+  .g8-mark {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 891.632px;
+    height: 1048.925px;
+    translate: -50% -50%;
+    scale: calc(100cqw / 1440px);
+    filter: url(#g8-inner-shadows);
+  }
+  .mobile-case .g8-mark { scale: calc(100cqw / 990px); }
+  .g8-mark img { position: absolute; max-width: none; }
+  .artwork-case:not(.mobile-case) .flat-thumb-band {
+    gap: calc(var(--artwork-gap, 20) * var(--flat-thumb-unit));
+  }
+  .artwork-case[data-case="ooes"] { --artwork-gap: 16; }
+  .artwork-case:not(.mobile-case) .flat-thumb-band > [data-work-kind] {
+    scale: none;
+  }
+  .artwork-case .flat-thumb-band :not([data-work-kind="Signs"]) > .artwork-thumb {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .g8-case .flat-thumb-band [data-work-kind="Signs"] { background: var(--case-preview-bg); }
+  .g8-case .flat-thumb-band [data-work-kind="Signs"] img {
+    position: absolute;
+    left: 7.33%;
+    top: 5.22%;
+    scale: calc(var(--tile-width) * var(--flat-thumb-unit) / 64px);
+    transform-origin: top left;
   }
   .flat-cases .flat-background-plane::before, .flat-cases .flat-background-plane::after,
   .flat-cases .flat-preview-plane::before, .flat-cases .flat-preview-plane::after {
@@ -2302,6 +2345,30 @@
       <feFlood style="flood-color:var(--blue)"/>
       <feComposite in2="SourceAlpha" operator="in"/>
     </filter>
+    <!-- The shadows belong to the combined silhouette of all four G8 layers. -->
+    <filter id="g8-inner-shadows" color-interpolation-filters="sRGB">
+      <feColorMatrix in="SourceAlpha" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 127 0" result="mask"/>
+      <feOffset in="mask" dx="-22.6657" dy="50.4828"/>
+      <feGaussianBlur stdDeviation="41.2104"/>
+      <feComposite in2="mask" operator="arithmetic" k2="-1" k3="1"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 .0157  0 0 0 0 .0157  0 0 0 1 0"/>
+      <feBlend in2="SourceGraphic" result="red"/>
+      <feOffset in="mask" dx="-48.4222" dy="-49.4525"/>
+      <feGaussianBlur stdDeviation="44.3012"/>
+      <feComposite in2="mask" operator="arithmetic" k2="-1" k3="1"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .61 0"/>
+      <feBlend in2="red" result="light"/>
+      <feOffset in="mask" dx="-60.7854" dy="-77.2695"/>
+      <feGaussianBlur stdDeviation="65.9367"/>
+      <feComposite in2="mask" operator="arithmetic" k2="-1" k3="1"/>
+      <feColorMatrix values="0 0 0 0 .0785  0 0 0 0 .0785  0 0 0 0 .0785  0 0 0 1 0"/>
+      <feBlend in2="light" result="dark"/>
+      <feOffset in="mask" dx="-66.9669" dy="25.7565"/>
+      <feGaussianBlur stdDeviation="47.392"/>
+      <feComposite in2="mask" operator="arithmetic" k2="-1" k3="1"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+      <feBlend in2="dark"/>
+    </filter>
   </defs>
 </svg>
 <div class="chrome hybrid-intro-art" aria-hidden="true">
@@ -2436,7 +2503,9 @@ document.querySelector('.intro-name').addEventListener('click', event => {
 });
 import { smoothScroll } from './catalog/smooth-scroll.mjs?v=tuning';
 const mainScroll = smoothScroll();
-import { mountStories } from './catalog/story.mjs?v=gap8';
+import { mountStories } from './catalog/story.mjs?v=g8-cover';
+import { caseIds } from './catalog/story-data.mjs?v=g8-cover';
+import { gridAssets } from './catalog/grid.mjs?v=g8-cover';
 
 const portfolioLoader = document.getElementById('portfolio-loader');
 function mountEmailCopy(link) {
@@ -3393,6 +3462,99 @@ const mobileCoverPreviews = new Set([
   'euphoria', 'wild-east', 'beach-rock-hotel', 'karnaval-records', 'supermetal', 'ooes',
 ]);
 
+// Board thumbnails are measured at 64px wide in Figma. Mobile slots fit a 64px square.
+function workThumb(mobile, label, {kind, height, src, thumb, video}, number) {
+  const scale = mobile ? Math.min(1, 64 / height) : 1;
+  return `<button type="button" class="mobile-thumb" aria-label="${label} · ${kind} ${number}"
+    data-work-kind="${kind}" data-preview="${src}" data-preview-fit
+    ${video ? `data-preview-video="${video}"` : ''}
+    style="width:${64 * scale}px;height:${height * scale}px">
+    <img class="artwork-thumb" alt="" decoding="async" draggable="false" data-src="${thumb}">
+  </button>`;
+}
+
+function caseImage(folder, id, kind, height, video) {
+  const src = `design/cases/${folder}/${id}.webp`;
+  return { kind, height, video, src, thumb: `catalog/grid/${gridAssets[src]}-192.webp` };
+}
+
+function artworkCard(mobile, slug, label, caption, art, works) {
+  const card = document.createElement('section');
+  card.className = `case artwork-case ${slug}-case${mobile ? ' mobile-case' : ''}`;
+  card.dataset.case = caseIds[slug];
+  card.setAttribute('aria-label', label);
+  card.innerHTML = `
+    <div class="case-cover">
+      <div class="case-cover-plane">
+        <div class="case-cover-background" data-banner-art>${art}</div>
+        <p class="case-cover-caption"></p>
+        ${works.map((work, i) => workThumb(mobile, label, work, i + 1)).join('')}
+      </div>
+    </div>`;
+  card.querySelector('.case-cover-caption').textContent = caption;
+  return card;
+}
+
+// Figma 1227:792
+function garazhCard(mobile) {
+  const src = 'design/cases/garazh/2923.webp';
+  const art = `<img alt="" decoding="async" draggable="false"
+    data-src="catalog/grid/${gridAssets[src]}-480.webp" data-cover-full-src="${src}">`;
+  return artworkCard(mobile, 'garazh', 'Garazh', 'Titles, graphics, covers & posters for Garazh', art, [
+    caseImage('garazh', 2915, 'Graphics', 48),
+    caseImage('garazh', 2919, 'Logotypes', 64 * 10 / 7),
+    caseImage('garazh', 2947, 'Cover', 64),
+    caseImage('garazh', 3007, 'Poster', 48),
+    caseImage('garazh', 3017, 'Cover', 64),
+    caseImage('garazh', 2994, 'Poster', 48),
+    caseImage('garazh', 3037, 'Titles', 64 * 1556 / 2880, 'https://vanok-index.fovkotov.workers.dev/media/311eaa80-b812-4ebc-b649-05bf13531928'),
+  ]);
+}
+
+// Figma 1227:795. Keep the four inner-shadow layers at their original offsets.
+function g8Card(mobile) {
+  const current = 'design/case-covers/current/g8/';
+  const photo = (name, kind, height) => ({
+    kind, height, thumb: current + name + '.webp',
+    src: `design/case-covers/preview-assets/g8/${name}.webp`,
+  });
+  const art = `<div class="g8-mark" aria-hidden="true">
+    <img alt="" data-src="${current}ring-gray.svg" style="left:0;top:0">
+    <img alt="" data-src="${current}ring.svg" style="left:9.27px;top:9.27px">
+    <img alt="" data-src="${current}word-gray.svg" style="left:52.24px;top:900.02px">
+    <img alt="" data-src="${current}word.svg" style="left:61.5px;top:909.25px">
+  </div>`;
+  return artworkCard(mobile, 'g8', 'G8', 'G8 Creative Industries Festival', art, [
+    caseImage('g8', 4810, 'Medal', 65.646),
+    {kind:'Signs', height:70.311, src:current+'signs.svg', thumb:current+'signs.svg'},
+    photo('diploma', 'Diploma', 50.586),
+    photo('lockers', 'Lockers', 48.2),
+    photo('flag', 'Flag', 44.567),
+    photo('jersey', 'Jersey', 55.079),
+    photo('stage', 'Stage', 36),
+  ]);
+}
+
+// Figma 1227:763. Keep the original logo, lettering, poster and merch previews.
+function extendOoes(card, mobile) {
+  card.classList.add('artwork-case');
+  const plane = card.querySelector('.case-cover-plane');
+  const originalTiles = plane.querySelectorAll('[data-work-kind]');
+  if (!mobile) {
+    // The older desktop export used 80px tiles with a separate 0.8 scale.
+    for (const tile of originalTiles) {
+      tile.style.width = parseFloat(tile.style.width) * .8 + 'px';
+      tile.style.height = parseFloat(tile.style.height) * .8 + 'px';
+    }
+  }
+  const added = [
+    caseImage('ooes', 1781, 'T-shirt', 84.978),
+    caseImage('ooes', 6878, 'Tour Poster', 85.76),
+  ];
+  const first = originalTiles.length + 1;
+  plane.insertAdjacentHTML('beforeend', added.map((work, i) => workThumb(mobile, 'OOES', work, first + i)).join(''));
+}
+
 function mountFlatScroll(root, mobile) {
   const layout = mobile ? 'mobile' : 'desktop';
   root.innerHTML = `
@@ -3409,10 +3571,14 @@ function mountFlatScroll(root, mobile) {
     </section>`;
   const list = root.querySelector('.flat-cases');
   const homeCases = [
-    ['kaik'], ['kaik-type-studio', 'Kaik Type Studio'], ['euphoria'], ['feduk'],
-    ['glukoza'], ['ooes'], ['karnaval-records'], ['garage', 'Garage'], ['g8', 'G8'], ['wild-east'],
+    ['kaik'], ['euphoria'], ['feduk'],
+    ['glukoza'], ['ooes'], ['karnaval-records'], [caseIds.garazh],
+    [caseIds.g8], ['wild-east'],
   ];
   const cards = new Map([...list.querySelectorAll('.case')].map(card => [card.dataset.case, card]));
+  cards.set(caseIds.garazh, garazhCard(mobile));
+  cards.set(caseIds.g8, g8Card(mobile));
+  extendOoes(cards.get('ooes'), mobile);
   list.replaceChildren(...homeCases.map(([slug, name]) => {
     if (cards.has(slug)) return cards.get(slug);
     const card = document.createElement('section');
@@ -3433,11 +3599,13 @@ function mountFlatScroll(root, mobile) {
     stories.bind(card,cover);
     if (mobile) card.replaceChildren(cover);
     const plane = cover.querySelector('.case-cover-plane');
-    const background = document.createElement('div');
     const originalArt = plane.querySelector('.case-cover-background, .mobile-case-background');
+    const background = originalArt.hasAttribute('data-banner-art') ? originalArt : document.createElement('div');
     const slug = card.dataset.case;
     const isBeachRockHotel = slug === 'beach-rock-hotel';
-    if (isBeachRockHotel || (!mobile && flatCoverExports.has(slug))) {
+    if (background === originalArt) {
+      background.classList.add('flat-background-plane');
+    } else if (isBeachRockHotel || (!mobile && flatCoverExports.has(slug))) {
       background.className = 'case-cover-background flat-background-plane flat-export-cover';
       const art = new Image();
       art.alt = '';
