@@ -1,61 +1,14 @@
 {
-  "id": "f3de8b49-cec3-44c5-82c5-1d27eb92baed",
-  "base": "b2934182e36905c3e0853068f5c9b2f8",
-  "works": [
+  "id": "0cd2b60f-aa28-4c81-bd0b-05ee48482863",
+  "base": "33d77d5e7ada863ccc6fc0db4fe610f5",
+  "cases": [
     {
-      "id": "local-c3ebe32257e4822ca348",
-      "file": "8c49792a0a7cf7639361ae641f731fd861003acf3668bbea6818dede989e0774.mp4",
-      "variants": {
-        "width": 1600,
-        "height": 1200,
-        "preview": "bb4a941a276a3e4bf182dee8dc5e1faefbfe4398578d99cc9f4ed0dec0fa45b2.webp",
-        "small": "87708b6c6b5551f1a4bdf9e5820a376de975086642e9c5f6b3de29647e7610ab.webp",
-        "clip": "b0a1f3b8274409f9747e917cfb64b8e405d9343341f0c2cae68da5f6863c9b4d.mp4"
-      }
+      "id": "june-cafe",
+      "indexDescription": "June is a cafe in Belgrade. They asked for a mini drop of clothes, and I made the graphics and developed the collection. The flower comes from the cafe’s logo. I drew my own versions of it and put them into little scenes, so the prints are more interesting to look at."
     },
     {
-      "id": "local-c3ebe32257e4822ca348-file-2",
-      "file": "b7ba02a1ed056a020cca07ab09d69a9f8aec61a3be15008dca19a890ea451cca.mp4",
-      "variants": {
-        "width": 1600,
-        "height": 1200,
-        "preview": "41cdf267c66357224c488bb08bf668bc52bba3f734a0d973e9d50a01effa571e.webp",
-        "small": "e858440190b47b1adffd19854ae30d3d3a787e2051570d2474b4eb072b93b7d5.webp",
-        "clip": "60356ed2a19013097f3b9f49de71d02e45f4a4160230753337b2ddd065fb0b70.mp4"
-      }
-    },
-    {
-      "id": "local-af1e52c2a360874dc300",
-      "file": "511e49eddad2310b897f934714c7aeba5a6c0d52a4d183b100aeb05167f9a03a.mp4",
-      "variants": {
-        "width": 934,
-        "height": 524,
-        "preview": "39087e721ea9da591702be787b7e47f75f86a1e311513bd331b16e9e75412dfc.webp",
-        "small": "1541622576db72c25b194f160763b6ae7587f88167237642cb234f0b664d78eb.webp",
-        "clip": "4778d2e0a12fed7094d1f8b7c80e892e9c55a2f4099cba117c1db5f9ba2e697c.mp4"
-      }
-    },
-    {
-      "id": "local-af1e52c2a360874dc300-file-2",
-      "file": "1c15f7658dfb12eba76a09d68716a5dd79faa25882a9989bfc2e712fc7132698.mp4",
-      "variants": {
-        "width": 1600,
-        "height": 900,
-        "preview": "5bd4e8abb0fb85afbf7b19a78f81305773cadf311ca20285ef2d965bf98c7835.webp",
-        "small": "61a7b6556229537318741cc0d5f416b137644393c2e824ddee19104adb6f00bb.webp",
-        "clip": "6370d280069a2109452ba0719583dfa3fc2f01902b4e755ec87b15c0b7ba59da.mp4"
-      }
-    },
-    {
-      "id": "local-af1e52c2a360874dc300-file-3",
-      "file": "0c81675bb6e371a6de91041d136aba127a899e8a0fe8e7268e80be35a9d70c4f.mp4",
-      "variants": {
-        "width": 1600,
-        "height": 900,
-        "preview": "625f3992e48af3a57ee2aa1c9c51b92babf0d512e7ab056b747cf2cc99406db7.webp",
-        "small": "df89c6f0c910051409051f0b2aa6463cdd6fb438f84ed09e603f915bdc895743.webp",
-        "clip": "a87379e0b5c15124840625ef00d2aa0ba797862e86e870525d695134326e4ebc.mp4"
-      }
+      "id": "dze-khang",
+      "indexDescription": "Dzé Khang (媚斋) is a clothing store in Belgrade, opened by the White Egg cafe. I was looking for a way to turn a monogram into a symbol. Khang is Tibetan for house, and 斋 in the Chinese name can mean a house or a shop too, so the mark became a small house with a black roof, a lilac arch, a pink floor and a lime ball."
     }
   ]
 }

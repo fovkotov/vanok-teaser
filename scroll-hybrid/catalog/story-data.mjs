@@ -20,7 +20,7 @@ export const projects = [
 const galleries = {
   "7a3963df-b293-43fb-981e-ba77e07c6c25": {
     folder: "ges-2",
-    lead: "The Vaults is the centre for artistic production at GES-2 in Moscow. Former vodka warehouses of the 1860s now hold workshops for wood, metal, textiles, ceramics, silk-screen printing, photo and sound. The building and its tools are shown as 3D scans in nine short loops.",
+    lead: "The Vaults is the centre for artistic production at GES-2. Former vodka warehouses of the 1860s now hold workshops for wood, metal, textiles, ceramics, silk-screen printing, photo and sound. I spent a day there, scanned everything myself and turned the scans into nine short loops.",
     sections: [
       ["", [
         [12,"1440/998",2578],
@@ -73,33 +73,31 @@ const galleries = {
         [4,"480/200",2646,2647,2648],
         [12,"1440/557",2649],
         [6,"720/900",2695,2696],
-        [12,"960/1279",2697],
+        [12,"1440/1279","2697w"],
       ]],
     ],
   },
   "8583a557-0806-4a09-8442-7d4bf1011177": {
     folder: "g8",
-    lead: "G8 is a festival of creative industries. It took place at Khlebozavod No. 9 on 13 September 2024, together with the G8 Creative Awards. The identity is a set of black signs with a grey outline: eight letters G, eight figures 8 and drawings that began in a sketchbook.",
+    lead: "G8 is a big festival of the creative industries. The brief was completely open and we could choose any theme. I took sport, because it inspires me and because 2024 was a summer Olympics year. The eights stand in a circle like the Olympic rings, and there are eight of them because of G8.",
     sections: [
       ["", [
         [12,"1440/795",2702],
       ]],
       ["Letters", [
-        [12,"1440/448",2710],
         [12,"1440/1085",2780],
       ]],
       ["From sketches to signs", [
         [6,"720/791",2782,2783],
       ]],
       ["Ribbon", [
-        [12,"1440/178",2830],
         [12,"1440/1085",2870],
       ]],
       ["Announcement", [
         [12,"1440/810",2872],
       ]],
       ["Medal", [
-        [12,"850/872",2874],
+        [12,"1440/872","2874w"],
       ]],
       ["Diploma", [
         [12,"1440/537",2876],
@@ -134,15 +132,22 @@ const galleries = {
       ["Lettering", [
         [12,"1440/475",1613],
         [12,"1440/535",1614],
+        [12,"1440/648","3301w"],
+        [12,"1440/542",3302],
+        [12,"1440/778",3303],
+        [12,"1440/687","3304w"],
+        [12,"1440/1102","3305w"],
+        [12,"1440/672",3306],
+        [12,"1440/1074","3307w"],
       ]],
       ["Cover, vinyl, cassette", [
-        [12,"850/850",1616],
-        [12,"850/1133",1649],
+        [12,"1440/850","1616w"],
+        [12,"1440/1133","1649w"],
       ]],
       ["Hotel", [
         [12,"1440/864",1618],
         [12,"1440/914",1620],
-        [12,"850/1133",1650],
+        [12,"1440/1133","1650w"],
       ]],
       ["Film poster", [
         [12,"1440/638",1623],
@@ -151,29 +156,29 @@ const galleries = {
         [12,"1440/602",1625],
       ]],
       ["Drop", [
-        [12,"619/1100",1629],
+        [12,"1440/1100","1629w"],
       ]],
       ["Summer Season, 2026", [
         [6,"720/720",1631,1632],
         [4,"480/480",1633,1634,1635],
         [6,"720/719",1636,1637],
-        [12,"850/1133",1651],
+        [12,"1440/1133","1651w"],
       ]],
       ["Shoot", [
-        [12,"823/1100",1639],
+        [12,"1440/1100","1639w"],
       ]],
     ],
   },
   "dze-khang": {
     folder: "dze-khang",
-    lead: "Dzé Khang (媚斋) is a space for clothing and jewellery. Its first season shows Winfarlab and Budahood. The mark is a small house: a black roof, a lilac arch, a pink floor and a lime ball.",
+    lead: "Dzé Khang (媚斋) is a clothing store in Belgrade, opened by the White Egg cafe. I was looking for a way to turn a monogram into a symbol. Khang is Tibetan for house, and 斋 in the Chinese name can mean a house or a shop too, so the mark became a small house with a black roof, a lilac arch, a pink floor and a lime ball.",
     sections: [
       ["", [
         [12,"1440/859",2529],
       ]],
       ["Mark", [
         [6,"720/956",2548,2499],
-        [12,"850/1128",2495],
+        [12,"1440/1128","2495w"],
       ]],
       ["Square marks", [
         [6,"720/720",2554,2571],
@@ -181,7 +186,6 @@ const galleries = {
       ]],
       ["Colours", [
         [12,"1440/288",2501],
-        [12,"850/1128",2511],
       ]],
       ["First sketches", [
         [6,"720/720",2513,2514],
@@ -203,7 +207,7 @@ const galleries = {
       ["Vinyl", [
         [12,"1440/1075",2456],
         [12,"1440/1850",2478],
-        [12,"850/1133",2477],
+        [12,"1440/1133","2477w"],
       ]],
       ["Lettering", [
         [4,"480/420",1973,1975,1976],
@@ -212,7 +216,7 @@ const galleries = {
         [6,"720/960",2471,2472],
       ]],
       ["Tracklist", [
-        [12,"611/1189",2008],
+        [12,"1440/1189","2008w"],
       ]],
       ["Track titles", [
         [3,"360/116",2435,2436,2437,2438],
@@ -228,10 +232,10 @@ const galleries = {
       ]],
       ["Alphabet", [
         [12,"1440/1120",2081],
-        [12,"850/1133",2470],
-        [12,"850/850",2037],
+        [12,"1440/1133","2470w"],
       ]],
       ["Crest", [
+        [12,"1440/850","2037w"],
         [12,"1440/900",2459],
       ]],
       ["Merch", [
@@ -246,7 +250,7 @@ const galleries = {
       ]],
       ["Tour posters", [
         [12,"1440/661",2060],
-        [12,"850/1139",2455],
+        [12,"1440/1139","2455w"],
       ]],
     ],
   },
@@ -259,7 +263,7 @@ const galleries = {
       ]],
       ["Signs", [
         [6,"720/692",1660,1661],
-        [12,"850/1133",1724],
+        [12,"1440/1133","1724w"],
       ]],
       ["Lettering", [
         [12,"1440/708",1664],
@@ -272,24 +276,24 @@ const galleries = {
         [12,"1440/809",1722],
       ]],
       ["Elements on the vinyl", [
-        [12,"850/850",1667],
+        [12,"1440/850","1667w"],
       ]],
       ["Merch", [
-        [12,"850/850",1669],
+        [12,"1440/850","1669w"],
         [6,"720/720",1670,1671],
         [6,"720/720",1672,1674],
         [6,"720/720",1673,1675],
-        [12,"850/1062",1723],
+        [12,"1440/1062","1723w"],
       ]],
       ["3D mockups", [
-        [12,"850/1133",1726],
+        [12,"1440/1133","1726w"],
         [6,"720/960",1727,1728],
       ]],
       ["Tour poster, square", [
-        [12,"850/850",1677],
+        [12,"1440/850","1677w"],
       ]],
       ["Poster mockup", [
-        [12,"850/1183",1679],
+        [12,"1440/1183","1679w"],
       ]],
       ["Work in progress", [
         [4,"480/686",1681,1682,1683],
@@ -307,7 +311,7 @@ const galleries = {
   },
   "glukoza": {
     folder: "glukoza",
-    lead: "For the Harmony EP I drew a display typeface and made the cover, the artbook, vinyl labels, stickers and the posters for the listening party. The case also includes lettering for Aura, Ghost, Frost, Echoes and Gluvanchy.",
+    lead: "Harmony is a hyperpop EP by Glukoza, her first after the rebrand. I did all the graphic design: typeface, cover, artbook, vinyl, stickers and posters. The typeface is a writing system of its own that looks for a balance between legible and futuristic and matches the sound. The case also includes lettering for Aura, Ghost, Frost, Echoes and Gluvanchy.",
     sections: [
       ["", [
         [6,"720/733",1489,1490],
@@ -318,7 +322,7 @@ const galleries = {
         [4,"480/480",1497,1499,1501],
         [12,"1440/720",1503],
         [6,"720/720",1506,1507],
-        [12,"850/850",1508],
+        [12,"1440/850","1508w"],
       ]],
       ["Marks", [
         [4,"480/344",1510,1513,1519],
@@ -332,7 +336,7 @@ const galleries = {
       ]],
       ["Listening party", [
         [3,"360/488",1532,1533,1534,1535],
-        [12,"850/1133",1536],
+        [12,"1440/1133","1536w"],
         [6,"720/960",1537,1538],
         [12,"1440/595",1539],
         [6,"720/960",1540,1541],
@@ -345,11 +349,11 @@ const galleries = {
       ["Aura", [
         [6,"720/720",1551,1552],
         [4,"480/480",1553,1554,1555],
-        [12,"850/1133",1556],
+        [12,"1440/1133","1556w"],
       ]],
       ["Ghost", [
         [6,"720/960",1558,1559],
-        [12,"1440/1082",1561],
+        [12,"1440/1000",1561],
       ]],
       ["Frost", [
         [12,"1440/590",1562],
@@ -363,7 +367,7 @@ const galleries = {
         [12,"1440/720",1572],
         [6,"720/720",1579,1581],
         [12,"1440/480",1582],
-        [12,"850/850",1586],
+        [12,"1440/850","1586w"],
       ]],
       ["Gluvanchy", [
         [12,"1440/522",1588],
@@ -377,7 +381,7 @@ const galleries = {
   },
   "june-cafe": {
     folder: "june-cafe",
-    lead: "June is a cafe on Gospodar Jevremova in Belgrade. I drew its merch: a T-shirt, a long sleeve, a staff T-shirt and mugs. The prints are built on the cafe’s flower.",
+    lead: "June is a cafe in Belgrade. They asked for a mini drop of clothes, and I made the graphics and developed the collection. The flower comes from the cafe’s logo. I drew my own versions of it and put them into little scenes, so the prints are more interesting to look at.",
     sections: [
       ["", [
         [12,"1440/960",3215],
@@ -427,45 +431,45 @@ const galleries = {
       ]],
       ["Marks", [
         [6,"720/619",1850,1851],
-        [12,"850/1133",1852],
+        [12,"1440/1133","1852w"],
         [12,"1440/1260",1853],
         [6,"720/1080",1854,1855],
       ]],
       ["SS25", [
         [12,"1440/638",1857],
         [6,"720/900",1858,1859],
-        [12,"850/1063",1860],
+        [12,"1440/1063","1860w"],
         [6,"720/720",1861,1862],
         [6,"720/900",1863,1864],
       ]],
       ["Cowboys of the North", [
-        [12,"850/1133",1870],
+        [12,"1440/1133","1870w"],
         [6,"720/720",1866,1867],
         [6,"720/960",1868,1869],
-        [12,"850/1133",1871],
+        [12,"1440/1133","1871w"],
         [4,"480/480",1872,1873,1874],
         [6,"720/960",1875,1876],
-        [12,"850/850",1877],
+        [12,"1440/850","1877w"],
         [6,"720/720",1878,1879],
-        [12,"850/1133",1880],
+        [12,"1440/1133","1880w"],
       ]],
       ["Euphoria Season", [
         [12,"1440/638",1882],
         [4,"480/643",1883,1884,1885],
         [4,"480/643",1886,1887,1888],
-        [12,"850/1133",1889],
+        [12,"1440/1133","1889w"],
         [6,"720/1079",1890,1891],
         [3,"360/360",1892,1893,1894,1895],
         [3,"360/360",1896,1897,1898,1899],
-        [12,"850/850",1900],
+        [12,"1440/850","1900w"],
         [6,"720/960",1901,1902],
         [6,"720/964",1903,1904],
         [6,"720/960",1905,1906],
-        [12,"850/1138",1907],
+        [12,"1440/1138","1907w"],
         [6,"720/720",1908,1909],
         [6,"720/720",1910,1911],
         [4,"480/640",1912,1913,1914],
-        [12,"850/1272",1915],
+        [12,"1440/1272","1915w"],
         [6,"720/720",1916,1917],
       ]],
       ["Euphoria vinyl", [
@@ -475,7 +479,7 @@ const galleries = {
         [6,"720/720",1924,1925],
       ]],
       ["Beach Rock Hotel", [
-        [12,"850/850",1927],
+        [12,"1440/850","1927w"],
         [12,"1440/1080",1928],
         [6,"720/720",1929,1930],
         [6,"720/648",1931,1932],
@@ -483,7 +487,7 @@ const galleries = {
       ]],
       ["A Farewell Day 1", [
         [12,"1440/649",1937],
-        [12,"850/1133",1938],
+        [12,"1440/1133","1938w"],
         [12,"1440/1080",1939],
         [12,"1440/1010",1940],
         [6,"720/720",1941,1942],
@@ -505,7 +509,7 @@ const galleries = {
       ]],
       ["Logo", [
         [12,"1440/353",1738],
-        [12,"850/1133",1841],
+        [12,"1440/1133","1841w"],
       ]],
       ["La Noche", [
         [12,"1440/522",1748],
@@ -522,23 +526,22 @@ const galleries = {
         [12,"1440/416",1770],
         [6,"720/960",1771,1773],
         [6,"720/960",1775,1842],
-        [12,"850/1139",1838],
+        [12,"1440/1139","1838w"],
       ]],
       ["T-shirts", [
         [6,"720/956",1777,1778],
         [12,"1440/600",1779],
         [6,"720/956",1781,1780],
-        [6,"720/964",1839,1840],
       ]],
       ["From sketch to font", [
-        [12,"850/1173",1783],
+        [12,"1440/1173","1783w"],
         [12,"1440/250",1837],
       ]],
     ],
   },
   "sub-urban": {
     folder: "sub-urban",
-    lead: "Titles and four posters for “555”, a music video by Sub Urban directed by Anton Reva. The posters use the same lettering and drawings as the titles.",
+    lead: "Titles for “555”, a music video by Sub Urban directed by Anton Reva, and a series of four posters that grew out of them. The titles continue the look of the video, a medieval château, and its architecture inspired the graphics. In 2026 the series was selected for the International Poster Competition, run by INTL in Glasgow.",
     sections: [
       ["", [
         [12,"1440/841",3102],
@@ -570,7 +573,7 @@ const galleries = {
   },
   "supermetal": {
     folder: "supermetal",
-    lead: "",
+    lead: "Identity for Supermetal, an agency from Belgium. It is built around an oval. In one form or another it appears on every piece, holds the attention and works as the focal point. The second part is a set of 3D elements that open up the aesthetic world of the agency.",
     sections: [
       ["", [
         [12,"1440/151",1439],
@@ -594,7 +597,7 @@ const galleries = {
   },
   "wild-east": {
     folder: "wild-east",
-    lead: "Wild East is an album by Saluki, the first one we designed together. Each of its twenty-five tracks has its own object, and from there it went into singles, candles, clothes and a tour.",
+    lead: "Wild East is an album by Saluki, the first one we designed together. He wrote it for three years and it came out very detailed. I wanted people to see that detail and step into the world of the album, so each of its twenty-five tracks has its own object. The objects then became a graphic system for singles, clothes and a tour.",
     sections: [
       ["", [
         [12,"1440/1440",2994],
@@ -611,7 +614,7 @@ const galleries = {
         [6,"720/720",3003,3004],
         [6,"720/720",3035,3037],
         [12,"1440/553",3077],
-        [12,"850/1260",3038],
+        [12,"1440/1260","3038w"],
         [6,"720/720",3080,3081],
       ]],
       ["Candles", [
@@ -628,11 +631,11 @@ const galleries = {
       ]],
       ["Cowboys of the Wild East Tour", [
         [12,"1440/776",3059],
-        [12,"1000/1224",3079],
+        [12,"1440/1224","3079w"],
       ]],
       ["For cowboys only", [
-        [12,"850/850",3062],
-        [12,"900/1271",3082],
+        [12,"1440/850","3062w"],
+        [12,"1440/1271","3082w"],
       ]],
     ],
   },
