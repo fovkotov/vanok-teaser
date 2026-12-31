@@ -650,7 +650,10 @@ function gallery(id, project, videos = []) {
       return {id:String(key), label:text || project?.title || folder, span, ratio, kind:'image', src};
     })),
   }));
-  if (videos.length) blocks.push({space:'var(--story-gap)', tiles:videos});
+  if (id==='euphoria') {
+    const vinyl=videos.find(tile=>tile.id==='46307783-6f9e-427b-ac16-9830ae4dc6f7-0');
+    if (vinyl) blocks.find(b=>b.text==='Vinyl')?.tiles.push({...vinyl,label:'Euphoria · Vinyl',span:6,ratio:'3/4'});
+  } else if (videos.length) blocks.push({space:'var(--story-gap)', tiles:videos});
   return {lead:lead || project?.indexDescription || project?.title || 'Supermetal', blocks};
 }
 

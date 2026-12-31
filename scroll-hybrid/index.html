@@ -38,7 +38,7 @@
     api.content = 'https://vanok-index.fovkotov.workers.dev/';
     document.head.append(api);
   }
-  const indexEntry = new URL('catalog/index.mjs?v=work-title', document.baseURI);
+  const indexEntry = new URL('catalog/index.mjs?v=alpha-1', document.baseURI);
   let initialCatalog;
   function prepareIndex() {
     initialCatalog ??= loadPublicCatalog();
@@ -2452,7 +2452,7 @@ document.querySelector('.intro-name').addEventListener('click', event => {
 });
 import { smoothScroll } from './catalog/smooth-scroll.mjs?v=tuning';
 const mainScroll = smoothScroll();
-import { mountStories } from './catalog/story.mjs?v=gap8';
+import { mountStories } from './catalog/story.mjs?v=alpha-1';
 
 const portfolioLoader = document.getElementById('portfolio-loader');
 function mountEmailCopy(link) {

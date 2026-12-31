@@ -6,13 +6,14 @@ const check = ok => {if (!ok) throw new Error('invalid');};
 const id = value => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,95}$/i.test(value);
 const own = (obj,key) => Object.hasOwn(obj,key);
 const allowed = (obj,keys) => check(obj && Object.keys(obj).every(k=>keys.includes(k)));
-const mediaTypes = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',avif:'image/avif',gif:'image/gif',mp4:'video/mp4',webm:'video/webm'};
+const mediaTypes = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',avif:'image/avif',gif:'image/gif',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime'};
 const projectFields = ['title','client','team','services','date','indexDescription'];
 const workFields = ['title','caseId','primary','types','span'];
 
 export const viewerWidths = [1280,1600,2048];
 export const viewerKey = (key,width) => key + '.w' + width + '.webp';
-export const variantFields = ['small','preview','display','clip',...viewerWidths.map(w=>'w'+w)];
+export const hevcKey = key => key + '.hevc.mov';
+export const variantFields = ['small','preview','display','clip','hevc','hevcClip',...viewerWidths.map(w=>'w'+w)];
 
 function validateVariants(entry) {
   const v=entry.variants;
@@ -20,11 +21,15 @@ function validateVariants(entry) {
   allowed(v,['width','height',...variantFields]);
   for (const n of [v.width,v.height]) check(Number.isInteger(n) && n>0 && n<=100000);
   const video=mediaTypes[entry.file.split('.')[1]]?.startsWith('video/');
+  if (own(v,'hevc') || own(v,'hevcClip')) {
+    check(entry.file.endsWith('.webm') && v.clip?.endsWith?.('.webm') && v.hevc && v.hevcClip && v.small && v.preview);
+  }
   for (const field of variantFields) {
     if (!own(v,field)) continue;
     const name=v[field];
     check(typeof name==='string');
-    if(field==='clip') check(video && /^[a-f0-9]{64}\.mp4$/.test(name));
+    if(field==='hevc' || field==='hevcClip') check(/^[a-f0-9]{64}\.mov$/.test(name));
+    else if(field==='clip') check(video && (v.hevc ? /^[a-f0-9]{64}\.webm$/ : /^[a-f0-9]{64}\.mp4$/).test(name));
     else check(/^[a-f0-9]{64}\.webp$/.test(name));
     if(field.startsWith('w')) check(!video && v.width>Number(field.slice(1)));
     if(field==='display') check(!video);
@@ -125,6 +130,11 @@ export async function apply(env,p,load=fileData) {
           uploads.push({key:variantKey,file:variants[field]});
           media[field]='/admin-media/'+variantKey;
           if(field==='preview') previewKey=variantKey;
+        }
+        if(variants.hevc) {
+          media.alpha=true;
+          uploads.push({key:hevcKey(key),file:variants.hevc},
+            {key:hevcKey(media.clip.slice('/admin-media/'.length)),file:variants.hevcClip});
         }
         // Viewer copies share the original's publication gate and never use an independent public key.
         const widths=viewerWidths.filter(w=>variants['w'+w]);

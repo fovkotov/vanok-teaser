@@ -1,3 +1,4 @@
+import {videoSource} from './video-source.mjs';
 import { specimens } from './kaik-specimens/families.mjs';
 import { gridAssets } from './grid.mjs?v=dec19';
 import { types, withoutDuplicates } from './model.mjs?v=tag-list-22';
@@ -98,6 +99,7 @@ function node(tag, className, value = '') {
 }
 function thumbnail(file) {
   const frame = node('span', 'thumbnail');
+  frame.toggleAttribute('data-alpha',!!file?.alpha);
   const preview = file?.small || file?.webPreview || file?.preview || (file?.kind === 'image' ? file.src : '');
   if (preview) {
     const img = document.createElement('img');
@@ -295,12 +297,13 @@ async function uploadInParts(file) {
   }
 }
 function renderEditorPreview(file) {
+  editorPreview.toggleAttribute('data-alpha',!!file?.alpha);
   editorPreview.querySelector('video')?.pause();
   if (file?.kind === 'video') {
     const video = document.createElement('video');
     video.muted = video.defaultMuted = video.loop = video.playsInline = video.autoplay = true;
     if (file.webPreview || file.preview) video.poster = file.webPreview || file.preview;
-    video.src = file.webSrc || file.src;
+    video.src = videoSource(file);
     editorPreview.replaceChildren(video);
     return;
   }

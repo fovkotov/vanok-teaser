@@ -134,3 +134,5 @@ body:not(.admin) form { display: grid; gap: 16px; padding: 22px; background: var
   .file-name { font-size: 10px; }
   #case-form .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.thumbnail[data-alpha], .editor-preview[data-alpha] { background: transparent; }

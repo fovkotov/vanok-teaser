@@ -1,14 +1,59 @@
 {
-  "id": "0cd2b60f-aa28-4c81-bd0b-05ee48482863",
-  "base": "33d77d5e7ada863ccc6fc0db4fe610f5",
-  "cases": [
+  "id": "031cb007-3507-46ff-a806-136b7190b676",
+  "base": "9f551e77099707828315c49917000be3",
+  "works": [
     {
-      "id": "june-cafe",
-      "indexDescription": "June is a cafe in Belgrade. They asked for a mini drop of clothes, and I made the graphics and developed the collection. The flower comes from the cafe’s logo. I drew my own versions of it and put them into little scenes, so the prints are more interesting to look at."
+      "id": "46307783-6f9e-427b-ac16-9830ae4dc6f7",
+      "file": "fe4d477b1648c6196c1fa0da5bbf5b5e39171d07878e5f15e80fe7ac049d5df5.webm",
+      "variants": {
+        "width": 1080,
+        "height": 1440,
+        "small": "5ce701081e511f65920205106f4518177812d3769a99e2ef864d550f4e088d5e.webp",
+        "preview": "f7192440cc64834b720408d0aab8731fad5c54ad9ebe027e5201e85b45b99902.webp",
+        "clip": "8411d4fbf87289e66b24f067235e7e78de856866d9a43fd7e3f994f1c7ed82f0.webm",
+        "hevc": "f074d2c3258eeeb3e931f1f8e8481c83b2c4afe6c90afdcf38e5a45f1bfa4335.mov",
+        "hevcClip": "6928ab73009bf5cf6e57ba0c5b90e19655ae44276556037b83f3dd0ee6639b81.mov"
+      }
     },
     {
-      "id": "dze-khang",
-      "indexDescription": "Dzé Khang (媚斋) is a clothing store in Belgrade, opened by the White Egg cafe. I was looking for a way to turn a monogram into a symbol. Khang is Tibetan for house, and 斋 in the Chinese name can mean a house or a shop too, so the mark became a small house with a black roof, a lilac arch, a pink floor and a lime ball."
+      "id": "d75f0c82-f550-4622-a7e8-dad85e95029e",
+      "file": "cc249a2e7865de41a5979463431bd26d0a35a3235e6de4b1ff1469d41ccb58d0.webm",
+      "variants": {
+        "width": 1280,
+        "height": 1280,
+        "small": "aafd5ab6916aa0afbb4f7c2b0acceea32fb76c48428994160a120c9637fcb76f.webp",
+        "preview": "adf42ce0ee8a3b26ff719cb147e4cff2cd1952a270cf97ca95018e219c359b53.webp",
+        "clip": "aeb0be91a41dca6842cc91a7594160dd1601a21ce055221d8747e48a03f4589d.webm",
+        "hevc": "27fa6d2ed1e55b3e5e28dfe1738f05b134576627878600e2274d791a3f32c9b7.mov",
+        "hevcClip": "7b14fede9d5d4c82f9b0c7ece542b41dbbeae05c16f5f604356d7db23a8c8691.mov"
+      }
+    },
+    {
+      "id": "67be1e3b-dfe0-4a69-8b14-dfff9d5691b8",
+      "file": "13590424fc05f667c90883d694a0ea2c1b59b086fd4e1c38957bd65afb111214.webm",
+      "variants": {
+        "width": 1280,
+        "height": 1280,
+        "small": "34bd089483c3148da7999160e32e53f1f97342451d8ffbb55d23f4f8ceb5113d.webp",
+        "preview": "0232f282f6a0db55efba9008042755dabf47d72652b9c3316fe4061ef2ea3ce2.webp",
+        "clip": "6337b1e0ccf36dfbb49f7c80f17432efbe8f7fa54cca21bc078e1390d541bac6.webm",
+        "hevc": "3affab2bc84679f104d2803d017eeafea230b5b8689d03cde42fd691f846b39a.mov",
+        "hevcClip": "2739f3a042df9f60a2fa51e15bdcbe6e311e960eddd005a59dcd2da66e2574ad.mov"
+      }
+    },
+    {
+      "id": "bdc21e97-7ada-4241-9cb8-cc82d89613db",
+      "file": "e1330029b3e1a98d88b631f6cd05b1fea02169c0ac66a2da88bfff87f1d87681.webm",
+      "variants": {
+        "width": 1600,
+        "height": 1600,
+        "small": "b807c5c82cb25d59c126660e5b7400e5e97b0a71293c1df51d233e409d01a1bf.webp",
+        "preview": "2392dd824361052d6ca9d64afed971021b4d2660f3b24d77b3650d22f3555b06.webp",
+        "clip": "735a84a23d01ec4953f08a3908ea8ff95ad45a984954f350d545fde5f2604015.webm",
+        "hevc": "c77474864cae34f0c64e09bafad06a67fe0b879d6cf023e8cd246498c03c15b6.mov",
+        "hevcClip": "456657f7d01e7d496a2b766310bd6e1634f8cf0f27a2a04d0ee8cfa667d1d5ed.mov"
+      }
     }
-  ]
+  ],
+  "cases": []
 }
