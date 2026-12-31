@@ -2,13 +2,15 @@ import {smoothScroll} from './smooth-scroll.mjs?v=tuning';
 import {storyZoom} from './index-zoom.mjs?v=panel-fade';
 import {dartButton,mountDartThrow} from './index-dart-throw.mjs?v=shared-button';
 import {filterMotion} from './filter-motion.mjs';
-import {projects,euphoria,fromCatalog} from './story-data.mjs?v=alpha-1';
-import {gridAssets} from './grid.mjs?v=dec19';
-import {mountGrid} from './story-grid.mjs?v=alpha-1';
+import {projects,euphoria,fromCatalog,caseIds} from './story-data.mjs?v=g8-cover';
+import {gridAssets} from './grid.mjs?v=g8-cover';
+import {mountGrid} from './story-grid.mjs?v=g8-cover';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const projectFor = id => projects.find(p=>p[0]===id);
-const route = id => '#/case/'+id;
+// Keep the catalog ID for artwork, credits and existing links.
+const caseSlugs = new Map(Object.entries(caseIds).map(([slug,id])=>[id,slug]));
+const route = id => '#/case/'+(caseSlugs.get(id) || id);
 
 export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBoard) {
   const panel = document.createElement('section');
@@ -308,7 +310,8 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
     group.classList.remove('case');
     layers.append(group);
     cover.append(layers);
-    for(const node of card.querySelectorAll('.flat-caption,.flat-thumb-band')){
+    // A homepage-only composition fades with the caption over the case's own cover.
+    for(const node of card.querySelectorAll('[data-banner-art],.flat-caption,.flat-thumb-band')){
       const rect=node.getBoundingClientRect();
       if(!rect.width||!rect.height)continue;
       const copy=node.cloneNode(true);
@@ -338,7 +341,7 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
   function enter(card){
     const start=card.querySelector('.case-cover').getBoundingClientRect();
     const end=cover.getBoundingClientRect();
-    const img=card.querySelector('.flat-background-plane img');
+    const img=card.querySelector('.flat-background-plane:not([data-banner-art]) img');
     const art=cover.firstChild;
     const slot=art instanceof HTMLImageElement && img?.naturalWidth?document.createComment('board artwork'):null;
     if(slot){
@@ -412,7 +415,8 @@ export function mountStories(indexPage, loadCatalog, centerBoardCase, navigateBo
       const project=projects.find(([id])=>location.hash.startsWith('#/index/work/story-'+id+'-'));
       if(project)history.replaceState(null,'',route(project[0]));
     }
-    const id=location.hash.split('/')[1]==='case'?location.hash.split('/')[2]:'';
+    const [,section,slug]=location.hash.split('/');
+    const id=section==='case' ? (caseIds[slug] || slug) : '';
     const viewing=location.hash.startsWith('#/index/work/story-')&&indexPage.story;
     const active=!!projectFor(id);
     if(viewing){

@@ -1,3 +1,8 @@
+export const caseIds = {
+  garazh: '0e5ae588-4faa-4c0e-affe-cc603722c0d9',
+  g8: '8583a557-0806-4a09-8442-7d4bf1011177',
+};
+
 export const projects = [
   ['euphoria','Euphoria','#943531','#64fff2'],
   ['wild-east','Wild East','#4C4C4C','#FF3D16'],
@@ -10,9 +15,10 @@ export const projects = [
   ['ooes','OOES','#accad9','#192639'],
   ['sub-urban','Sub Urban 555','#241a18','#ff9368'],
   ["7a3963df-b293-43fb-981e-ba77e07c6c25","GES-2","#ffffff","#111111"],
-  ["8583a557-0806-4a09-8442-7d4bf1011177","G8","#ffffff","#111111"],
+  [caseIds.g8,"G8","#ffffff","#111111"],
   ["dze-khang","Dzé Khang","#ffffff","#111111"],
   ["june-cafe","June Cafe","#ffffff","#111111"],
+  [caseIds.garazh,"Garazh","#ffffff","#111111"],
 ];
 
 // Figma 1190:1432. Each row lists the span, aspect ratio and ordered artwork IDs.
@@ -77,7 +83,7 @@ const galleries = {
       ]],
     ],
   },
-  "8583a557-0806-4a09-8442-7d4bf1011177": {
+  [caseIds.g8]: {
     folder: "g8",
     lead: "G8 is a big festival of the creative industries. The brief was completely open and we could choose any theme. I took sport, because it inspires me and because 2024 was a summer Olympics year. The eights stand in a circle like the Olympic rings, and there are eight of them because of G8.",
     sections: [
