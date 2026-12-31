@@ -1,10 +1,10 @@
 import {styleAxes} from './kaik-specimens/axes.mjs';
 import {axisTags} from './kaik-specimens/local-names.mjs';
 import {localFace,fitSample,localRenderer} from './local-type.mjs';
-// The browser receives raster samples only. Keep the shared copy outside the
-// view so switching layouts or filters doesn't discard an edit.
+// The cards use SVG lettering. Keep the tester copy outside the view so
+// switching layouts or filters doesn't discard an edit.
 export function createTypeGallery(root, families, scale, reduced) {
-  const variant = new URLSearchParams(location.search).get('fonts') || 'line';
+  const variant = new URLSearchParams(location.search).get('fonts') || 'cards';
   const grid = variant === 'grid';
   const first = ['Meister Kaik','OC Heli Kaik','Witsel Kaik','Baerts Kaik'];
   families = [...families].sort((a,b) => {
@@ -133,7 +133,7 @@ export function createTypeGallery(root, families, scale, reduced) {
         cell.style = 0;
         cell.axes = undefined;
         const link = box.querySelector('a');
-        link.href = new URL('#/index/work/' + next.id + '?type=Typefaces', location.href).href;
+        link.href = '#/index/work/' + next.id + '?type=Typefaces';
         link.textContent = next.title;
         box.querySelector('img').src = next.media[0].preview;
         input.setAttribute('aria-label','Try ' + next.title);
@@ -273,6 +273,26 @@ export function createTypeGallery(root, families, scale, reduced) {
     resize();
     root.scrollTop = scroll ?? Number(root.dataset.navStart || 0);
     sync();
+  }
+  if (variant === 'cards') {
+    let cards, pending;
+    return {
+      enabled:true,
+      mount(scroll) {
+        cards?.clear();
+        const token = pending = {};
+        import('./type-cards.mjs').then(({mountTypeCards}) => {
+          if (pending === token) cards = mountTypeCards(root, families, scale, reduced, scroll);
+        }).catch(error => {
+          if (pending !== token) return;
+          console.warn('Using type tester fallback',error);
+          mount(scroll);
+          cards = {clear,resize:()=>resize?.()};
+        });
+      },
+      clear() { pending = null; cards?.clear(); cards = null; },
+      resize() { cards?.resize(); },
+    };
   }
   return {enabled:grid || variant === 'line',mount,clear,resize:()=>resize?.()};
 }

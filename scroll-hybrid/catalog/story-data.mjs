@@ -1,10 +1,13 @@
+import {collections} from './story-collections.mjs?v=case-order';
+export {credits} from './story-collections.mjs?v=case-order';
+
 export const caseIds = {
   garazh: '0e5ae588-4faa-4c0e-affe-cc603722c0d9',
   g8: '8583a557-0806-4a09-8442-7d4bf1011177',
 };
 
 export const projects = [
-  ['euphoria','Euphoria','#943531','#64fff2'],
+  ['euphoria','Euphoria','#5A1B1D','#64fff2'],
   ['wild-east','Wild East','#4C4C4C','#FF3D16'],
   ['kaik','Kaik','#173de7','#edff79'],
   ['beach-rock-hotel','Beach Rock Hotel','#FFA911','#BE1E2D'],
@@ -18,10 +21,16 @@ export const projects = [
   [caseIds.g8,"G8","#ffffff","#111111"],
   ["dze-khang","Dzé Khang","#ffffff","#111111"],
   ["june-cafe","June Cafe","#ffffff","#111111"],
+  ["laud","Laud","#ffffff","#111111"],
   [caseIds.garazh,"Garazh","#ffffff","#111111"],
+  ["covers","Covers","#ffffff","#111111"],
+  ["vinyl","Vinyl","#ffffff","#111111"],
+  ["lettering-logos","Lettering & Logos","#ffffff","#111111"],
+  ["posters","Posters","#ffffff","#111111"],
+  ["dazed-stone-island","Dazed × Stone Island","#ffffff","#111111"],
 ];
 
-// Figma 1190:1432. Each row lists the span, aspect ratio and ordered artwork IDs.
+// Figma 1219:2863. Each row lists the span, aspect ratio and ordered artwork IDs.
 // Keep the original catalog IDs so published works and credits stay linked.
 const galleries = {
   "7a3963df-b293-43fb-981e-ba77e07c6c25": {
@@ -79,7 +88,7 @@ const galleries = {
         [4,"480/200",2646,2647,2648],
         [12,"1440/557",2649],
         [6,"720/900",2695,2696],
-        [12,"1440/1279","2697w"],
+        [12,"960/1279",5162],
       ]],
     ],
   },
@@ -103,7 +112,7 @@ const galleries = {
         [12,"1440/810",2872],
       ]],
       ["Medal", [
-        [12,"1440/872","2874w"],
+        [12,"850/871.86",4810],
       ]],
       ["Diploma", [
         [12,"1440/537",2876],
@@ -138,22 +147,22 @@ const galleries = {
       ["Lettering", [
         [12,"1440/475",1613],
         [12,"1440/535",1614],
-        [12,"1440/648","3301w"],
+        [12,"850/648",5844],
         [12,"1440/542",3302],
         [12,"1440/778",3303],
-        [12,"1440/687","3304w"],
-        [12,"1440/1102","3305w"],
+        [12,"850/687",5845],
+        [12,"850/1102",5846],
         [12,"1440/672",3306],
-        [12,"1440/1074","3307w"],
+        [12,"850/1074",5847],
       ]],
       ["Cover, vinyl, cassette", [
-        [12,"1440/850","1616w"],
-        [12,"1440/1133","1649w"],
+        [12,"850/850",5808],
+        [12,"850/1133",5841],
       ]],
       ["Hotel", [
         [12,"1440/864",1618],
         [12,"1440/914",1620],
-        [12,"1440/1133","1650w"],
+        [12,"850/1133",5842],
       ]],
       ["Film poster", [
         [12,"1440/638",1623],
@@ -162,16 +171,16 @@ const galleries = {
         [12,"1440/602",1625],
       ]],
       ["Drop", [
-        [12,"1440/1100","1629w"],
+        [12,"619/1100",5821],
       ]],
       ["Summer Season, 2026", [
         [6,"720/720",1631,1632],
         [4,"480/480",1633,1634,1635],
         [6,"720/719",1636,1637],
-        [12,"1440/1133","1651w"],
+        [12,"850/1133",5843],
       ]],
       ["Shoot", [
-        [12,"1440/1100","1639w"],
+        [12,"823/1100",5831],
       ]],
     ],
   },
@@ -184,7 +193,7 @@ const galleries = {
       ]],
       ["Mark", [
         [6,"720/956",2548,2499],
-        [12,"1440/1128","2495w"],
+        [12,"850/1128",4665],
       ]],
       ["Square marks", [
         [6,"720/720",2554,2571],
@@ -201,7 +210,7 @@ const galleries = {
   },
   "euphoria": {
     folder: "euphoria",
-    lead: "Euphoria is the fourth Saluki album I worked on, an electronic record from 2026. I developed its visual language around the mood of a rave, college aesthetics, oblivion and total release, which is where the snake, the stars, the night field and the checkerboard floor come from. I designed the display font letter by letter, each one an object, so a single word can carry many effects, meanings and moods at once. I also made the lettering, the vinyl, including a zoetrope disc, the merch and the posters for three tours in 2025 and 2026. The album came out on Carnival Records.",
+    lead: "Euphoria is the fourth Saluki album I worked on, an electronic record from 2026. I developed its visual language around the mood of a rave, college aesthetics, oblivion and total release, which is where the snake, the stars, the night field and the checkerboard floor come from. I designed the display font letter by letter, each one an object, so a single word can carry many effects, meanings and moods at once. I also made the lettering, the vinyl, including a zoetrope disc, the merch and the posters for three tours in 2025 and 2026. The album came out on Carnival Records.",
     sections: [
       ["", [
         [6,"720/964",1969,1970],
@@ -213,7 +222,7 @@ const galleries = {
       ["Vinyl", [
         [12,"1440/1075",2456],
         [12,"1440/1850",2478],
-        [12,"1440/1133","2477w"],
+        [12,"850/1133.33",6570],
       ]],
       ["Lettering", [
         [4,"480/420",1973,1975,1976],
@@ -238,10 +247,10 @@ const galleries = {
       ]],
       ["Alphabet", [
         [12,"1440/1120",2081],
-        [12,"1440/1133","2470w"],
+        [12,"850/1133.33",6563],
       ]],
       ["Crest", [
-        [12,"1440/850","2037w"],
+        [12,"850/850",6130],
         [12,"1440/900",2459],
       ]],
       ["Merch", [
@@ -256,7 +265,7 @@ const galleries = {
       ]],
       ["Tour posters", [
         [12,"1440/661",2060],
-        [12,"1440/1139","2455w"],
+        [12,"850/1139",6548],
       ]],
     ],
   },
@@ -269,37 +278,34 @@ const galleries = {
       ]],
       ["Signs", [
         [6,"720/692",1660,1661],
-        [12,"1440/1133","1724w"],
+        [12,"850/1133",6766],
       ]],
       ["Lettering", [
         [12,"1440/708",1664],
       ]],
       ["Font", [
-        [12,"1440/664",1716],
-        [12,"1440/680",1717],
-        [12,"1440/1294",1719],
-        [12,"1440/703",1720],
+        [12,"1440/680","6763.gif"],
         [12,"1440/809",1722],
       ]],
       ["Elements on the vinyl", [
-        [12,"1440/850","1667w"],
+        [12,"850/850",6717],
       ]],
       ["Merch", [
-        [12,"1440/850","1669w"],
+        [12,"850/850",6719],
         [6,"720/720",1670,1671],
         [6,"720/720",1672,1674],
         [6,"720/720",1673,1675],
-        [12,"1440/1062","1723w"],
+        [12,"850/1062",6765],
       ]],
       ["3D mockups", [
-        [12,"1440/1133","1726w"],
+        [12,"850/1133",6768],
         [6,"720/960",1727,1728],
       ]],
       ["Tour poster, square", [
-        [12,"1440/850","1677w"],
+        [12,"850/850",6727],
       ]],
       ["Poster mockup", [
-        [12,"1440/1183","1679w"],
+        [12,"850/1183",6729],
       ]],
       ["Work in progress", [
         [4,"480/686",1681,1682,1683],
@@ -328,7 +334,7 @@ const galleries = {
         [4,"480/480",1497,1499,1501],
         [12,"1440/720",1503],
         [6,"720/720",1506,1507],
-        [12,"1440/850","1508w"],
+        [12,"850/850",5962],
       ]],
       ["Marks", [
         [4,"480/344",1510,1513,1519],
@@ -342,7 +348,7 @@ const galleries = {
       ]],
       ["Listening party", [
         [3,"360/488",1532,1533,1534,1535],
-        [12,"1440/1133","1536w"],
+        [12,"850/1133",5990],
         [6,"720/960",1537,1538],
         [12,"1440/595",1539],
         [6,"720/960",1540,1541],
@@ -355,7 +361,7 @@ const galleries = {
       ["Aura", [
         [6,"720/720",1551,1552],
         [4,"480/480",1553,1554,1555],
-        [12,"1440/1133","1556w"],
+        [12,"850/1133",6010],
       ]],
       ["Ghost", [
         [6,"720/960",1558,1559],
@@ -373,7 +379,7 @@ const galleries = {
         [12,"1440/720",1572],
         [6,"720/720",1579,1581],
         [12,"1440/480",1582],
-        [12,"1440/850","1586w"],
+        [12,"850/850",6040],
       ]],
       ["Gluvanchy", [
         [12,"1440/522",1588],
@@ -387,6 +393,12 @@ const galleries = {
   },
   "june-cafe": {
     folder: "june-cafe",
+    videoSlots: {
+      3215:'5568c17b-2299-4a7f-84ab-f8cbd8a8a44d-0',
+      3223:'53d78c83-73d1-47bb-b65b-32b90b876d4e-0',
+      3224:'3f8b37f7-bd45-4d0a-84ca-084dcaafb289-0',
+      3254:'cdca55ad-1c8b-4cc7-9ed4-1b1a3465aada-0',
+    },
     lead: "June is a cafe in Belgrade. They asked for a mini drop of clothes, and I made the graphics and developed the collection. The flower comes from the cafe’s logo. I drew my own versions of it and put them into little scenes, so the prints are more interesting to look at.",
     sections: [
       ["", [
@@ -430,70 +442,20 @@ const galleries = {
   },
   "karnaval-records": {
     folder: "karnaval-records",
-    lead: "Carnival Records is Saluki’s label with its own clothing line. Over two years and four collections I made the marks, the lettering and the prints, designed the clothes and art directed the drops.",
+    lead: "Carnival Records is Saluki’s label with its own clothing line. From 2024 to 2026 I designed the collections and single items, drew the marks, lettering and prints, built the look of each drop and art directed the whole project.",
     sections: [
       ["", [
         [12,"1440/960",1847],
       ]],
       ["Marks", [
         [6,"720/619",1850,1851],
-        [12,"1440/1133","1852w"],
+        [12,"850/1133",6591],
         [12,"1440/1260",1853],
         [6,"720/1080",1854,1855],
       ]],
-      ["SS25", [
-        [12,"1440/638",1857],
-        [6,"720/900",1858,1859],
-        [12,"1440/1063","1860w"],
-        [6,"720/720",1861,1862],
-        [6,"720/900",1863,1864],
-      ]],
-      ["Cowboys of the North", [
-        [12,"1440/1133","1870w"],
-        [6,"720/720",1866,1867],
-        [6,"720/960",1868,1869],
-        [12,"1440/1133","1871w"],
-        [4,"480/480",1872,1873,1874],
-        [6,"720/960",1875,1876],
-        [12,"1440/850","1877w"],
-        [6,"720/720",1878,1879],
-        [12,"1440/1133","1880w"],
-      ]],
-      ["Euphoria Season", [
-        [12,"1440/638",1882],
-        [4,"480/643",1883,1884,1885],
-        [4,"480/643",1886,1887,1888],
-        [12,"1440/1133","1889w"],
-        [6,"720/1079",1890,1891],
-        [3,"360/360",1892,1893,1894,1895],
-        [3,"360/360",1896,1897,1898,1899],
-        [12,"1440/850","1900w"],
-        [6,"720/960",1901,1902],
-        [6,"720/964",1903,1904],
-        [6,"720/960",1905,1906],
-        [12,"1440/1138","1907w"],
-        [6,"720/720",1908,1909],
-        [6,"720/720",1910,1911],
-        [4,"480/640",1912,1913,1914],
-        [12,"1440/1272","1915w"],
-        [6,"720/720",1916,1917],
-      ]],
-      ["Euphoria vinyl", [
-        [12,"1440/760",1919],
-        [6,"720/720",1920,1921],
-        [6,"720/720",1922,1923],
-        [6,"720/720",1924,1925],
-      ]],
-      ["Beach Rock Hotel", [
-        [12,"1440/850","1927w"],
-        [12,"1440/1080",1928],
-        [6,"720/720",1929,1930],
-        [6,"720/648",1931,1932],
-        [4,"480/480",1933,1934,1935],
-      ]],
       ["A Farewell Day 1", [
         [12,"1440/649",1937],
-        [12,"1440/1133","1938w"],
+        [12,"850/1133",6677],
         [12,"1440/1080",1939],
         [12,"1440/1010",1940],
         [6,"720/720",1941,1942],
@@ -503,6 +465,56 @@ const galleries = {
         [4,"480/480",1950,1951,1952],
         [6,"720/720",1964,1953],
         [12,"1440/810",1954],
+      ]],
+      ["Beach Rock Hotel", [
+        [12,"850/850",6666],
+        [12,"1440/1080",1928],
+        [6,"720/720",1929,1930],
+        [6,"720/648",1931,1932],
+        [4,"480/480",1933,1934,1935],
+      ]],
+      ["Euphoria Season", [
+        [12,"1440/638",1882],
+        [4,"480/643",1883,1884,1885],
+        [4,"480/643",1886,1887,1888],
+        [12,"850/1133",6628],
+        [6,"720/1079",1890,1891],
+        [3,"360/360",1892,1893,1894,1895],
+        [3,"360/360",1896,1897,1898,1899],
+        [12,"850/850",6639],
+        [6,"720/960",1901,1902],
+        [6,"720/964",1903,1904],
+        [6,"720/960",1905,1906],
+        [12,"850/1138",6646],
+        [6,"720/720",1908,1909],
+        [6,"720/720",1910,1911],
+        [4,"480/640",1912,1913,1914],
+        [12,"850/1272",6654],
+        [6,"720/720",1916,1917],
+      ]],
+      ["Euphoria vinyl", [
+        [12,"1440/760",1919],
+        [6,"720/720",1920,1921],
+        [6,"720/720",1922,1923],
+        [6,"720/720",1924,1925],
+      ]],
+      ["Cowboys of the North", [
+        [12,"850/1133",6609],
+        [6,"720/720",1866,1867],
+        [6,"720/960",1868,1869],
+        [12,"850/1133",6610],
+        [4,"480/480",1872,1873,1874],
+        [6,"720/960",1875,1876],
+        [12,"850/850",6616],
+        [6,"720/720",1878,1879],
+        [12,"850/1133",6619],
+      ]],
+      ["SS25", [
+        [12,"1440/638",1857],
+        [6,"720/900",1858,1859],
+        [12,"850/1063",6599],
+        [6,"720/720",1861,1862],
+        [6,"720/900",1863,1864],
       ]],
     ],
   },
@@ -515,7 +527,7 @@ const galleries = {
       ]],
       ["Logo", [
         [12,"1440/353",1738],
-        [12,"1440/1133","1841w"],
+        [12,"850/1133",6879],
       ]],
       ["La Noche", [
         [12,"1440/522",1748],
@@ -532,7 +544,7 @@ const galleries = {
         [12,"1440/416",1770],
         [6,"720/960",1771,1773],
         [6,"720/960",1775,1842],
-        [12,"1440/1139","1838w"],
+        [12,"850/1139",6878],
       ]],
       ["T-shirts", [
         [6,"720/956",1777,1778],
@@ -547,6 +559,9 @@ const galleries = {
   },
   "sub-urban": {
     folder: "sub-urban",
+    videoSlots: {
+      3089:'538e3da9-5a98-4dbd-8b5e-49e1ed6c370a-0',
+    },
     lead: "Titles for “555”, a music video by Sub Urban directed by Anton Reva, and a series of four posters that grew out of them. The titles continue the look of the video, a medieval château, and its architecture inspired the graphics. In 2026 the series was selected for the International Poster Competition, run by INTL in Glasgow.",
     sections: [
       ["", [
@@ -579,6 +594,22 @@ const galleries = {
   },
   "supermetal": {
     folder: "supermetal",
+    // The Objects frames are posters for these films, in Figma reading order.
+    videoSlots: {
+      1466:'6e1f71c9-6dfb-4bf4-b9cf-32bae1e9a713-0',
+      1467:'eabe86ca-2c45-4d72-b552-bdf212a21159-0',
+      1468:'bdc21e97-7ada-4241-9cb8-cc82d89613db-0',
+      1469:'03bd7675-bf2e-4f60-bede-d4e95116f536-0',
+      1470:'121a72d7-287d-4e91-9585-b2e01fc9ec22-0',
+      1471:'e044cc7b-550e-44ab-acea-c849b8644b83-0',
+      1472:'cadb8d86-7b61-4339-beb0-e66b14b490ca-0',
+      1473:'d75f0c82-f550-4622-a7e8-dad85e95029e-0',
+      1474:'67be1e3b-dfe0-4a69-8b14-dfff9d5691b8-0',
+      1475:'5cce4f7c-8b0b-47b9-8b9d-06821ce1be87-0',
+      1476:'1a8fdcf7-24ef-4e87-bca0-8bac3d8c4482-0',
+      1477:'ea0aba40-84f2-4155-ab5a-6cdc930490c3-0',
+      1478:'dbcca66b-9b52-44b8-a382-bc5b11d5cd89-0',
+    },
     lead: "Identity for Supermetal, an agency from Belgium. It is built around an oval. In one form or another it appears on every piece, holds the attention and works as the focal point. The second part is a set of 3D elements that open up the aesthetic world of the agency.",
     sections: [
       ["", [
@@ -620,7 +651,7 @@ const galleries = {
         [6,"720/720",3003,3004],
         [6,"720/720",3035,3037],
         [12,"1440/553",3077],
-        [12,"1440/1260","3038w"],
+        [12,"850/1260",5896],
         [6,"720/720",3080,3081],
       ]],
       ["Candles", [
@@ -637,29 +668,70 @@ const galleries = {
       ]],
       ["Cowboys of the Wild East Tour", [
         [12,"1440/776",3059],
-        [12,"1440/1224","3079w"],
+        [12,"1000/1223.67",5935],
       ]],
       ["For cowboys only", [
-        [12,"1440/850","3062w"],
-        [12,"1440/1271","3082w"],
+        [12,"850/850",5920],
+        [12,"900/1271.25",5938],
       ]],
     ],
   },
 };
 
-function gallery(id, project, videos = []) {
-  const {folder, lead, sections} = galleries[id];
+export function coverSource(id) {
+  const collection=collections[id];
+  if(collection && id!=='kaik')return 'design/cases/'+collection.folder+'/'+collection.media[0][0];
+  return 'design/case-covers/scroll/'+id+(id==='sub-urban'?'.preview':'.1600')+'.webp';
+}
+
+export function introduction(id) {
+  return galleries[id]?.lead || collections[id]?.lead || projects.find(p=>p[0]===id)?.[1];
+}
+
+function collectionGallery(id, videos) {
+  const {folder,lead,media,darkPanels}=collections[id];
+  const title=projects.find(p=>p[0]===id)[1];
+  const blocks=[];
+  let block;
+  for(const [file,ratio,text,videoId] of media){
+    if(!block || text){
+      block={text,tiles:[]};
+      blocks.push(block);
+    }
+    const src='design/cases/'+folder+'/'+file;
+    const video=videos.get(videoId);
+    // Keep an exported frame for offline use and while the clip is loading.
+    const tile=video ? {...video,preview:src} : {kind:'image',src};
+    if(darkPanels?.includes(file))tile.darkPanel=true;
+    block.tiles.push({...tile,id:file.split('.')[0],ratio,label:block.text || title});
+    videos.delete(videoId);
+  }
+  if(id==='kaik' && videos.size)blocks.push({tiles:[...videos.values()]});
+  return {lead,blocks};
+}
+
+function gallery(id, project, videos = new Map()) {
+  const {folder, lead, sections, videoSlots} = galleries[id];
   const blocks = sections.map(([text, rows]) => ({
     text, space: 'clamp(36px, 6vw, 100px)',
     tiles: rows.flatMap(([span, ratio, ...ids]) => ids.map(key => {
-      const src = 'design/cases/'+folder+'/'+key+'.webp';
-      return {id:String(key), label:text || project?.title || folder, span, ratio, kind:'image', src};
+      const src = 'design/cases/'+folder+'/'+(String(key).includes('.') ? key : key+'.webp');
+      const videoId=videoSlots?.[key];
+      const video=videos.get(videoId);
+      videos.delete(videoId);
+      const file=video ? {...video,preview:src} : {kind:'image',src};
+      const aspect=video?.width && video.height ? video.width+'/'+video.height : ratio;
+      return {...file,id:String(key), label:text || project?.title || folder, span, ratio:aspect};
     })),
   }));
   if (id==='euphoria') {
-    const vinyl=videos.find(tile=>tile.id==='46307783-6f9e-427b-ac16-9830ae4dc6f7-0');
-    if (vinyl) blocks.find(b=>b.text==='Vinyl')?.tiles.push({...vinyl,label:'Euphoria · Vinyl',span:6,ratio:'3/4'});
-  } else if (videos.length) blocks.push({space:'var(--story-gap)', tiles:videos});
+    const vinyl=videos.get('46307783-6f9e-427b-ac16-9830ae4dc6f7-0');
+    if (vinyl) {
+      const inserts=blocks.find(b=>b.text==='Vinyl').tiles;
+      const afterGatefold=inserts.findIndex(tile=>tile.id==='2478')+1;
+      inserts.splice(afterGatefold,0,{...vinyl,label:'Euphoria · Vinyl',span:6,ratio:'3/4'});
+    }
+  } else if (videos.size) blocks.push({space:'var(--story-gap)', tiles:[...videos.values()]});
   return {lead:lead || project?.indexDescription || project?.title || 'Supermetal', blocks};
 }
 
@@ -670,15 +742,20 @@ export function euphoria() {
 export function fromCatalog(data, id) {
   const project = data.cases.find(p=>p.id===id);
   const tiles = [];
+  // Some films are published in Index without a case association.
+  const linked=new Set(collections[id]?.media.map(entry=>entry[3]).filter(Boolean));
   for (const work of data.works) {
-    if (work.caseId !== id || work.status !== 'published') continue;
+    if (work.status !== 'published' || work.trashed) continue;
     work.media.forEach((file,i)=>{
+      if (work.caseId!==id && !linked.has(work.id+'-'+i)) return;
       if (!['image','video'].includes(file.kind)) return;
       const local = file.src.replace('https://vanokregular.com/scroll-hybrid/', '');
       tiles.push({...file,src:local,original:file.src,id:work.id+'-'+i,
         span:[7,5,4,4,4,6,6,12][tiles.length%8],label:work.title});
     });
   }
-  if (galleries[id]) return gallery(id, project, tiles.filter(tile=>tile.kind==='video'));
+  const videos=new Map(tiles.filter(tile=>tile.kind==='video').map(tile=>[tile.id,tile]));
+  if (collections[id]) return collectionGallery(id,videos);
+  if (galleries[id]) return gallery(id, project, videos);
   return {lead:project?.indexDescription || project?.title || projects.find(p=>p[0]===id)[1],blocks:[{tiles}]};
 }

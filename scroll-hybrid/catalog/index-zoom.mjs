@@ -163,6 +163,7 @@ export function storyZoom(id, tile, source=tile) {
   art.alt = '';
   art.src = source.currentSrc;
   art.className = 'story-zoom-art';
+  if(tile.hasAttribute('data-dark-panel'))art.dataset.darkPanel='';
   const timing = {duration:360, easing:'cubic-bezier(.25,.75,.22,1)', fill:'both'};
   let flight, viewer, timer, backdrop;
   function dispose() {

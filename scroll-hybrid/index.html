@@ -38,7 +38,7 @@
     api.content = 'https://vanok-index.fovkotov.workers.dev/';
     document.head.append(api);
   }
-  const indexEntry = new URL('catalog/index.mjs?v=g8-cover', document.baseURI);
+  const indexEntry = new URL('catalog/index.mjs?v=type-cards', document.baseURI);
   let initialCatalog;
   function prepareIndex() {
     initialCatalog ??= loadPublicCatalog();
@@ -56,10 +56,10 @@
   if (startsInIndex) {
     prepareIndex();
     for (const href of [
-      'catalog/grid.mjs?v=g8-cover', 'catalog/responsive.mjs?v=20', 'catalog/vendor/motion-one-10.18.0.mjs',
+      'catalog/grid.mjs?v=hero21', 'catalog/responsive.mjs?v=hero21', 'catalog/vendor/motion-one-10.18.0.mjs',
       'catalog/media-ratios.mjs?v=asset-ratios', 'catalog/model.mjs?v=tag-list-22',
-      'catalog/index-darts.mjs?v=board-insets', 'catalog/index-dart-throw.mjs?v=shared-button',
-      'catalog/index-zoom.mjs?v=related-preview', 'design/case-covers/poster-reveal.js?v=feed-quality',
+      'catalog/index-darts.mjs?v=board-insets', 'catalog/index-dart-throw.mjs?v=case-aim',
+      'catalog/index-zoom.mjs?v=hero21', 'design/case-covers/poster-reveal.js?v=feed-quality',
       'design/case-covers/video-preview.js?v=preview-still', 'design/case-covers/preload.js?v=mobile-intro',
     ]) {
       const preload = document.createElement('link');
@@ -1739,6 +1739,7 @@
     .index-page :is(.index-list-nav a:not(.email-copy), .index-back, .index-filters a):hover,
     .index-text-list a:hover > span,
     .story aside a:hover,
+    .story .story-credits a:hover,
     .email-copy:hover:not([data-copied]) .email-copy-action {
       animation: intro-link-blink 1s step-end infinite;
     }
@@ -2129,7 +2130,8 @@
     max-width: none;
     margin: 0;
   }
-  .flat-cases .case[data-placeholder] .case-cover { background:#bbb; cursor:default; }
+  .flat-cases .case[data-placeholder] .case-cover { background: #bbb; cursor: default; }
+  .flat-cases [data-placeholder] .flat-caption { color: #111; }
   .flat-cases .case-cover { overflow: clip; background-color: #111; }
   .flat-cases .case-cover-plane {
     position: absolute !important;
@@ -2262,13 +2264,13 @@
   layoutSheet.href = 'scroll-hybrid.css?v=story-anchor';
   document.head.append(layoutSheet);
 </script>
-<link rel="stylesheet" href="catalog/index.css?v=gap8">
+<link rel="stylesheet" href="catalog/index.css?v=type-cards">
 <style>
   .flat-thumb-band img:is([data-src],[data-loading]),
   .flat-background-plane:has(video[data-awaiting-poster]),
   .flat-background-plane:has(img:is([data-src],[data-loading])) { background: repeating-linear-gradient(90deg, var(--blue) 0 2px, transparent 2px 6px); }
 </style>
-<link rel="stylesheet" href="catalog/story.css?v=gap8">
+<link rel="stylesheet" href="catalog/story.css?v=case-credits">
 </head>
 <body data-route="board">
 <!-- portfolio-fallback -->
@@ -2519,29 +2521,37 @@ document.querySelector('.intro-name').addEventListener('click', event => {
 });
 import { smoothScroll } from './catalog/smooth-scroll.mjs?v=tuning';
 const mainScroll = smoothScroll();
-import { mountStories } from './catalog/story.mjs?v=g8-cover';
+import { mountStories } from './catalog/story.mjs?v=case-aim';
 import { caseIds } from './catalog/story-data.mjs?v=g8-cover';
-import { gridAssets } from './catalog/grid.mjs?v=g8-cover';
+import { gridAssets } from './catalog/grid.mjs?v=hero21';
 
 const portfolioLoader = document.getElementById('portfolio-loader');
 function mountEmailCopy(link) {
   const action = link.querySelector('.email-copy-action');
   let reset;
-  link.addEventListener('click', async event => {
+  let sequence = 0;
+  async function copy(event) {
     event.preventDefault();
+    const id = ++sequence;
+    let message;
     try {
       await navigator.clipboard.writeText(link.getAttribute('href').slice(7));
-      action.textContent = 'Copied';
+      message = 'Copied';
     } catch {
-      action.textContent = 'Copy failed';
+      message = 'Copy failed';
     }
+    if (event.type === 'dart-copy') await event.detail.landed;
+    if (id !== sequence) return;
+    action.textContent = message;
     link.dataset.copied = '';
     clearTimeout(reset);
     reset = setTimeout(() => {
       delete link.dataset.copied;
       action.textContent = 'Copy Email';
     }, 1500);
-  });
+  }
+  link.addEventListener('click', copy);
+  link.addEventListener('dart-copy', copy);
 }
 mountEmailCopy(document.querySelector('.email-copy'));
 
@@ -3190,9 +3200,12 @@ mountEmailCopy(indexPage.querySelector('.index-email'));
 let navAnchor = 0;
 function trackNavigation(scroller) {
   const offset = Number(scroller.dataset.navStart || 0);
-  const y = Math.max(0, Math.min(scroller.scrollTop, scroller.scrollHeight - scroller.clientHeight) - offset);
+  const limit = scroller.scrollHeight - scroller.clientHeight;
+  const y = Math.max(0, Math.min(scroller.scrollTop, limit) - offset);
+  const atCredits = scroller.classList.contains('story-scroll') &&
+    document.body.dataset.layout === 'board' && limit - scroller.scrollTop <= 1;
   const hidden = document.body.hasAttribute('data-nav-hidden');
-  if (y <= 12 || (hidden && y < navAnchor - 8)) {
+  if (atCredits || y <= 12 || (hidden && y < navAnchor - 8)) {
     document.body.removeAttribute('data-nav-hidden');
   } else if (!hidden && y > navAnchor + 20) {
     document.body.setAttribute('data-nav-hidden', '');
@@ -3352,7 +3365,7 @@ addEventListener('keydown', event => {
   if ((event.code !== 'KeyG' && event.key.toLowerCase() !== 'g') || event.repeat ||
       event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.defaultPrevented ||
       event.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])') ||
-      routeDialog.open || !indexPage.hidden || !portfolioLoader.hidden) return;
+      routeDialog.open || stories.active || !indexPage.hidden || !portfolioLoader.hidden) return;
   event.preventDefault();
   toggleGallerySettings();
 });
@@ -3601,8 +3614,15 @@ function mountFlatScroll(root, mobile) {
     card.className = mobile ? 'case mobile-case' : 'case';
     card.dataset.case = slug;
     card.dataset.placeholder = '';
-    card.setAttribute('aria-label', name || slug);
-    card.innerHTML = '<div class="case-cover"><div class="flat-background-plane"></div></div><div class="flat-thumb-band" hidden></div>';
+    const title = name || slug;
+    card.setAttribute('aria-label', title);
+    card.innerHTML = `
+      <div class="case-cover">
+        <div class="flat-background-plane"></div>
+        <div class="flat-caption-track"><p class="flat-caption"></p></div>
+      </div>
+      <div class="flat-thumb-band" hidden></div>`;
+    card.querySelector('.flat-caption').textContent = title;
     return card;
   }));
   const captionObserver = mobile ? new ResizeObserver(entries => {
@@ -3655,7 +3675,6 @@ function mountFlatScroll(root, mobile) {
     const caption = cover.querySelector('.case-cover-caption');
     caption.className = 'flat-caption';
     caption.removeAttribute('style');
-    captionObserver?.observe(caption);
     const thumbBand = document.createElement('div');
     thumbBand.className = 'flat-thumb-band';
     const thumbTrack = mobile ? document.createElement('div') : thumbBand;
@@ -3692,6 +3711,9 @@ function mountFlatScroll(root, mobile) {
       card.append(marker);
     }
     card.append(thumbBand);
+  }
+  if (captionObserver) {
+    for (const caption of list.querySelectorAll('.flat-caption')) captionObserver.observe(caption);
   }
   const covers = [...list.querySelectorAll('.case-cover')];
   const signoff = root.querySelector('.flat-signoff');

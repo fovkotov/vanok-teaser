@@ -9,13 +9,13 @@ import { loadStill } from './still-progress.mjs';
 import { feedSpans, layoutFor, mountFeedSettings } from './feed-spans.mjs?v=gap8';
 import { mountFlag, flagRatio } from './flags.mjs?v=folds';
 import { smoothScroll, scrollSettings, mountScrollSettings } from './smooth-scroll.mjs?v=tuning';
-import { responsive } from './responsive.mjs?v=20';
-import { gridAssets, avifGrid } from './grid.mjs?v=g8-cover';
+import { responsive } from './responsive.mjs?v=hero21';
+import { gridAssets, avifGrid } from './grid.mjs?v=hero21';
 import { types, duplicateWorks, withoutDuplicates } from './model.mjs?v=tag-list-22';
 import { mediaRatios } from './media-ratios.mjs?v=asset-ratios';
 import { boardPin, mountDarts } from './index-darts.mjs?v=board-insets';
-import { mountDartThrow, dartButton } from './index-dart-throw.mjs?v=shared-button';
-import { mountIndexZoom } from './index-zoom.mjs?v=related-preview';
+import { mountDartThrow, dartButton } from './index-dart-throw.mjs?v=case-aim';
+import { mountIndexZoom } from './index-zoom.mjs?v=hero21';
 import { revealPoster } from '../design/case-covers/poster-reveal.js?v=feed-quality';
 
 const vinylDiscs = new Set([
@@ -79,7 +79,10 @@ export function mountIndex(page, initialCatalog) {
   </div>
   <div class="index-sidebar-controls">
     <div class="index-category-preview" aria-hidden="true"></div>
-    <label class="index-scale"><input type="range" min="0" max="15" value="12"><span>Grid size</span></label>
+    <label class="index-scale">
+      <span class="index-scale-track"><input type="range" min="0" max="15" value="15"><i aria-hidden="true"></i></span>
+      <span>Grid size</span>
+    </label>
   </div>`;
   const preview = sidebar.querySelector('.index-category-preview');
   const dartStation = sidebar.querySelector('.index-dart-station');
@@ -106,7 +109,7 @@ export function mountIndex(page, initialCatalog) {
   closeServices.type = 'button';
   closeServices.setAttribute('aria-label', 'Close Services');
   const filters = element('nav');
-  scale.parentElement.before(filters);
+  scale.closest('.index-scale').before(filters);
   filters.className = 'index-filters';
   filters.setAttribute('aria-label', 'Work types');
   filters.hidden = true;
@@ -167,7 +170,11 @@ export function mountIndex(page, initialCatalog) {
   }
   function restoreGridSize(filter) {
     const key = gridSizeKey(filter);
-    scale.value = String(gridSizes.get(key) ?? desktopGridSizes[key] ?? (mobile.matches ? 8 : 12));
+    scale.value = gridSizes.get(key) ?? (filter === 'Typefaces' ? scale.max : desktopGridSizes[key] ?? (mobile.matches ? 8 : 12));
+    syncThumb();
+  }
+  function syncThumb() {
+    scale.parentElement.style.setProperty('--zoom', scale.valueAsNumber / scale.max);
   }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const mobileFilterOrder = [
@@ -243,7 +250,7 @@ export function mountIndex(page, initialCatalog) {
     } else {
       dismissServices(true);
       root.before(header, sidebar);
-      scale.parentElement.before(filters);
+      scale.closest('.index-scale').before(filters);
       sidebar.prepend(dartStation);
     }
     const order = mobile.matches ? mobileFilterOrder : ['All', ...types];
@@ -285,15 +292,15 @@ export function mountIndex(page, initialCatalog) {
     modes.setAttribute('role', 'group');
     modes.setAttribute('aria-label', 'Display mode');
     controls.before(modes);
-    for (const label of ['Gallery','Table']) {
+    for (const label of ['Gallery','List']) {
       const button = element('button', label, modes);
       button.dataset.dartFilter = '';
       button.type = 'button';
       button.setAttribute('aria-pressed', String(label === 'Gallery'));
       button.addEventListener('click', () => {
-        if (!catalog || !current || current.id || textView === (label === 'Table')) return;
+        if (!catalog || !current || current.id || textView === (label === 'List')) return;
         positions.set(current.filter, root.scrollTop);
-        textView = label === 'Table';
+        textView = label === 'List';
         positions = textView ? textPositions : imagePositions;
         for (const item of modes.children) item.setAttribute('aria-pressed', String(item === button));
         positionModeDot();
@@ -383,6 +390,7 @@ export function mountIndex(page, initialCatalog) {
   }, {passive: false});
   const resetDartThrow = mountDartThrow(page, dartStation.querySelector('.index-dart-launch'), boardPin);
   scale.addEventListener('input', () => {
+    syncThumb();
     if (current && !current.id) gridSizes.set(gridSizeKey(current.filter), scale.valueAsNumber);
     if (root.querySelector('.type-gallery')) return typeGallery.resize();
     if (textView && !current?.id) {
@@ -629,8 +637,9 @@ export function mountIndex(page, initialCatalog) {
   const settings = mountFeedSettings(page, () => {
     if (!current || current.id) return;
     positions.set(current.filter, root.scrollTop);
+    if (current.filter === 'Typefaces' && !textView && typeGallery.enabled) return typeGallery.resize();
     render(true);
-  });
+  }, specimens.length);
   mountScrollSettings(settings);
   document.addEventListener('keydown', event => {
     if (page.hidden || !current || servicesDialog.open || event.defaultPrevented ||
@@ -1014,6 +1023,7 @@ export function mountIndex(page, initialCatalog) {
     frame.className = 'index-image';
     frame.dataset.state = 'loading';
     const img = element('img', '', frame);
+    if(file?.darkPanel)img.dataset.darkPanel='';
     img.alt = alt;
     img.loading = priority ? 'eager' : 'lazy';
     if (priority) img.fetchPriority = 'high';
@@ -1812,14 +1822,14 @@ export function mountIndex(page, initialCatalog) {
       }
     } else {
       if (!mobile.matches && dartStation.parentElement !== sidebar) sidebar.prepend(dartStation);
+      if (!textView && filter === 'Typefaces' && typeGallery.enabled) {
+        typeGallery.mount(positions.get(filter));
+        return;
+      }
       const items = gridWorks(filter);
       if (textView) {
         renderTextIndex(items, suffix);
         root.scrollTop = positions.get(filter) || 0;
-        return;
-      }
-      if (drift && filter === 'Typefaces' && typeGallery.enabled) {
-        typeGallery.mount(positions.get(filter));
         return;
       }
       const compact = mobile.matches;
