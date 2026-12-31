@@ -815,10 +815,10 @@ export const gridAssets = {
   "design/cases/wild-east/3037.webp": "4e16fbee2fda9272",
   "design/cases/wild-east/3040.webp": "b6d3040ddb360c9e",
   "design/cases/wild-east/3041.webp": "3595e052fa8ed368",
-  "design/cases/wild-east/3042.webp": "807fc3cfca723f9f",
-  "design/cases/wild-east/3043.webp": "22a928e44fdfa764",
-  "design/cases/wild-east/3044.webp": "a9cfa3d453b62fd1",
-  "design/cases/wild-east/3045.webp": "b7008733eaabaafc",
+  "design/cases/wild-east/3042.webp": "eff093c136309a3e",
+  "design/cases/wild-east/3043.webp": "00037401852a76cb",
+  "design/cases/wild-east/3044.webp": "43e49b03487d5043",
+  "design/cases/wild-east/3045.webp": "b7d71f33b58a8cef",
   "design/cases/wild-east/3047.webp": "a95a8f6e4f52fc0e",
   "design/cases/wild-east/3048.webp": "89cf1bd7f48e4ed0",
   "design/cases/wild-east/3049.webp": "a026fd7987a468e8",
@@ -1524,7 +1524,7 @@ export const gridAssets = {
   "design/cases/vinyl/3577.webp": "5647a1fbf0367137",
   "design/cases/vinyl/3578.webp": "768c84faf3541592",
   "design/cases/wild-east/5896.webp": "6a0bfd993475ed35",
-  "design/cases/wild-east/5920.webp": "f7379f46ee86787a",
+  "design/cases/wild-east/5920.webp": "bd48de4ec5754d51",
   "design/cases/wild-east/5935.webp": "6c4d1c4b190f8348",
   "design/cases/wild-east/5938.webp": "1913c1c71d0eafb5"
 };
