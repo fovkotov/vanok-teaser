@@ -88,3 +88,14 @@ test('gallery updates keep unrelated assets, responsive sizes and AVIF approvals
   for(const size of ['192','480','r1-960']) assert(existsSync(join(catalog,'grid',hash+'-'+size+'.webp')));
   assert.match(readFileSync(join(catalog,'responsive.mjs'),'utf8'),/"old":\[1100,800,960\]/);
 });
+
+test('SVG keeps vector bytes, without a raster thumbnail',t=>{
+  const dir=fixture(t);
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180"><path d="M1 1L4 2"/></svg>';
+  writeFileSync(join(dir,'art.svg'),svg);
+  const [work]=upload(dir,'art.svg').works;
+  assert.deepEqual(work.variants,{width:300,height:180});
+  assert.equal(readFileSync(join(dir,'media',work.file),'utf8'),svg);
+  writeFileSync(join(dir,'art.svg'),svg.replace('<path','<script/><path'));
+  assert.throws(()=>upload(dir,'art.svg'));
+});

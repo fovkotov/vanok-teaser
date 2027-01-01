@@ -32,6 +32,31 @@ for(const [id,title,bg,ink] of projects){
   }
 }
 
+// The nine marks in Figma 1231:8547 form one artwork before the two photos.
+const euphoriaBlocks=fromCatalog(empty,'euphoria').blocks;
+const lettering=euphoriaBlocks.find(block=>block.text==='Lettering');
+assert.deepEqual(lettering.tiles.map(tile=>tile.src),[
+  'design/cases/euphoria/8547.svg',
+  'design/cases/euphoria/2471.webp',
+  'design/cases/euphoria/2472.webp',
+]);
+assert.equal(lettering.tiles[0].ratio,'1440/1260');
+const trackTitles=euphoriaBlocks.find(block=>block.text==='Track titles');
+assert.deepEqual(trackTitles.tiles.map(tile=>tile.src),['design/cases/euphoria/8548.svg']);
+assert.equal(trackTitles.tiles[0].ratio,'1440/1169');
+// Keep the campaign photo and only the printed side of each garment.
+const merch=euphoriaBlocks.find(block=>block.text==='Merch');
+assert.deepEqual(merch.tiles.map(tile=>tile.id),['2457','2039','2041','6138','6141']);
+
+const season=tiles('karnaval-records').filter(t=>t.label==='Euphoria Season');
+const shirts=season.findIndex(t=>t.id==='1892');
+assert.deepEqual(season.slice(shirts,shirts+6).map(t=>t.id),['1892','1894','1895','1896','1898','8552']);
+assert.ok(!season.some(t=>['1893','1897','1899','6639'].includes(t.id)));
+const beach=tiles('beach-rock-hotel');
+assert.ok(!beach.some(t=>t.id==='1607'));
+assert.equal(beach.find(t=>t.id==='1613').src,'design/cases/beach-rock-hotel/1613.svg');
+assert.equal(tiles('euphoria').find(t=>t.id==='2008w').src,'design/cases/euphoria/2008w.svg');
+
 // An explicit film link may point to a published work with no case association.
 // The still must remain in the same position if the work becomes unavailable.
 const film={id:'local-9c551ae4aa758a87a18c',caseId:null,status:'published',

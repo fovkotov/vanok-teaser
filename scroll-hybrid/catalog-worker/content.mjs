@@ -6,7 +6,7 @@ const check = ok => {if (!ok) throw new Error('invalid');};
 const id = value => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,95}$/i.test(value);
 const own = (obj,key) => Object.hasOwn(obj,key);
 const allowed = (obj,keys) => check(obj && Object.keys(obj).every(k=>keys.includes(k)));
-const mediaTypes = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',avif:'image/avif',gif:'image/gif',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime'};
+const mediaTypes = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',svg:'image/svg+xml',webp:'image/webp',avif:'image/avif',gif:'image/gif',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime'};
 const projectFields = ['title','client','team','services','date','indexDescription'];
 const workFields = ['title','caseId','primary','types','span'];
 
@@ -20,6 +20,7 @@ function validateVariants(entry) {
   check(typeof entry.file==='string' && v && typeof v==='object' && !Array.isArray(v));
   allowed(v,['width','height',...variantFields]);
   for (const n of [v.width,v.height]) check(Number.isInteger(n) && n>0 && n<=100000);
+  if (entry.file.endsWith('.svg')) allowed(v,['width','height']);
   const video=mediaTypes[entry.file.split('.')[1]]?.startsWith('video/');
   if (own(v,'hevc') || own(v,'hevcClip')) {
     check(entry.file.endsWith('.webm') && v.clip?.endsWith?.('.webm') && v.hevc && v.hevcClip && v.small && v.preview);
@@ -43,6 +44,12 @@ export function validate(p) {
     const list=p[key] ?? [];
     check(Array.isArray(list) && new Set(list.map(x=>x.id)).size===list.length);
     for(const entry of list) {
+      // Only a published work may be moved to Trash. Restore stays in the admin.
+      if(key==='works' && own(entry,'trashed')) {
+        allowed(entry,['id','trashed']);
+        check(id(entry.id) && entry.trashed===true);
+        continue;
+      }
       allowed(entry,['id',...fields,...(key==='works'?['file','variants']:[])]);
       check(id(entry.id) && Object.keys(entry).length>1);
       for(const field of key==='works'?['title']:fields) if(own(entry,field)) {
@@ -54,7 +61,7 @@ export function validate(p) {
       if(own(entry,'span')) check(Number.isInteger(entry.span) && entry.span>=0 && entry.span<=12);
       if(own(entry,'types') || own(entry,'primary')) check(Array.isArray(entry.types) && entry.types.includes(entry.primary) && entry.types.every(t=>types.includes(t)));
       if(own(entry,'variants')) validateVariants(entry);
-      if(own(entry,'file')) check(typeof entry.file==='string' && /^[a-f0-9]{64}\.(jpg|jpeg|png|webp|avif|gif|mp4|webm)$/.test(entry.file));
+      if(own(entry,'file')) check(typeof entry.file==='string' && /^[a-f0-9]{64}\.(jpg|jpeg|png|webp|avif|gif|svg|mp4|webm)$/.test(entry.file));
     }
   }
   check((p.works?.length||0)+(p.cases?.length||0)<=15);
@@ -73,7 +80,7 @@ export function ordered(rows, value) {
 
 async function fileData(name) {
   const type=mediaTypes[name.split('.')[1]];
-  const response=await fetch(site+'media/'+name,{redirect:'manual'});
+  const response=await fetch(site+'media/'+name,{redirect:'manual',headers:{'Accept-Encoding':'identity'}});
   check(response.ok && response.headers.get('content-type')?.split(';')[0]===type);
   const size=Number(response.headers.get('content-length'));
   check(size>0 && size<=MAX_UPLOAD_BYTES);
@@ -109,6 +116,12 @@ export async function apply(env,p,load=fileData) {
   const uploads=[];
   for(const {file,variants,...patch} of p.works||[]) {
     const old=items.get(patch.id);
+    if(patch.trashed) {
+      check(old);
+      items.delete(patch.id);
+      statements.push(query("UPDATE works SET data=json_set(data,'$.trashed',1) WHERE id=?",patch.id));
+      continue;
+    }
     const data={status:'published',span:0,previewIndex:0,caseId:null,...old,...patch};
     check(old || (file && data.title && data.primary));
     check(!data.caseId || visible.has(data.caseId) || p.cases?.some(c=>c.id===data.caseId));

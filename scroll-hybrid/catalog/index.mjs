@@ -858,7 +858,7 @@ export function mountIndex(page, initialCatalog) {
       const [width, height, ...sizes] = variants;
       ratio ||= width / height;
       const needed = Math.min(innerWidth, innerHeight * ratio) * devicePixelRatio;
-      const size = sizes.filter(w => w > 960 && w >= needed && w < width).sort((a,b) => a-b)[0];
+      const size = sizes.filter(w => [1280,1600,2048].includes(w) && w >= needed && w < width).sort((a,b) => a-b)[0];
       if (size) url = derivative(src, '-r1-' + size + '.webp');
     }
     const local = catalogAssetPath(url);
@@ -882,6 +882,7 @@ export function mountIndex(page, initialCatalog) {
       const pixels = Math.ceil(contentRect.width * devicePixelRatio);
       if (pixels <= 480 || pixels <= Number(img.dataset.gridPixels)) continue;
       const full = originalArtwork(file.webSrc || file.src);
+      if (isSvg(full)) continue;
       const variants = responsive[gridAssets[catalogAssetPath(full)]];
       const width = variants?.slice(2).find(w => w >= pixels);
       const displayWidth = file.displayWidth || Math.min(1600, 2400 * file.width / file.height);
@@ -1202,8 +1203,9 @@ export function mountIndex(page, initialCatalog) {
       return;
     }
     tile.addEventListener('pointerenter', () => warmPreview(file), {passive:true});
-    const img = image(file.small || preview, tile, '', 240);
-    if (file.small) img.addEventListener('load', () => remember(preview, img));
+    const small = !isSvg(preview) && file.small;
+    const img = image(small || preview, tile, '', 240);
+    if (small) img.addEventListener('load', () => remember(preview, img));
     img.fetchPriority = 'low';
     if (tile.matches('a')) return;
     const ratio = mediaRatios[catalogAssetPath(preview)] || (file.width && file.height && file.width / file.height);

@@ -75,3 +75,15 @@ test('generated uploads require support and verify each public viewer size',asyn
   assert(calls.some(({arguments:[url,opts]})=>url.endsWith('?w=1280') && opts.headers.Range==='bytes=0-0'));
   assert(calls.some(({arguments:[url,opts]})=>url.endsWith('?w=1280') && !opts.headers.Range && !opts.method));
 });
+
+test('Trash needs an enabled Worker and an existing work, absent after sync',async t=>{
+  const s=fixture(t);
+  const move={id:'trash',base:patch.base,works:[{id:'one',trashed:true}]};
+  await assert.rejects(verify('before',move),/SVG and Trash/);
+  s.status.mediaVersion=3;
+  await verify('before',move);
+  s.status.applied=move.id;
+  await assert.rejects(verify('after',move),/still published/);
+  s.work.id='two';
+  await verify('after',move);
+});
