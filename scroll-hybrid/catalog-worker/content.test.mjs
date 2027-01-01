@@ -127,3 +127,21 @@ test('Trash preserves the work and is restricted to published IDs',async()=>{
   assert.equal(row.trashed,1);
   assert.equal(row.title,'W');
 });
+
+test('SVG import handles streamed or compressed responses and rejects changed bytes',async t=>{
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>';
+  const {createHash}=await import('node:crypto');
+  const file=createHash('sha256').update(svg).digest('hex')+'.svg';
+  const fetch=t.mock.method(globalThis,'fetch');
+  for(const headers of [{},{'content-encoding':'br','content-length':'33'},{'content-length':'33'}]){
+    const {env,p}=setup();
+    p.works[0].file=file;
+    fetch.mock.mockImplementation(async()=>new Response(svg,{headers:{'content-type':'image/svg+xml',...headers}}));
+    if(headers['content-length'] && !headers['content-encoding']) await assert.rejects(apply(env,p),/invalid/);
+    else await apply(env,p);
+  }
+  const {env,p}=setup();
+  p.works[0].file=file;
+  fetch.mock.mockImplementation(async()=>new Response(svg+' ',{headers:{'content-type':'image/svg+xml'}}));
+  await assert.rejects(apply(env,p),/invalid/);
+});
