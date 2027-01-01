@@ -156,7 +156,7 @@ const assert=require('node:assert/strict');
     assert.ok(Math.abs(tip.x-heroCover.x-heroCover.width/2)<heroCover.width/4 &&
       Math.abs(tip.y-heroCover.y-heroCover.height/2)<heroCover.height/4);
     const storyBody=first('.story-body');
-    assert.equal(await storyBody.locator('.story-tile').count(),70);
+    assert.equal(await storyBody.locator('.story-tile').count(),42);
     const feed=storyBody.locator('.story-grid.index-grid[data-packed]');
     assert.equal(await feed.count(),1);
     assert.equal(await feed.locator('.story-tile').first().locator('img').getAttribute('data-pin'),'tile-1969');

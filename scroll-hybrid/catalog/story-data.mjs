@@ -139,11 +139,9 @@ const galleries = {
   },
   "beach-rock-hotel": {
     folder: "beach-rock-hotel",
+    vectors: [1613,1614,3302,3303,3306],
     lead: "Beach Rock Hotel is an album by Saluki and the second one we designed together, after Wild East. The title was already there and suited the music, so I took the hotel as the theme and built the visuals around it. The lettering comes from research into Art Nouveau and psychedelic rock type, which matched the mood of the tracks. I made the logo and the lettering, art directed the album and SPORT covers and designed the clothing. Everything was released: vinyl, cassette, a 2024 drop with Non Citizen and a 2026 capsule with Carnival Records. The album work took about a month.",
     sections: [
-      ["", [
-        [12,"1440/592",1607],
-      ]],
       ["Lettering", [
         [12,"1440/475",1613],
         [12,"1440/535",1614],
@@ -186,6 +184,7 @@ const galleries = {
   },
   "dze-khang": {
     folder: "dze-khang",
+    vectors: [2529,2548,2554,2571],
     lead: "Dzé Khang (媚斋) is a clothing store in Belgrade, opened by the White Egg cafe. I was looking for a way to turn a monogram into a symbol. Khang is Tibetan for house, and 斋 in the Chinese name can mean a house or a shop too, so the mark became a small house with a black roof, a lilac arch, a pink floor and a lime ball.",
     sections: [
       ["", [
@@ -210,6 +209,7 @@ const galleries = {
   },
   "euphoria": {
     folder: "euphoria",
+    vectors: [2081,2425,2479,"2008w"],
     lead: "Euphoria is the fourth Saluki album I worked on, an electronic record from 2026. I developed its visual language around the mood of a rave, college aesthetics, oblivion and total release, which is where the snake, the stars, the night field and the checkerboard floor come from. I designed the display font letter by letter, each one an object, so a single word can carry many effects, meanings and moods at once. I also made the lettering, the vinyl, including a zoetrope disc, the merch and the posters for three tours in 2025 and 2026. The album came out on Carnival Records.",
     sections: [
       ["", [
@@ -225,20 +225,14 @@ const galleries = {
         [12,"850/1133.33",6570],
       ]],
       ["Lettering", [
-        [4,"480/420",1973,1975,1976],
-        [4,"480/420",1978,1979,1981],
-        [4,"480/420",1982,1984,2005],
+        [12,"1440/1260","8547.svg"],
         [6,"720/960",2471,2472],
       ]],
       ["Tracklist", [
         [12,"1440/1189","2008w"],
       ]],
       ["Track titles", [
-        [3,"360/116",2435,2436,2437,2438],
-        [3,"360/108",2439,2440,2441,2442],
-        [3,"360/144",2443,2444,2445,2446],
-        [3,"360/143",2447,2448,2449,2450],
-        [3,"360/146",2451,2452,2453,2454],
+        [12,"1440/1169","8548.svg"],
       ]],
       ["Posters", [
         [3,"360/482",2064,2065,2066,2067],
@@ -255,8 +249,7 @@ const galleries = {
       ]],
       ["Merch", [
         [12,"1440/931",2457],
-        [3,"360/360",2039,2040,2041,2042],
-        [12,"1440/381",2043],
+        [3,"360/360",2039,2041,6138,6141],
       ]],
       ["EUPHORIA SEASON", [
         [6,"720/963",2051,2052],
@@ -271,6 +264,7 @@ const galleries = {
   },
   "feduk": {
     folder: "feduk",
+    vectors: [1657,1660,1661,1694,1695,1696,1697,1698,1699,1703,1704,1705,1722],
     lead: "Identity for Feduk's album Veselaya Muzyka and its tour: six cities in April 2026, with the presentation at Live Arena in Moscow on 11 April. The brief covered a logo and posters, and I proposed adding a font. I started with signs built on the Cyrillic F, the first letter of his name; the diamond around it comes from the logo of Spartak, his favourite football club. The letters were written in Procreate with five brushes for different moods, 170 shapes for 33 letters, then assembled into a font. The font itself didn't make it onto the tour, but the lettering went onto the merch I designed, and elements of the system reached the vinyl.",
     sections: [
       ["", [
@@ -323,6 +317,7 @@ const galleries = {
   },
   "glukoza": {
     folder: "glukoza",
+    vectors: [1510,1513,1519,1552,1588,1591,1594],
     lead: "Harmony is a hyperpop EP by Glukoza, her first after the rebrand. I did all the graphic design: typeface, cover, artbook, vinyl, stickers and posters. The typeface is a writing system of its own that looks for a balance between legible and futuristic and matches the sound. The case also includes lettering for Aura, Ghost, Frost, Echoes and Gluvanchy.",
     sections: [
       ["", [
@@ -393,6 +388,7 @@ const galleries = {
   },
   "june-cafe": {
     folder: "june-cafe",
+    vectors: [3256,3262,3315,3348,3359,3433,3493,3535,3589,3607,3620,3679],
     videoSlots: {
       3215:'5568c17b-2299-4a7f-84ab-f8cbd8a8a44d-0',
       3223:'53d78c83-73d1-47bb-b65b-32b90b876d4e-0',
@@ -442,6 +438,7 @@ const galleries = {
   },
   "karnaval-records": {
     folder: "karnaval-records",
+    vectors: [1850,1851,1906,1937],
     lead: "Carnival Records is Saluki’s label with its own clothing line. From 2024 to 2026 I designed the collections and single items, drew the marks, lettering and prints, built the look of each drop and art directed the whole project.",
     sections: [
       ["", [
@@ -479,9 +476,9 @@ const galleries = {
         [4,"480/643",1886,1887,1888],
         [12,"850/1133",6628],
         [6,"720/1079",1890,1891],
-        [3,"360/360",1892,1893,1894,1895],
-        [3,"360/360",1896,1897,1898,1899],
-        [12,"850/850",6639],
+        [3,"360/360",1892,1894,1895],
+        [3,"360/360",1896,1898],
+        [12,"850/850",8552],
         [6,"720/960",1901,1902],
         [6,"720/964",1903,1904],
         [6,"720/960",1905,1906],
@@ -520,6 +517,7 @@ const galleries = {
   },
   "ooes": {
     folder: "ooes",
+    vectors: [1738,1748,1752,1765,1770],
     lead: "OOES is a singer who re-recorded her Russian-language tracks in Spanish. For three singles released in 2026, La Noche, El Invierno and Derechos, I was asked to make the covers and the identity. The calligraphy carries the tenderness, mystery and melancholy of the songs: every lettering was drawn by hand, then traced in Illustrator. The bird inside the O of the logo is a siren and stands for the mood of the artist. The white portraits are reworked from existing photos. The system extended to a typeface, tour posters and T-shirts for When The World Ends. The work took about a month.",
     sections: [
       ["", [
@@ -559,6 +557,7 @@ const galleries = {
   },
   "sub-urban": {
     folder: "sub-urban",
+    vectors: [3104,3178,3180],
     videoSlots: {
       3089:'538e3da9-5a98-4dbd-8b5e-49e1ed6c370a-0',
     },
@@ -594,6 +593,7 @@ const galleries = {
   },
   "supermetal": {
     folder: "supermetal",
+    vectors: [1439],
     // The Objects frames are posters for these films, in Figma reading order.
     videoSlots: {
       1466:'6e1f71c9-6dfb-4bf4-b9cf-32bae1e9a713-0',
@@ -634,6 +634,7 @@ const galleries = {
   },
   "wild-east": {
     folder: "wild-east",
+    vectors: [2997,2998,3077],
     lead: "Wild East is an album by Saluki, the first one we designed together. He wrote it for three years and it came out very detailed. I wanted people to see that detail and step into the world of the album, so each of its twenty-five tracks has its own object. The objects then became a graphic system for singles, clothes and a tour.",
     sections: [
       ["", [
@@ -713,11 +714,13 @@ function collectionGallery(id, videos) {
 }
 
 function gallery(id, project, videos = new Map()) {
-  const {folder, lead, sections, videoSlots} = galleries[id];
+  const {folder, lead, sections, videoSlots, vectors = []} = galleries[id];
   const blocks = sections.map(([text, rows]) => ({
     text, space: 'clamp(36px, 6vw, 100px)',
     tiles: rows.flatMap(([span, ratio, ...ids]) => ids.map(key => {
-      const src = 'design/cases/'+folder+'/'+(String(key).includes('.') ? key : key+'.webp');
+      // Keep tile IDs stable when artwork switches from a raster export to SVG.
+      const extension = vectors.includes(key) ? '.svg' : '.webp';
+      const src = 'design/cases/'+folder+'/'+(String(key).includes('.') ? key : key+extension);
       const videoId=videoSlots?.[key];
       const video=videos.get(videoId);
       videos.delete(videoId);

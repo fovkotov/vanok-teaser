@@ -21,14 +21,20 @@ def generate(pair):
             return
         im = ImageOps.exif_transpose(raw)
         widths = []
-        for width in [960, 1280, 1600, 2048]:
+        # Large grainy photos rarely qualify for an intermediate lossless size.
+        # The 1440 and 1920 copies are exclusive to the grid, like the 960 one.
+        photo = size >= 1_500_000 and im.width >= 2304 and im.mode == 'RGB'
+        for width in [960, 1280, 1440, 1600, 1920, 2048]:
+            if width in (1440, 1920) and not photo:
+                continue
             if im.width <= width or (width > 960 and (size < 500000 or im.width < width * 1.16)):
                 continue
             dst = folder/f'{name}-r1-{width}.webp'
             if not dst.exists():
                 scaled = im.resize((width, round(im.height*width/im.width)),Image.Resampling.LANCZOS)
                 tmp = dst.with_suffix('.tmp.webp')
-                scaled.save(tmp, lossless=width!=960, quality=94 if width==960 else 65, method=3)
+                quality = {960:94, 1440:87, 1920:87}.get(width)
+                scaled.save(tmp, lossless=quality is None, quality=quality or 65, method=3)
                 if tmp.stat().st_size >= size * .85:
                     tmp.unlink()
                     continue

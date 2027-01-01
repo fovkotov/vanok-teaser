@@ -115,3 +115,15 @@ test('VP9 and HEVC use the same publication gates for both video sizes',async()=
   assert.equal(entries.get(key('clip')),variants.clip);
   assert.equal(entries.get(key('preview')),variants.preview);
 });
+
+test('Trash preserves the work and is restricted to published IDs',async()=>{
+  const {db,env,p}=setup();
+  const patch=works=>({base:p.base,id:p.id,works});
+  for(const entry of [{id:'hidden',trashed:true},{id:'w',trashed:false},{id:'w',trashed:true,title:'Oops'}]){
+    await assert.rejects(apply(env,patch([entry])),/invalid/);
+  }
+  await apply(env,patch([{id:'w',trashed:true}]));
+  const row=JSON.parse(db.prepare("SELECT data FROM works WHERE id='w'").get().data);
+  assert.equal(row.trashed,1);
+  assert.equal(row.title,'W');
+});

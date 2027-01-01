@@ -154,7 +154,7 @@ async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (path === '/api/content-status' && request.method === 'GET') {
-    return Response.json({mediaVersion:2,...await env.DB.prepare('SELECT applied,attempted,state,updated FROM content_sync WHERE id=1').first()},
+    return Response.json({mediaVersion:3,...await env.DB.prepare('SELECT applied,attempted,state,updated FROM content_sync WHERE id=1').first()},
       {headers:{'Cache-Control':'no-store'}});
   }
   if (path === '/api/catalog' && request.method === 'GET') {

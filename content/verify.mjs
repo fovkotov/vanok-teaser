@@ -87,6 +87,11 @@ export async function verify(mode, patch, read = readFileSync) {
     }
     if (uploads.some(w=>w.variants)) check(status.mediaVersion>=1,'Worker does not yet support generated media. Do not merge this package.');
     if (uploads.some(w=>w.variants?.hevc)) check(status.mediaVersion>=2,'Worker does not yet support alpha video.');
+    if (patch.works?.some(w=>w.trashed || w.file?.endsWith('.svg'))) {
+      check(status.mediaVersion>=3,'Worker does not yet support SVG and Trash.');
+      const published=new Set(catalog.works.map(w=>w.id));
+      for(const work of patch.works) if(work.trashed) check(published.has(work.id),work.id+' not published');
+    }
     return 'Current revision, verified ' + files.length + ' local files';
   }
   check(status.applied === patch.id, status.attempted === patch.id ? 'Sync: ' + status.state : 'Package not applied yet');
@@ -94,6 +99,10 @@ export async function verify(mode, patch, read = readFileSync) {
     const rows = new Map(catalog[group].map(row => [row.id,row]));
     for (const {id,file,variants,...fields} of patch[group] ?? []) {
       const row = rows.get(id);
+      if(fields.trashed) {
+        check(!row,id+' still published');
+        continue;
+      }
       check(row, id + ' is absent from the public catalog');
       for (const [field,value] of Object.entries(fields)) {
         check(isDeepStrictEqual(row[field],value), id + ' differs in ' + field);

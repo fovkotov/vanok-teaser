@@ -8,6 +8,7 @@ import {columns, caseSpan} from './story-spans.mjs?v=case-gap';
 const compact = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)');
 
 function tileSources(tile) {
+  if (/\.svg(?:$|[?#])/i.test(tile.src)) return '';
   const hash=gridAssets[tile.src];
   const options=new Map();
   if (hash) {
@@ -18,7 +19,8 @@ function tileSources(tile) {
     if (fullWidth>192) options.set(192,copy('-192'));
     if (fullWidth>480) options.set(480,copy('-480'));
     for (const w of sizes) options.set(w,copy('-r1-'+w));
-    options.set(fullWidth,tile.src);
+    // Large photo previews are for scrolling only. The viewer keeps the original.
+    if (!sizes.includes(1920)) options.set(fullWidth,tile.src);
   } else if (tile.width && tile.height) {
     const fit=(w,h)=>Math.max(1,Math.round(Math.min(w,tile.width,h*tile.width/tile.height)));
     if (tile.small) options.set(fit(192,576),tile.small);
@@ -150,7 +152,7 @@ export function mountGrid(root,id,blocks,open,local,settings){
     const media=document.createElement(video?'video':'img');
     media.dataset.pin='tile-'+tile.id;
     if(tile.darkPanel)media.dataset.darkPanel='';
-    let source=tile.src;
+    let source=video ? (tile.webSrc || tile.src) : tile.src;
     const fraction=spanFor(tile,i)/columns;
     if(video){
       media.muted=true;
@@ -160,11 +162,14 @@ export function mountGrid(root,id,blocks,open,local,settings){
       if(tile.preview)media.dataset.poster=poster
         ? new URL('./grid/'+poster+'-480.webp',import.meta.url).href
         : tile.preview;
-      const hash=gridAssets[tile.src];
+      const hash=gridAssets[source];
       const clip=tile.clip || (hash && new URL('./grid/'+hash+'.mp4',import.meta.url).href);
-      if(clip && innerWidth*devicePixelRatio*fraction<=480)source=clip;
+      // Full-length grid encodes of the ProRes films work at every span.
+      const fullGridFilm=tile.webSrc && hash && !tile.clip;
+      if(clip && (fullGridFilm || innerWidth*devicePixelRatio*fraction<=480))source=clip;
     }else{
       media.loading='lazy';
+      media.decoding='async';
       media.alt=tile.label || '';
       const candidates=tileSources(tile);
       if(candidates){

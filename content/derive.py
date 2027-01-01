@@ -91,8 +91,34 @@ def previews(source, out, video):
         return result
 
 
+def vector_size(source):
+    # Keep vector originals as-is. The image never needs a raster preview.
+    import re
+    from xml.etree import ElementTree
+    xml = source.read_text(encoding='utf-8-sig')
+    if '<!DOCTYPE' in xml or '<!ENTITY' in xml:
+        raise ValueError('SVG declarations are not supported')
+    root = ElementTree.fromstring(xml)
+    if root.tag != '{http://www.w3.org/2000/svg}svg':
+        raise ValueError('Expected an SVG document')
+    for el in root.iter():
+        if el.tag.split('}')[-1].lower() in ('script', 'foreignobject', 'iframe', 'object', 'embed'):
+            raise ValueError('Active SVG content is not supported')
+        for attr, value in el.attrib.items():
+            name = attr.split('}')[-1].lower()
+            if name.startswith('on') or (name == 'href' and not value.startswith(('#', 'data:image/png;', 'data:image/jpeg;', 'data:image/webp;'))):
+                raise ValueError('Invalid SVG reference')
+    sizes = [root.get(key, '').removesuffix('px') for key in ('width', 'height')]
+    if not all(sizes) or any('%' in n for n in sizes):
+        _, _, *sizes = re.split(r'[,\s]+', root.get('viewBox', '').strip())
+    width, height = (round(float(n)) for n in sizes)
+    return dict(width=width, height=height)
+
+
 def generate(source, out):
     ext = source.suffix.lower()
+    if ext == '.svg':
+        return vector_size(source)
     if ext not in ('.jpg','.jpeg','.png','.gif','.webp','.avif','.mp4','.webm','.mov'):
         raise SystemExit('Unsupported upload format: ' + ext)
     if ext == '.mov':
