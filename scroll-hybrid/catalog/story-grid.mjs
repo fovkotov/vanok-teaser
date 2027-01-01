@@ -7,7 +7,7 @@ import {columns, caseSpan} from './story-spans.mjs?v=case-gap';
 
 const compact = matchMedia('(max-width: 700px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)');
 
-function tileSources(tile) {
+function tileSources(tile, img) {
   if (/\.svg(?:$|[?#])/i.test(tile.src)) return '';
   const hash=gridAssets[tile.src];
   const options=new Map();
@@ -21,6 +21,11 @@ function tileSources(tile) {
     for (const w of sizes) options.set(w,copy('-r1-'+w));
     // Large photo previews are for scrolling only. The viewer keeps the original.
     if (!sizes.includes(1920)) options.set(fullWidth,tile.src);
+    else if (!compact.matches) {
+      // Show the tiny photo while a large, lazy desktop candidate is in flight.
+      img.style.background='center / contain no-repeat url("'+copy('-192')+'")';
+      img.addEventListener('load',()=>img.style.removeProperty('background'),{once:true});
+    }
   } else if (tile.width && tile.height) {
     const fit=(w,h)=>Math.max(1,Math.round(Math.min(w,tile.width,h*tile.width/tile.height)));
     if (tile.small) options.set(fit(192,576),tile.small);
@@ -171,7 +176,7 @@ export function mountGrid(root,id,blocks,open,local,settings){
       media.loading='lazy';
       media.decoding='async';
       media.alt=tile.label || '';
-      const candidates=tileSources(tile);
+      const candidates=tileSources(tile,media);
       if(candidates){
         media.sizes='auto, '+Math.ceil(100*fraction)+'vw';
         media.srcset=candidates;
