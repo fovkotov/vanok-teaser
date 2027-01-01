@@ -82,9 +82,23 @@ async function fileData(name) {
   const type=mediaTypes[name.split('.')[1]];
   const response=await fetch(site+'media/'+name,{redirect:'manual',headers:{'Accept-Encoding':'identity'}});
   check(response.ok && response.headers.get('content-type')?.split(';')[0]===type);
-  const size=Number(response.headers.get('content-length'));
-  check(size>0 && size<=MAX_UPLOAD_BYTES);
-  const bytes=await response.arrayBuffer();
+  // CDN compression can omit Content-Length or report the encoded size for SVG.
+  // Limit the decoded stream before buffering and always verify the original hash.
+  const length=response.headers.get('content-length');
+  const encoding=response.headers.get('content-encoding');
+  const fixed=length!==null && (!encoding || encoding==='identity');
+  if(fixed) check(Number(length)>0 && Number(length)<=MAX_UPLOAD_BYTES);
+  check(response.body);
+  let size=0;
+  const limited=response.body.pipeThrough(new TransformStream({
+    transform(chunk,controller) {
+      size+=chunk.byteLength;
+      check(size<=MAX_UPLOAD_BYTES);
+      controller.enqueue(chunk);
+    }
+  }));
+  const bytes=await new Response(limited).arrayBuffer();
+  check(size>0 && (!fixed || size===Number(length)));
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
   check(bytes.byteLength===size && hash===name.split('.')[0]);
   return {bytes,type,size};
